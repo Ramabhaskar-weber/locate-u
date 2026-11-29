@@ -29,7 +29,7 @@ export default defineConfig(({ mode }) => {
     plugins: [
       react(),
       VitePWA({
-        registerType: 'prompt',
+        registerType: 'autoUpdate',
         includeAssets: ['favicon.svg', 'icons/*.png'],
         manifest: {
           name: 'Locate U — Travel companion for India',
@@ -58,6 +58,8 @@ export default defineConfig(({ mode }) => {
           navigateFallback: '/index.html',
           navigateFallbackDenylist: [/^\/api\//, /^\/\.well-known\//],
           cleanupOutdatedCaches: true,
+          skipWaiting: true,
+          clientsClaim: true,
           runtimeCaching: [
             {
               // Local India dataset & boundaries: fast from cache, refreshed in the background.
@@ -86,4 +88,5 @@ export default defineConfig(({ mode }) => {
     },
   };
 });
+
 
