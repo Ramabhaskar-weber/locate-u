@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query';
+﻿import { useQuery } from '@tanstack/react-query';
 import { ArrowRight, ArrowUpDown, Compass, Landmark, Search, ShieldCheck } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -84,13 +84,13 @@ export default function IndiaPage() {
                   <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-violet-500 font-mono text-sm font-bold text-white shadow-lift">{s.code}</div>
                   <Badge tone={s.type === 'state' ? 'brand' : 'violet'}>{typeLabel(s.type)}</Badge>
                 </div>
-                <h2 className="mt-3 text-lg font-semibold leading-tight">{s.name}</h2>
+                <h2 className="mt-3 text-lg font-semibold leading-tight line-clamp-2 min-h-[2.75rem]">{s.name}</h2>
                 {s.capital && <p className="mt-0.5 flex items-center gap-1 text-[13px] text-muted"><Landmark className="h-3.5 w-3.5" /> {s.capital}</p>}
                 <div className="mt-3 flex gap-4 text-[13px]">
                   <span><b className="tabular-nums">{s.district_count}</b> <span className="text-muted">districts*</span></span>
                   <span><b className="tabular-nums">{s.place_count}</b> <span className="text-muted">places</span></span>
                 </div>
-                <div className="mt-4 flex gap-2 pt-1">
+                <div className="mt-auto flex gap-2 pt-4">
                   <Link to={`/india/${s.code}`} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand-600 text-[13px] font-medium text-white transition hover:bg-brand-700">
                     Explore <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
@@ -113,3 +113,4 @@ export default function IndiaPage() {
     </div>
   );
 }
+

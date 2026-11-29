@@ -110,6 +110,7 @@ export default function AboutPage() {
         <ul className="list-disc space-y-1.5 pl-5 text-[13px] text-muted">
           <li>Districts are Census 2011 boundaries; India has created many districts since (e.g. Andhra Pradesh and Telangana reorganised theirs in 2016–2022).</li>
           <li>Places are settlements with ≥ 500 people in GeoNames plus CSC cities — villages and small hamlets are mostly missing.</li>
+          <li>Sample / reference data: curated hotel prices, dishes, and local reviews are sample starter data; live maps, weather, and search use public APIs.</li>
           <li>No satellite imagery: it requires a separately licensed provider.</li>
           <li>Map tiles are not available offline. The app shell, India data you’ve opened and places you’ve viewed are.</li>
           <li>Public Nominatim, Overpass and Open-Meteo instances are shared community services with limits — self-host or use a commercial plan before heavy production use.</li>
@@ -146,5 +147,6 @@ export default function AboutPage() {
     </div>
   );
 }
+
 
 

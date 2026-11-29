@@ -51,14 +51,14 @@ const DESTINATIONS: DestinationGuide[] = [
     accessibilityNote: 'Flat paved entry path and wide wooden boardwalk ramp at Coringa.',
     summary: 'Second-largest mangrove ecosystem in India with peaceful backwater boat rides and Hope Island.',
     dishes: [
-      { name: 'Kakinada Kaja (Gottam & Madatha)', type: 'Veg', price: 'Rs 120/box', spot: 'Kotaiah Sweets, Main Road' },
-      { name: 'Butta Bhojanam (Traditional Thali)', type: 'Veg', price: 'Rs 240', spot: 'Subbayya Gari Hotel' },
-      { name: 'Godavari Prawn Fry & Fish Curry', type: 'Non-Veg', price: 'Rs 350', spot: 'Beach Road Kitchens' },
+      { name: 'Kakinada Kaja (Gottam & Madatha)', type: 'Veg', price: '₹120/box', spot: 'Kotaiah Sweets, Main Road' },
+      { name: 'Butta Bhojanam (Traditional Thali)', type: 'Veg', price: '₹240', spot: 'Subbayya Gari Hotel' },
+      { name: 'Godavari Prawn Fry & Fish Curry', type: 'Non-Veg', price: '₹350', spot: 'Beach Road Kitchens' },
     ],
     hotels: [
-      { name: 'GRT Grand Kakinada', tier: '4-Star', pricePerNight: 'Rs 4,200', rating: '4.5', wheelchair: true, family: true },
-      { name: 'Svenska Design Hotel', tier: 'Boutique', pricePerNight: 'Rs 3,600', rating: '4.4', wheelchair: true, family: true },
-      { name: 'Haritha Beach Resort (APTDC)', tier: 'Budget', pricePerNight: 'Rs 1,800', rating: '4.1', wheelchair: false, family: true },
+      { name: 'GRT Grand Kakinada', tier: '4-Star', pricePerNight: '₹4,200', rating: '4.5', wheelchair: true, family: true },
+      { name: 'Svenska Design Hotel', tier: 'Boutique', pricePerNight: '₹3,600', rating: '4.4', wheelchair: true, family: true },
+      { name: 'Haritha Beach Resort (APTDC)', tier: 'Budget', pricePerNight: '₹1,800', rating: '4.1', wheelchair: false, family: true },
     ],
   },
   {
@@ -70,14 +70,14 @@ const DESTINATIONS: DestinationGuide[] = [
     accessibilityNote: 'Borra Caves have steep stone steps; Tribal Museum & Gardens are flat.',
     summary: 'Cool Eastern Ghats hill station famous for organic Araku coffee and million-year-old caves.',
     dishes: [
-      { name: 'Bamboo Chicken (Bongulo Chicken)', type: 'Non-Veg', price: 'Rs 280', spot: 'Valley Roadside Stalls' },
-      { name: 'Araku Organic Filter Coffee', type: 'Veg', price: 'Rs 60', spot: 'Coffee Museum Cafe' },
-      { name: 'Ragi Sangati & Millet Meals', type: 'Veg', price: 'Rs 160', spot: 'Tribal Co-op Kitchen' },
+      { name: 'Bamboo Chicken (Bongulo Chicken)', type: 'Non-Veg', price: '₹280', spot: 'Valley Roadside Stalls' },
+      { name: 'Araku Organic Filter Coffee', type: 'Veg', price: '₹60', spot: 'Coffee Museum Cafe' },
+      { name: 'Ragi Sangati & Millet Meals', type: 'Veg', price: '₹160', spot: 'Tribal Co-op Kitchen' },
     ],
     hotels: [
-      { name: 'Haritha Valley Resort (APTDC)', tier: 'Resort', pricePerNight: 'Rs 2,600', rating: '4.2', wheelchair: true, family: true },
-      { name: 'Casa Holiday Resorts', tier: 'Mid-Range', pricePerNight: 'Rs 3,100', rating: '4.3', wheelchair: false, family: true },
-      { name: 'Vanjangi Hill Homestay', tier: 'Eco Stay', pricePerNight: 'Rs 1,500', rating: '4.4', wheelchair: false, family: false },
+      { name: 'Haritha Valley Resort (APTDC)', tier: 'Resort', pricePerNight: '₹2,600', rating: '4.2', wheelchair: true, family: true },
+      { name: 'Casa Holiday Resorts', tier: 'Mid-Range', pricePerNight: '₹3,100', rating: '4.3', wheelchair: false, family: true },
+      { name: 'Vanjangi Hill Homestay', tier: 'Eco Stay', pricePerNight: '₹1,500', rating: '4.4', wheelchair: false, family: false },
     ],
   },
   {
@@ -89,12 +89,12 @@ const DESTINATIONS: DestinationGuide[] = [
     accessibilityNote: 'Uneven heritage fort stones; main viewpoint road is drivable.',
     summary: 'Dramatic red-sandstone gorge carved by the Penna River, known as the Grand Canyon of India.',
     dishes: [
-      { name: 'Rayalaseema Ragi Mudde & Natukodi', type: 'Non-Veg', price: 'Rs 260', spot: 'Jammalamadugu Dhabas' },
-      { name: 'Uggani Bajji', type: 'Veg', price: 'Rs 70', spot: 'Fort Gate Tiffin Center' },
+      { name: 'Rayalaseema Ragi Mudde & Natukodi', type: 'Non-Veg', price: '₹260', spot: 'Jammalamadugu Dhabas' },
+      { name: 'Uggani Bajji', type: 'Veg', price: '₹70', spot: 'Fort Gate Tiffin Center' },
     ],
     hotels: [
-      { name: 'APTDC Haritha Gandikota', tier: 'Govt Resort', pricePerNight: 'Rs 2,100', rating: '4.1', wheelchair: true, family: true },
-      { name: 'Penna Gorge Camp Tents', tier: 'Camping', pricePerNight: 'Rs 1,400', rating: '4.3', wheelchair: false, family: true },
+      { name: 'APTDC Haritha Gandikota', tier: 'Govt Resort', pricePerNight: '₹2,100', rating: '4.1', wheelchair: true, family: true },
+      { name: 'Penna Gorge Camp Tents', tier: 'Camping', pricePerNight: '₹1,400', rating: '4.3', wheelchair: false, family: true },
     ],
   },
   {
@@ -106,13 +106,13 @@ const DESTINATIONS: DestinationGuide[] = [
     accessibilityNote: 'Vittala Temple & Lotus Mahal offer paved paths and electric shuttle carts.',
     summary: 'UNESCO World Heritage boulder landscape of the Vijayanagara Empire.',
     dishes: [
-      { name: 'Jolada Rotti & Ennegayi', type: 'Veg', price: 'Rs 150', spot: 'Hampi Bazaar Kitchens' },
-      { name: 'Banana Leaf South Indian Thali', type: 'Veg', price: 'Rs 180', spot: 'Mango Tree Restaurant' },
+      { name: 'Jolada Rotti & Ennegayi', type: 'Veg', price: '₹150', spot: 'Hampi Bazaar Kitchens' },
+      { name: 'Banana Leaf South Indian Thali', type: 'Veg', price: '₹180', spot: 'Mango Tree Restaurant' },
     ],
     hotels: [
-      { name: 'Evolve Back Kamalapura Palace', tier: 'Luxury', pricePerNight: 'Rs 18,500', rating: '4.9', wheelchair: true, family: true },
-      { name: 'Heritage Resort Hampi', tier: 'Resort', pricePerNight: 'Rs 5,400', rating: '4.5', wheelchair: true, family: true },
-      { name: 'Hampi Boulders Homestay', tier: 'Budget', pricePerNight: 'Rs 2,000', rating: '4.2', wheelchair: false, family: true },
+      { name: 'Evolve Back Kamalapura Palace', tier: 'Luxury', pricePerNight: '₹18,500', rating: '4.9', wheelchair: true, family: true },
+      { name: 'Heritage Resort Hampi', tier: 'Resort', pricePerNight: '₹5,400', rating: '4.5', wheelchair: true, family: true },
+      { name: 'Hampi Boulders Homestay', tier: 'Budget', pricePerNight: '₹2,000', rating: '4.2', wheelchair: false, family: true },
     ],
   },
   {
@@ -124,12 +124,12 @@ const DESTINATIONS: DestinationGuide[] = [
     accessibilityNote: 'Hilly terrain; village roads are paved for cars.',
     summary: 'Serene emerald pine valley home to the Apatani cultural landscape.',
     dishes: [
-      { name: 'Bamboo Shoot Rice & Apatani Platter', type: 'Veg', price: 'Rs 220', spot: 'Hapoli Local Kitchen' },
-      { name: 'Smoked Pork with Lai Saag', type: 'Non-Veg', price: 'Rs 320', spot: 'Ziro Heritage Homestay' },
+      { name: 'Bamboo Shoot Rice & Apatani Platter', type: 'Veg', price: '₹220', spot: 'Hapoli Local Kitchen' },
+      { name: 'Smoked Pork with Lai Saag', type: 'Non-Veg', price: '₹320', spot: 'Ziro Heritage Homestay' },
     ],
     hotels: [
-      { name: 'Ziro Palace Inn', tier: 'Mid-Range', pricePerNight: 'Rs 2,800', rating: '4.3', wheelchair: false, family: true },
-      { name: 'Abasa Homestay', tier: 'Homestay', pricePerNight: 'Rs 1,700', rating: '4.6', wheelchair: false, family: true },
+      { name: 'Ziro Palace Inn', tier: 'Mid-Range', pricePerNight: '₹2,800', rating: '4.3', wheelchair: false, family: true },
+      { name: 'Abasa Homestay', tier: 'Homestay', pricePerNight: '₹1,700', rating: '4.6', wheelchair: false, family: true },
     ],
   },
 ];
@@ -307,11 +307,11 @@ export default function SmartDiscoveryPage() {
         accessibilityNote: 'Check local venue ramps and pathways upon arrival.',
         summary: first.display_name || q,
         dishes: [
-          { name: `Local Regional Thali in ${first.name || q}`, type: 'Veg', price: 'Rs 180 - 300', spot: 'Popular City Kitchens' },
-          { name: `Signature Street Food & Chai`, type: 'Veg', price: 'Rs 60 - 150', spot: 'Main Market Road' },
+          { name: `Local Regional Thali in ${first.name || q}`, type: 'Veg', price: '₹180 - 300', spot: 'Popular City Kitchens' },
+          { name: `Signature Street Food & Chai`, type: 'Veg', price: '₹60 - 150', spot: 'Main Market Road' },
         ],
         hotels: [
-          { name: `Search Live Hotels in ${first.name || q}`, tier: 'All Tiers', pricePerNight: 'Rs 1,200+', rating: '4.3', wheelchair: true, family: true },
+          { name: `Search Live Hotels in ${first.name || q}`, tier: 'All Tiers', pricePerNight: '₹1,200+', rating: '4.3', wheelchair: true, family: true },
         ],
       });
       toast(`Loaded live weather, routes & planner for ${first.name || q}!`, { tone: 'success' });
@@ -367,11 +367,14 @@ export default function SmartDiscoveryPage() {
 
   const wInfo = weather ? weatherLabel(weather.code) : { label: 'Checking...' };
   const roadKm = osrm.driving?.km ?? straightKm * 1.25;
-  const driveMins = osrm.driving?.mins ?? (roadKm / 42) * 60;
-  const cycleKm = osrm.cycling?.km ?? roadKm;
-  const cycleMins = osrm.cycling?.mins ?? (cycleKm / 15) * 60;
-  const walkKm = osrm.walking?.km ?? roadKm;
-  const walkMins = osrm.walking?.mins ?? (walkKm / 4.5) * 60;
+  const driveMins = osrm.driving?.mins ?? (roadKm / 30) * 60;
+  const cycleKm = roadKm;
+  const cycleMins = (cycleKm / 15) * 60;
+  const walkKm = roadKm;
+  const walkMins = (walkKm / 5) * 60;
+  const bikeTaxiMins = (roadKm / 28) * 60;
+  const autoMins = (roadKm / 24) * 60;
+  const busMins = (roadKm / 20) * 60;
 
   const startLiveGps = async () => {
     const pos = await geo.locate({ watch: true });
@@ -379,7 +382,7 @@ export default function SmartDiscoveryPage() {
       setLiveSharingActive(true);
       toast(`Live GPS locked (±${Math.round(pos.coords.accuracy)}m)`, { tone: 'success' });
     } else {
-      toast('Enable Location / GPS on your phone and allow browser permission', { tone: 'error' });
+      toast(geo.error || 'Location permission denied or unavailable. Enable GPS in browser/phone settings.', { tone: 'error' });
     }
   };
 
@@ -462,7 +465,7 @@ export default function SmartDiscoveryPage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-6 pb-12 w-full overflow-x-hidden">
-      <header className="pt-2 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <header className="pt-4 sm:pt-6 flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-cyan-500/10 border border-cyan-400/30 px-3 py-1 text-xs font-semibold text-cyan-400 mb-2">
             <Sparkles className="h-3.5 w-3.5" />
@@ -574,7 +577,7 @@ export default function SmartDiscoveryPage() {
           <Glass className="p-3.5 border hairline">
             <div className="flex items-center gap-2 text-xs font-bold text-emerald-400 mb-1"><Footprints className="h-4 w-4" /> Walking</div>
             <div className="text-lg font-bold">{fmtMins(walkMins)}</div>
-            <p className="text-[11px] text-muted mt-0.5">{formatDistance(walkKm)} · ~{Math.round(walkKm * 1300).toLocaleString()} steps · Rs 0</p>
+            <p className="text-[11px] text-muted mt-0.5">{formatDistance(walkKm)} · ~{Math.round(walkKm * 1300).toLocaleString()} steps · ₹0</p>
           </Glass>
           <Glass className="p-3.5 border hairline">
             <div className="flex items-center gap-2 text-xs font-bold text-cyan-400 mb-1"><Bike className="h-4 w-4" /> Cycling</div>
@@ -583,23 +586,23 @@ export default function SmartDiscoveryPage() {
           </Glass>
           <Glass className="p-3.5 border hairline">
             <div className="flex items-center gap-2 text-xs font-bold text-yellow-400 mb-1"><Bike className="h-4 w-4" /> Bike Taxi / Two-Wheeler</div>
-            <div className="text-lg font-bold">{fmtMins(driveMins * 0.85)}</div>
-            <p className="text-[11px] text-muted mt-0.5">{formatDistance(roadKm)} · Est. Rs {Math.max(25, Math.round(roadKm * 7))} (Fastest in traffic)</p>
+            <div className="text-lg font-bold">{fmtMins(bikeTaxiMins)}</div>
+            <p className="text-[11px] text-muted mt-0.5">{formatDistance(roadKm)} · Est. fare ₹{Math.max(25, Math.round(roadKm * 7))} (Fastest in traffic)</p>
           </Glass>
           <Glass className="p-3.5 border hairline">
             <div className="flex items-center gap-2 text-xs font-bold text-lime-400 mb-1"><Car className="h-4 w-4" /> Auto-Rickshaw</div>
-            <div className="text-lg font-bold">{fmtMins(driveMins * 1.05)}</div>
-            <p className="text-[11px] text-muted mt-0.5">{formatDistance(roadKm)} · Est. Rs {Math.max(35, Math.round(roadKm * 12))}</p>
+            <div className="text-lg font-bold">{fmtMins(autoMins)}</div>
+            <p className="text-[11px] text-muted mt-0.5">{formatDistance(roadKm)} · Est. fare ₹{Math.max(35, Math.round(roadKm * 12))}</p>
           </Glass>
           <Glass className="p-3.5 border hairline">
             <div className="flex items-center gap-2 text-xs font-bold text-amber-400 mb-1"><Car className="h-4 w-4" /> Cab / Car</div>
             <div className="text-lg font-bold">{fmtMins(driveMins)}</div>
-            <p className="text-[11px] text-muted mt-0.5">{formatDistance(roadKm)} · Est. Rs {Math.max(60, Math.round(roadKm * 16))}</p>
+            <p className="text-[11px] text-muted mt-0.5">{formatDistance(roadKm)} · Est. fare ₹{Math.max(60, Math.round(roadKm * 16))}</p>
           </Glass>
           <Glass className="p-3.5 border hairline">
             <div className="flex items-center gap-2 text-xs font-bold text-violet-400 mb-1"><Bus className="h-4 w-4" /> Public Bus / Transit</div>
-            <div className="text-lg font-bold">{fmtMins(driveMins * 1.35)}</div>
-            <p className="text-[11px] text-muted mt-0.5">{formatDistance(roadKm)} · Est. Rs {Math.max(15, Math.round(roadKm * 2.5))}</p>
+            <div className="text-lg font-bold">{fmtMins(busMins)}</div>
+            <p className="text-[11px] text-muted mt-0.5">{formatDistance(roadKm)} · Est. fare ₹{Math.max(15, Math.round(roadKm * 2.5))}</p>
           </Glass>
         </div>
       </Card>
@@ -704,7 +707,7 @@ export default function SmartDiscoveryPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card icon={<Hotel className="h-5 w-5" />} title="Hotel Comparison (All India)" subtitle={`Search hotels anywhere in India or view stays near ${active.name}`}>
+        <Card icon={<Hotel className="h-5 w-5" />} title="Hotel Comparison (Sample & Search)" subtitle={`Search hotels anywhere in India or view stays near ${active.name}`}>
           <form onSubmit={handleSearchHotels} className="flex gap-2 mb-3">
             <input
               value={hotelQuery}
@@ -738,7 +741,7 @@ export default function SmartDiscoveryPage() {
           </div>
         </Card>
 
-        <Card icon={<Utensils className="h-5 w-5" />} title="Food Discovery (All India)" subtitle={`Search restaurants anywhere in India or dishes in ${active.state}`}>
+        <Card icon={<Utensils className="h-5 w-5" />} title="Food Discovery (Sample & Search)" subtitle={`Search restaurants anywhere in India or dishes in ${active.state}`}>
           <form onSubmit={handleSearchFood} className="flex gap-2 mb-3">
             <input
               value={foodQuery}
@@ -843,4 +846,5 @@ export default function SmartDiscoveryPage() {
     </div>
   );
 }
+
 

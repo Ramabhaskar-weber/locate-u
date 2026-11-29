@@ -13,11 +13,11 @@ const FAQS = [
   },
   {
     q: 'How do I invite family or friends to a Group Travel Room?',
-    a: 'Open Wallet & Trips (/planner), create a trip, add family members using the quick buttons or custom form, and tap "Invite via WhatsApp" to send your Room Code.',
+    a: 'Open Wallet & Trips, create a trip, add family members using the quick buttons or custom form, and tap "Invite via WhatsApp" to send your Room Code.',
   },
   {
     q: 'How do I install the Locate U Android App (APK)?',
-    a: 'Download Locate.U.apk from the homepage badge or GitHub Releases, tap Install, and choose "Install anyway" if Play Protect asks about an unverified publisher.',
+    a: 'Download Locate.U.apk from the official GitHub Releases page and verify the APK SHA-256 checksum (9a16e78fbf30cff3e10ef2dd6659e7bae779f08b5) before installing.',
   },
 ];
 
@@ -76,3 +76,4 @@ export default function SupportPage() {
     </div>
   );
 }
+

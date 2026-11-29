@@ -330,7 +330,7 @@ export default function LanguagePage() {
         translit: verifiedMatch.teluguTranslit,
         hindi: verifiedMatch.hindi,
         sourceType: 'verified-library',
-        providerLabel: 'Verified Phrase Library',
+        providerLabel: 'Common Phrases Library',
       });
       saveRecent({
         id: String(Date.now()),
@@ -437,7 +437,7 @@ export default function LanguagePage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full bg-brand-500/10 px-3 py-1 text-xs font-semibold text-brand-600 dark:text-brand-300">
-              <Languages className="h-3.5 w-3.5" /> Verified Telugu, Hindi & Multi-Language Assistant
+              <Languages className="h-3.5 w-3.5" /> Common Telugu, Hindi & Multi-Language Phrases
             </div>
             <h1 className="mt-2 text-2xl font-bold tracking-tight sm:text-3xl">Language Assistant</h1>
             <p className="mt-1 text-sm text-muted sm:text-base max-w-2xl">
@@ -477,7 +477,7 @@ export default function LanguagePage() {
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <div className="space-y-5 lg:col-span-7">
           <Card
-            title="Verified Tourist Phrase Library"
+            title="Common Tourist Phrase Library"
             subtitle="Every phrase includes Telugu script, English meaning, English transliteration, and Hindi translation."
             icon={<Languages className="h-5 w-5" />}
           >
@@ -530,7 +530,7 @@ export default function LanguagePage() {
                     <div className="space-y-1.5 min-w-0 flex-1">
                       <div className="flex items-center gap-2">
                         <Badge tone="brand">{phrase.category}</Badge>
-                        <Badge tone="green">Verified Phrase</Badge>
+                        <Badge tone="green">Common Phrase</Badge>
                       </div>
                       <h3 className="text-sm font-bold text-slate-900 dark:text-white pt-0.5">
                         {phrase.english}
@@ -794,3 +794,4 @@ export default function LanguagePage() {
     </div>
   );
 }
+

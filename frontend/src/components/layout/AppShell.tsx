@@ -33,7 +33,7 @@ import { Logo } from './Logo';
 
 const NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
-  { to: '/map', label: 'World Map', short: 'Map', icon: MapIcon },
+  { to: '/map', label: 'Map', short: 'Map', icon: MapIcon },
   { to: '/transport', label: 'Transport Hub', short: 'Rides', icon: Car },
   { to: '/language', label: 'Language Assistant', short: 'Language', icon: Languages },
   { to: '/discover', label: 'Weather & Discovery', short: 'Discover', icon: CloudSun },
@@ -148,6 +148,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           </ul>
           <div className="mt-auto space-y-1 border-t hairline pt-3">
             <ThemeToggle />
+          <a href="tel:112" className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-2xl bg-red-600/90 text-xs font-bold text-white hover:bg-red-600 transition">SOS 112</a>
             <NavLink
               to="/settings"
               className="surface-hover flex h-11 items-center gap-3 rounded-2xl px-3 text-sm"
@@ -352,5 +353,6 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
 
 
