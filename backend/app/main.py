@@ -114,9 +114,12 @@ def _mount_frontend(app: FastAPI) -> None:
             return _err(404, "not_found", "Unknown API route")
         candidate = (dist / path).resolve()
         if path and candidate.is_file() and dist.resolve() in candidate.parents:
+            if path in ("sw.js", "manifest.webmanifest") or path.startswith("workbox-"):
+                return FileResponse(candidate, headers={"Cache-Control": "no-cache, no-store, must-revalidate"})
             return FileResponse(candidate)
         return FileResponse(dist / "index.html", headers={"Cache-Control": "no-cache"})
 
 
 app = create_app()
+
 

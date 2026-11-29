@@ -1,4 +1,4 @@
-import { CheckCircle2, Info, RefreshCw, WifiOff, X, XCircle } from 'lucide-react';
+﻿import { CheckCircle2, Info, RefreshCw, WifiOff, X, XCircle } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useOnline } from '@/hooks';
 import { useToasts } from '@/stores/toast';
@@ -61,14 +61,24 @@ export function UpdatePrompt() {
     import('virtual:pwa-register')
       .then(({ registerSW }) => {
         const update = registerSW({
+          immediate: true,
           onNeedRefresh: () => !cancelled && setState((s) => ({ ...s, need: true })),
           onOfflineReady: () => !cancelled && setState((s) => ({ ...s, ready: true })),
+          onRegisteredSW: (_url, reg) => {
+            if (!reg) return;
+            reg.update().catch(() => undefined);
+            setInterval(() => { reg.update().catch(() => undefined); }, 60000);
+          },
         });
         setState((s) => ({ ...s, update }));
       })
       .catch(() => undefined);
+    let reloaded = false;
+    const onCtrl = () => { if (!reloaded) { reloaded = true; window.location.reload(); } };
+    navigator.serviceWorker.addEventListener('controllerchange', onCtrl);
     return () => {
       cancelled = true;
+      navigator.serviceWorker.removeEventListener('controllerchange', onCtrl);
     };
   }, []);
   useEffect(() => {
@@ -93,3 +103,4 @@ export function UpdatePrompt() {
     </div>
   );
 }
+
