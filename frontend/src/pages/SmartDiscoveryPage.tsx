@@ -217,7 +217,7 @@ export default function SmartDiscoveryPage() {
     if (!mapUser) return;
     let cancelled = false;
     api.reverse(mapUser.lat, mapUser.lon, { zoom: 18 })
-      .then((res) => { if (!cancelled && res?.data?.display_name) setLiveAddress(res.data.display_name); })
+      .then((res) => { if (!cancelled && res?.data?.result?.display_name) setLiveAddress(res.data.display_name); })
       .catch(() => undefined);
     return () => { cancelled = true; };
   }, [mapUser?.lat, mapUser?.lon]);
@@ -265,8 +265,26 @@ export default function SmartDiscoveryPage() {
     if (!q) return;
     setSearchingPlace(true);
     try {
-      const res = await api.search(q, { country: 'IN' });
-      const first = res?.data?.[0];
+      let first: { name?: string; display_name?: string; lat: number; lon: number } | undefined;
+      try {
+        const res = await api.search(q, { country: 'in' });
+        first = res?.data?.results?.[0];
+      } catch { /* fallback below */ }
+      if (!first) {
+        try {
+          const ph = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(q + ' India')}&limit=5`).then((r) => r.json());
+          const f0 = ph?.features?.[0];
+          if (f0?.geometry?.coordinates) {
+            const p = f0.properties || {};
+            first = {
+              name: p.name || q,
+              display_name: [p.name, p.city || p.town || p.village, p.state, p.country].filter(Boolean).join(', '),
+              lat: f0.geometry.coordinates[1],
+              lon: f0.geometry.coordinates[0],
+            };
+          }
+        } catch { /* ignore */ }
+      }
       if (!first) {
         toast(`No Indian place found for "${q}". Try city or landmark name.`, { tone: 'error' });
         return;
@@ -309,14 +327,14 @@ export default function SmartDiscoveryPage() {
     const q = (hotelQuery.trim() || `hotels in ${active.name}`);
     setSearchingHotels(true);
     try {
-      const res = await api.search(q.toLowerCase().includes('hotel') ? q : `hotels in ${q}`, { country: 'IN' });
-      setHotelResults((res?.data || []).slice(0, 6).map((r: { name?: string; display_name?: string; lat: number; lon: number }) => ({
+      const res = await api.search(q.toLowerCase().includes('hotel') ? q : `hotels in ${q}`, { country: 'in' });
+      setHotelResults((res?.data?.results || []).slice(0, 6).map((r: { name?: string; display_name?: string; lat: number; lon: number }) => ({
         name: r.name || r.display_name?.split(',')[0] || 'Hotel',
         display_name: r.display_name || '',
         lat: r.lat,
         lon: r.lon,
       })));
-      if (!res?.data?.length) toast('No hotels matched. Try "hotels in Tirupati" or "hotels in Hyderabad".', { tone: 'info' });
+      if (!res?.data?.results?.length) toast('No hotels matched. Try "hotels in Tirupati" or "hotels in Hyderabad".', { tone: 'info' });
     } catch {
       toast('Hotel search failed. Try again.', { tone: 'error' });
     } finally {
@@ -331,15 +349,15 @@ export default function SmartDiscoveryPage() {
     try {
       const res = await api.search(
         q.toLowerCase().includes('restaurant') || q.toLowerCase().includes('food') || q.toLowerCase().includes('hotel') ? q : `restaurants in ${q}`,
-        { country: 'IN' },
+        { country: 'in' },
       );
-      setFoodResults((res?.data || []).slice(0, 6).map((r: { name?: string; display_name?: string; lat: number; lon: number }) => ({
+      setFoodResults((res?.data?.results || []).slice(0, 6).map((r: { name?: string; display_name?: string; lat: number; lon: number }) => ({
         name: r.name || r.display_name?.split(',')[0] || 'Restaurant',
         display_name: r.display_name || '',
         lat: r.lat,
         lon: r.lon,
       })));
-      if (!res?.data?.length) toast('No restaurants matched. Try "restaurants in Vijayawada" or "biryani in Hyderabad".', { tone: 'info' });
+      if (!res?.data?.results?.length) toast('No restaurants matched. Try "restaurants in Vijayawada" or "biryani in Hyderabad".', { tone: 'info' });
     } catch {
       toast('Food search failed. Try again.', { tone: 'error' });
     } finally {
@@ -825,3 +843,4 @@ export default function SmartDiscoveryPage() {
     </div>
   );
 }
+

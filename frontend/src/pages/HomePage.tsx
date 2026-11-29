@@ -139,7 +139,7 @@ export default function HomePage() {
     let cancelled = false;
     api.reverse(mapUser.lat, mapUser.lon, { zoom: 18 })
       .then((res) => {
-        if (!cancelled && res?.data?.display_name) {
+        if (!cancelled && res?.data?.result?.display_name) {
           setLiveAddress(res.data.display_name);
         }
       })
@@ -156,7 +156,7 @@ export default function HomePage() {
     setEditingHome(false);
     try {
       const res = await api.search(clean);
-      const first = res?.data?.[0];
+      const first = res?.data?.results?.[0];
       if (first) {
         setMapUser({ lat: first.lat, lon: first.lon, accuracy: 10, at: Date.now() });
       }
@@ -434,5 +434,6 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
