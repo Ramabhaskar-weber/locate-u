@@ -1,4 +1,5 @@
-﻿import { useQuery } from '@tanstack/react-query';
+﻿import { HomeLiveMapCard } from '@/components/map/HomeLiveMapCard';
+import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   Compass,
@@ -263,46 +264,7 @@ export default function HomePage() {
           </div>
 
           <div className="lg:col-span-5">
-            <div className="rounded-3xl border border-white/15 bg-white/10 p-5 backdrop-blur-xl shadow-xl space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
-                  <Sun className="h-4 w-4" /> Featured Destination
-                </span>
-                <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-[11px] font-bold text-emerald-300">
-                  ★ 4.9 Top Rated
-                </span>
-              </div>
-              <h3 className="text-lg font-extrabold text-white">Coringa Mangrove Boardwalk</h3>
-              <p className="text-xs text-slate-200">
-                Walk through canopy mangroves and cruise towards Hope Island where the Godavari meets the Bay of Bengal.
-              </p>
-              <div className="grid grid-cols-2 gap-2">
-                <button
-                  type="button"
-                  onClick={() =>
-                    openOnMap({
-                      kind: 'search',
-                      lat: 16.8924,
-                      lon: 82.2858,
-                      name: 'Coringa Wildlife Sanctuary',
-                      zoom: 14,
-                    })
-                  }
-                  className="flex h-9 items-center justify-center gap-1.5 rounded-xl bg-white text-slate-950 text-xs font-bold"
-                >
-                  <MapPin className="h-3.5 w-3.5" /> View on Map
-                </button>
-                <button
-                  type="button"
-                  onClick={() =>
-                    navigate('/transport?dest=Coringa%20Wildlife%20Sanctuary&lat=16.8924&lon=82.2858')
-                  }
-                  className="flex h-9 items-center justify-center gap-1.5 rounded-xl bg-brand-600 text-white text-xs font-bold"
-                >
-                  <Car className="h-3.5 w-3.5" /> Book Ride
-                </button>
-              </div>
-            </div>
+            <HomeLiveMapCard />
           </div>
         </div>
       </section>
@@ -434,6 +396,7 @@ export default function HomePage() {
     </div>
   );
 }
+
 
 
 
