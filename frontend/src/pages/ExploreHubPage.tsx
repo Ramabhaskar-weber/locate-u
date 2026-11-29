@@ -20,6 +20,8 @@ import {
 import { Card, Glass, Segmented } from '@/components/ui';
 import { useMap } from '@/stores/map';
 import { useGeolocation } from '@/hooks';
+import { api } from '@/lib/api';
+import { formatDistance, haversineKm } from '@/lib/geo';
 import {
   ATTRACTIONS,
   FOOD_SPOTS,
@@ -40,25 +42,142 @@ export default function ExploreHubPage() {
   
   const [aiDays, setAiDays] = useState<'1' | '3' | 'weekend'>('3');
   const [chatInput, setChatInput] = useState('');
+  const [chatLoading, setChatLoading] = useState(false);
+  const [livePlaces, setLivePlaces] = useState<Array<{ name: string; display_name: string; lat: number; lon: number; kind?: string }>>([]);
+  const [liveLoading, setLiveLoading] = useState(false);
+  const [liveQueryLabel, setLiveQueryLabel] = useState('');
+
+  const runLiveSearch = async (queryText: string, categoryHint: string) => {
+    const clean = queryText.trim();
+    if (!clean) return;
+    setLiveLoading(true);
+    setLiveQueryLabel(clean);
+    const fullQ = clean.toLowerCase().includes(categoryHint) || categoryHint === 'all' ? clean : `${categoryHint} ${clean}`;
+    let found: Array<{ name: string; display_name: string; lat: number; lon: number; kind?: string }> = [];
+    try {
+      const res = await api.search(fullQ, { country: 'in' });
+      found = (res?.data?.results || []).map((r: any) => ({
+        name: r.name || r.display_name?.split(',')[0] || clean,
+        display_name: r.display_name || '',
+        lat: r.lat,
+        lon: r.lon,
+        kind: categoryHint,
+      }));
+    } catch { /* fallback below */ }
+    if (found.length === 0) {
+      try {
+        const ph = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(fullQ + ' India')}&limit=8`).then((r) => r.json());
+        found = (ph?.features || []).filter((f: any) => f?.geometry?.coordinates).map((f: any) => {
+          const pr = f.properties || {};
+          return {
+            name: pr.name || pr.street || clean,
+            display_name: [pr.name, pr.street, pr.city || pr.town || pr.village, pr.state, pr.country].filter(Boolean).join(', '),
+            lat: f.geometry.coordinates[1],
+            lon: f.geometry.coordinates[0],
+            kind: pr.osm_value || categoryHint,
+          };
+        });
+      } catch { /* ignore */ }
+    }
+    setLivePlaces(found);
+    setLiveLoading(false);
+  };
+
+  const runLiveNearby = async (category: string) => {
+    const lat = user?.lat ?? 16.9891;
+    const lon = user?.lon ?? 82.2475;
+    setLiveLoading(true);
+    setLiveQueryLabel(`Nearby ${category} (5 km)`);
+    try {
+      const res = await api.nearby(lat, lon, category, 5000);
+      const items = (res?.data?.items || []).map((it: any) => ({
+        name: it.name || category,
+        display_name: it.address || `${it.category || category} near your location`,
+        lat: it.lat,
+        lon: it.lon,
+        kind: it.category || category,
+      }));
+      setLivePlaces(items);
+    } catch {
+      setLivePlaces([]);
+    } finally {
+      setLiveLoading(false);
+    }
+  };
   const [chatMessages, setChatMessages] = useState<Array<{ sender: 'user' | 'ai'; text: string }>>([
     { sender: 'ai', text: 'Namaste! I am your Locate U AI Travel Assistant. Ask me about must-see tourist spots, famous local foods, best seasons to visit, or festival timings anywhere in India!' }
   ]);
 
-  const handleSendChat = (e: React.FormEvent) => {
+  const handleSendChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!chatInput.trim()) return;
+    if (!chatInput.trim() || chatLoading) return;
     const q = chatInput.trim();
-    const userMsg = { sender: 'user' as const, text: q };
-    
-    let reply = `Here are some recommendations for "${q}":\n\n1. Must-visit: Explore nearby heritage and scenic coastal viewpoints.\n2. Food tip: Try the local traditional thali or authentic sweets.\n3. Best timing: Mornings (8 AM - 11 AM) and evenings (4:30 PM - 7 PM) avoid peak heat.\n4. Transport: You can use our Transport Hub to compare Ola, Rapido and Uber fares directly!`;
-    if (q.toLowerCase().includes('kakinada')) {
-      reply = `In Kakinada, do not miss:\n• Coringa Mangrove Sanctuary & boat safari\n• Uppada Beach & handloom silk weaving\n• Subbayya Gari authentic Andhra Bhojanam\n• Famous hot Gottam Kaja from Kotaiah sweet shop!`;
-    } else if (q.toLowerCase().includes('food') || q.toLowerCase().includes('eat')) {
-      reply = `Top food recommendations in this region:\n• Authentic Andhra Meals with fresh podi & ghee\n• Putharekulu and Gottam Kaja sweets\n• Rayalaseema Ragi Mudda or Chepala Pulusu (Fish curry) near the coast.`;
+    setChatMessages((prev) => [...prev, { sender: 'user' as const, text: q }]);
+    setChatInput('');
+    setChatLoading(true);
+
+    const origin = user || { lat: 16.9891, lon: 82.2475 };
+    const cleaned = q
+      .replace(/^(where is|where are|find|show me|locate|how to reach|tell me about|what is|best places in|food in|hotels in)\s+/i, '')
+      .trim() || q;
+
+    let placeHit: { name: string; display_name: string; lat: number; lon: number } | null = null;
+    let wikiSummary = '';
+    let weatherLine = '';
+
+    try {
+      const res = await api.search(cleaned, { country: 'in' });
+      const r0 = res?.data?.results?.[0];
+      if (r0) placeHit = { name: r0.name || cleaned, display_name: r0.display_name || '', lat: r0.lat, lon: r0.lon };
+    } catch { /* fallback */ }
+
+    if (!placeHit) {
+      try {
+        const ph = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(cleaned + ' India')}&limit=3`).then((r) => r.json());
+        const f0 = ph?.features?.[0];
+        if (f0?.geometry?.coordinates) {
+          const pr = f0.properties || {};
+          placeHit = {
+            name: pr.name || cleaned,
+            display_name: [pr.name, pr.street, pr.city || pr.town || pr.village, pr.state, pr.country].filter(Boolean).join(', '),
+            lat: f0.geometry.coordinates[1],
+            lon: f0.geometry.coordinates[0],
+          };
+        }
+      } catch { /* ignore */ }
     }
 
-    setChatMessages((prev) => [...prev, userMsg, { sender: 'ai', text: reply }]);
-    setChatInput('');
+    if (placeHit) {
+      try {
+        const w = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${placeHit.lat}&longitude=${placeHit.lon}&current=temperature_2m,wind_speed_10m`).then((r) => r.json());
+        if (w?.current) weatherLine = `🌤️ Current Weather: ${Math.round(w.current.temperature_2m)}°C (Wind ${Math.round(w.current.wind_speed_10m)} km/h)`;
+      } catch { /* ignore */ }
+    }
+
+    try {
+      const wk = await fetch(`https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(cleaned)}`).then((r) => r.ok ? r.json() : null);
+      if (wk?.extract) wikiSummary = wk.extract.slice(0, 260) + (wk.extract.length > 260 ? '...' : '');
+    } catch { /* ignore */ }
+
+    let reply = '';
+    if (placeHit) {
+      const dist = formatDistance(haversineKm(origin, { lat: placeHit.lat, lon: placeHit.lon }));
+      reply = [
+        `📍 ${placeHit.name} (${dist} from your location)`,
+        `Address: ${placeHit.display_name}`,
+        weatherLine,
+        wikiSummary ? `ℹ️ About: ${wikiSummary}` : '',
+        `🗺️ Map: https://locate-u.onrender.com/map?lat=${placeHit.lat}&lon=${placeHit.lon}&z=16&name=${encodeURIComponent(placeHit.name)}`,
+        `🚕 Ride: https://locate-u.onrender.com/transport?dest=${encodeURIComponent(placeHit.name)}&lat=${placeHit.lat}&lon=${placeHit.lon}`,
+      ].filter(Boolean).join('\n');
+    } else if (wikiSummary) {
+      reply = `${wikiSummary}\n\nTip: Include a city or landmark name (e.g. "where is SRMT Mall Kakinada") for exact coordinates & ride links!`;
+    } else {
+      reply = `I couldn't find an exact match for "${q}". Try adding the city or area name (e.g. "SRMT Mall Kakinada", "Bhimavaram food courts", or "hotels near Tirupati").`;
+    }
+
+    setChatMessages((prev) => [...prev, { sender: 'ai' as const, text: reply }]);
+    setChatLoading(false);
   };
 
   const filteredAttractions = ATTRACTIONS.filter(
@@ -386,3 +505,4 @@ export default function ExploreHubPage() {
     </div>
   );
 }
+
