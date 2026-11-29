@@ -1,7 +1,7 @@
 ﻿import {
   Accessibility, AlertTriangle, Bike, Bookmark, Bus, Camera, Car, CheckCircle2, CloudSun,
   Copy, Download, ExternalLink, Flag, Footprints, Gem, Hotel, MapPin, Navigation,
-  PhoneCall, Share2, ShieldAlert, Sparkles, Star, StopCircle, Users, Utensils, Calendar, WifiOff,
+  PhoneCall, Search, Share2, ShieldAlert, Sparkles, Star, StopCircle, Trash2, Users, Utensils, Calendar, WifiOff,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -32,6 +32,13 @@ interface OsrmSummary {
   driving?: { km: number; mins: number };
   cycling?: { km: number; mins: number };
   walking?: { km: number; mins: number };
+}
+
+interface LivePlaceResult {
+  name: string;
+  display_name: string;
+  lat: number;
+  lon: number;
 }
 
 const DESTINATIONS: DestinationGuide[] = [
@@ -128,7 +135,7 @@ const DESTINATIONS: DestinationGuide[] = [
 ];
 
 const REVIEWS_KEY = 'locate_u:place_reviews:v1';
-const OFFLINE_KEY = 'locate_u:offline_packs:v1';
+const OFFLINE_KEY = 'locate_u:offline_packs:v2';
 const EMERGENCY_KEY = 'locate_u:emergency_contact:v1';
 
 interface LiveWeather { temp: number; wind: number; humidity: number; code: number; }
@@ -155,6 +162,10 @@ export default function SmartDiscoveryPage() {
   const geo = useGeolocation();
   const addSaved = useSaved((s) => s.add);
 
+  const [placeQuery, setPlaceQuery] = useState('');
+  const [searchingPlace, setSearchingPlace] = useState(false);
+  const [customDestination, setCustomDestination] = useState<DestinationGuide | null>(null);
+
   const [selectedId, setSelectedId] = useState<string>(DESTINATIONS[0].id);
   const [onlyHiddenGems, setOnlyHiddenGems] = useState(false);
   const [wheelchairMode, setWheelchairMode] = useState(false);
@@ -169,6 +180,13 @@ export default function SmartDiscoveryPage() {
   const [liveAddress, setLiveAddress] = useState<string>('');
   const [etaMinutes, setEtaMinutes] = useState('25');
   const [emergencyPhone, setEmergencyPhone] = useState(() => localStorage.getItem(EMERGENCY_KEY) || '');
+
+  const [hotelQuery, setHotelQuery] = useState('');
+  const [hotelResults, setHotelResults] = useState<LivePlaceResult[]>([]);
+  const [searchingHotels, setSearchingHotels] = useState(false);
+  const [foodQuery, setFoodQuery] = useState('');
+  const [foodResults, setFoodResults] = useState<LivePlaceResult[]>([]);
+  const [searchingFood, setSearchingFood] = useState(false);
 
   const [reviews, setReviews] = useState<PlaceReview[]>(() => {
     try { return JSON.parse(localStorage.getItem(REVIEWS_KEY) || '[]'); } catch { return []; }
@@ -188,19 +206,21 @@ export default function SmartDiscoveryPage() {
   );
 
   const active = useMemo(
-    () => filteredDestinations.find((d) => d.id === selectedId) || filteredDestinations[0] || DESTINATIONS[0],
-    [filteredDestinations, selectedId],
+    () => customDestination || filteredDestinations.find((d) => d.id === selectedId) || filteredDestinations[0] || DESTINATIONS[0],
+    [customDestination, filteredDestinations, selectedId],
   );
 
   const origin = mapUser || { lat: 16.9891, lon: 82.2475, accuracy: undefined as number | undefined };
+  const straightKm = useMemo(() => haversineKm(origin, { lat: active.lat, lon: active.lon }), [origin.lat, origin.lon, active.lat, active.lon]);
 
   useEffect(() => {
     if (!mapUser) return;
     let cancelled = false;
-    api.reverse(mapUser.lat, mapUser.lon, { zoom: 18 }).then((res) => { if (!cancelled && res?.data?.display_name) setLiveAddress(res.data.display_name); }).catch(() => undefined);
+    api.reverse(mapUser.lat, mapUser.lon, { zoom: 18 })
+      .then((res) => { if (!cancelled && res?.data?.display_name) setLiveAddress(res.data.display_name); })
+      .catch(() => undefined);
     return () => { cancelled = true; };
   }, [mapUser?.lat, mapUser?.lon]);
-  const straightKm = useMemo(() => haversineKm(origin, { lat: active.lat, lon: active.lon }), [origin.lat, origin.lon, active.lat, active.lon]);
 
   useEffect(() => {
     let cancelled = false;
@@ -238,6 +258,94 @@ export default function SmartDiscoveryPage() {
     });
     return () => { cancelled = true; };
   }, [origin.lat, origin.lon, active.lat, active.lon]);
+
+  const handleSearchDestination = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = placeQuery.trim();
+    if (!q) return;
+    setSearchingPlace(true);
+    try {
+      const res = await api.search(q, { country: 'IN' });
+      const first = res?.data?.[0];
+      if (!first) {
+        toast(`No Indian place found for "${q}". Try city or landmark name.`, { tone: 'error' });
+        return;
+      }
+      const parts = (first.display_name || first.name || q).split(',').map((s: string) => s.trim());
+      const stateName = parts.length >= 2 ? parts[parts.length - 2] : 'India';
+      setCustomDestination({
+        id: 'custom-' + q.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+        name: first.name || parts[0] || q,
+        state: stateName,
+        lat: first.lat,
+        lon: first.lon,
+        address: first.display_name || q,
+        bestMonths: 'Oct - Mar (Peak India Season)',
+        seasonNote: `Check live weather card for ${first.name || q} conditions before departure.`,
+        hiddenGem: false,
+        wheelchairFriendly: true,
+        familyFriendly: true,
+        familyFacilities: `Public transit, local stays & eateries around ${first.name || q}`,
+        accessibilityNote: 'Check local venue ramps and pathways upon arrival.',
+        summary: first.display_name || q,
+        dishes: [
+          { name: `Local Regional Thali in ${first.name || q}`, type: 'Veg', price: 'Rs 180 - 300', spot: 'Popular City Kitchens' },
+          { name: `Signature Street Food & Chai`, type: 'Veg', price: 'Rs 60 - 150', spot: 'Main Market Road' },
+        ],
+        hotels: [
+          { name: `Search Live Hotels in ${first.name || q}`, tier: 'All Tiers', pricePerNight: 'Rs 1,200+', rating: '4.3', wheelchair: true, family: true },
+        ],
+      });
+      toast(`Loaded live weather, routes & planner for ${first.name || q}!`, { tone: 'success' });
+    } catch {
+      toast('Could not search place right now. Check connection.', { tone: 'error' });
+    } finally {
+      setSearchingPlace(false);
+    }
+  };
+
+  const handleSearchHotels = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = (hotelQuery.trim() || `hotels in ${active.name}`);
+    setSearchingHotels(true);
+    try {
+      const res = await api.search(q.toLowerCase().includes('hotel') ? q : `hotels in ${q}`, { country: 'IN' });
+      setHotelResults((res?.data || []).slice(0, 6).map((r: { name?: string; display_name?: string; lat: number; lon: number }) => ({
+        name: r.name || r.display_name?.split(',')[0] || 'Hotel',
+        display_name: r.display_name || '',
+        lat: r.lat,
+        lon: r.lon,
+      })));
+      if (!res?.data?.length) toast('No hotels matched. Try "hotels in Tirupati" or "hotels in Hyderabad".', { tone: 'info' });
+    } catch {
+      toast('Hotel search failed. Try again.', { tone: 'error' });
+    } finally {
+      setSearchingHotels(false);
+    }
+  };
+
+  const handleSearchFood = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const q = (foodQuery.trim() || `restaurants in ${active.name}`);
+    setSearchingFood(true);
+    try {
+      const res = await api.search(
+        q.toLowerCase().includes('restaurant') || q.toLowerCase().includes('food') || q.toLowerCase().includes('hotel') ? q : `restaurants in ${q}`,
+        { country: 'IN' },
+      );
+      setFoodResults((res?.data || []).slice(0, 6).map((r: { name?: string; display_name?: string; lat: number; lon: number }) => ({
+        name: r.name || r.display_name?.split(',')[0] || 'Restaurant',
+        display_name: r.display_name || '',
+        lat: r.lat,
+        lon: r.lon,
+      })));
+      if (!res?.data?.length) toast('No restaurants matched. Try "restaurants in Vijayawada" or "biryani in Hyderabad".', { tone: 'info' });
+    } catch {
+      toast('Food search failed. Try again.', { tone: 'error' });
+    } finally {
+      setSearchingFood(false);
+    }
+  };
 
   const wInfo = weather ? weatherLabel(weather.code) : { label: 'Checking...' };
   const roadKm = osrm.driving?.km ?? straightKm * 1.25;
@@ -307,6 +415,13 @@ export default function SmartDiscoveryPage() {
     toast(`${dest.name} saved for Offline Travel Mode!`, { tone: 'success' });
   };
 
+  const removeOfflinePack = (id: string) => {
+    const updated = offlinePacks.filter((p) => p.id !== id);
+    setOfflinePacks(updated);
+    localStorage.setItem(OFFLINE_KEY, JSON.stringify(updated));
+    toast('Removed from Offline Travel Mode');
+  };
+
   const downloadOfflinePack = (dest: DestinationGuide) => {
     const blob = new Blob([JSON.stringify(dest, null, 2)], { type: 'application/json' });
     const url = URL.createObjectURL(blob);
@@ -319,7 +434,9 @@ export default function SmartDiscoveryPage() {
   const activeReviews = reviews.filter((r) => r.placeId === active.id);
   const shareUrl = `https://www.google.com/maps?q=${origin.lat},${origin.lon}`;
   const cleanFamilyDigits = emergencyPhone.replace(/\D/g, '');
-  const shareMessage = `Locate U Live Location Update:\nMy Exact Location: ${liveAddress || `${origin.lat.toFixed(6)}, ${origin.lon.toFixed(6)}`}\nMy Live GPS Pin: ${shareUrl}\nHeading to: ${active.name} (ETA ~${etaMinutes} mins)`;
+  const shareMessage = mapUser
+    ? `Locate U Live Location Update:\nMy Exact Location: ${liveAddress || `${origin.lat.toFixed(6)}, ${origin.lon.toFixed(6)}`}\nMy Live GPS Pin: ${shareUrl}\nHeading to: ${active.name} (${active.address})\nEstimated ETA: ~${etaMinutes} mins`
+    : `Locate U Trip Update:\nHeading to: ${active.name} (${active.address})\nDestination Pin: https://www.google.com/maps?q=${active.lat},${active.lon}\nEstimated ETA: ~${etaMinutes} mins`;
   const etaWhatsApp = cleanFamilyDigits.length >= 10
     ? `https://wa.me/${cleanFamilyDigits.startsWith('91') ? cleanFamilyDigits : '91' + cleanFamilyDigits}?text=${encodeURIComponent(shareMessage)}`
     : `https://wa.me/?text=${encodeURIComponent(shareMessage)}`;
@@ -331,11 +448,11 @@ export default function SmartDiscoveryPage() {
         <div>
           <div className="inline-flex items-center gap-2 rounded-full bg-cyan-500/10 border border-cyan-400/30 px-3 py-1 text-xs font-semibold text-cyan-400 mb-2">
             <Sparkles className="h-3.5 w-3.5" />
-            Smart Travel Suite · Live GPS, Routes, Sharing &amp; Offline Mode
+            Smart Travel Suite · Search Anywhere in India
           </div>
           <h1 className="font-display text-3xl font-bold sm:text-4xl">Smart Discovery &amp; Planner</h1>
           <p className="mt-1 text-sm text-muted">
-            Weather alerts, tourist seasons, hidden gems, hotels, food, live route comparison, trip sharing &amp; offline packs.
+            Search any Indian city, temple, beach, hotel, or restaurant — with live weather, 6-mode routes, GPS sharing &amp; offline packs.
           </p>
         </div>
 
@@ -352,9 +469,37 @@ export default function SmartDiscoveryPage() {
         </div>
       </header>
 
+      <form onSubmit={handleSearchDestination} className="glass flex flex-col gap-2 sm:flex-row sm:items-center rounded-3xl p-2.5 pl-4">
+        <div className="flex flex-1 items-center gap-2.5">
+          <Search className="h-4 w-4 text-cyan-400 shrink-0" />
+          <input
+            value={placeQuery}
+            onChange={(e) => setPlaceQuery(e.target.value)}
+            placeholder="Search any place in India (e.g. Tirupati, Vijayawada, Goa, Munnar, Varanasi, Jaipur)..."
+            className="w-full bg-transparent text-sm outline-none placeholder:text-muted"
+          />
+        </div>
+        <div className="flex gap-2">
+          {customDestination && (
+            <Button type="button" size="sm" variant="ghost" onClick={() => { setCustomDestination(null); setPlaceQuery(''); }}>
+              Clear
+            </Button>
+          )}
+          <Button type="submit" size="sm" variant="primary" loading={searchingPlace} icon={<Search className="h-3.5 w-3.5" />}>
+            Search Destination
+          </Button>
+        </div>
+      </form>
+
       <div className="flex flex-wrap gap-2">
+        {customDestination && (
+          <button type="button" onClick={() => setSelectedId(customDestination.id)} className="rounded-2xl px-3.5 py-2 text-xs font-semibold border bg-emerald-600 text-white border-emerald-400 shadow-md text-left">
+            <div>📍 {customDestination.name}</div>
+            <div className="text-[10px] opacity-80">{customDestination.state} (Searched)</div>
+          </button>
+        )}
         {(filteredDestinations.length ? filteredDestinations : DESTINATIONS).map((d) => (
-          <button key={d.id} type="button" onClick={() => setSelectedId(d.id)} className={`rounded-2xl px-3.5 py-2 text-xs font-semibold border transition text-left ${active.id === d.id ? 'bg-brand-600 text-white border-brand-400 shadow-md' : 'glass hover:bg-white/10'}`}>
+          <button key={d.id} type="button" onClick={() => { setCustomDestination(null); setSelectedId(d.id); }} className={`rounded-2xl px-3.5 py-2 text-xs font-semibold border transition text-left ${!customDestination && active.id === d.id ? 'bg-brand-600 text-white border-brand-400 shadow-md' : 'glass hover:bg-white/10'}`}>
             <div className="flex items-center gap-1.5"><span>{d.name}</span>{d.hiddenGem && <Gem className="h-3 w-3 text-amber-300" />}</div>
             <div className="text-[10px] opacity-75">{d.state}</div>
           </button>
@@ -396,7 +541,7 @@ export default function SmartDiscoveryPage() {
       <Card
         icon={<Navigation className="h-5 w-5" />}
         title="Route Comparison (6 Travel Modes)"
-        subtitle={`From ${mapUser ? `your live GPS (±${Math.round(mapUser.accuracy || 20)}m)` : 'default Kakinada origin'} to ${active.name}`}
+        subtitle={`From ${mapUser ? `your live GPS (±${Math.round(mapUser.accuracy || 20)}m)` : 'default origin'} to ${active.name}`}
         action={
           <div className="flex flex-wrap gap-2">
             <Button size="sm" variant="secondary" onClick={startLiveGps}>Refresh Exact GPS</Button>
@@ -475,8 +620,8 @@ export default function SmartDiscoveryPage() {
                 )}
               </div>
             ) : (
-              <div className="rounded-2xl border hairline bg-white/[0.03] p-2.5 text-[11px] text-muted">
-                Tap <strong>Start Exact Live GPS</strong> to lock your device&apos;s real-time coordinates.
+              <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3 text-[11px] text-amber-200">
+                Tap <strong>Start Exact Live GPS</strong> first so WhatsApp sends your real live pin instead of the default origin!
               </div>
             )}
 
@@ -510,7 +655,7 @@ export default function SmartDiscoveryPage() {
           </div>
         </Card>
 
-        <Card icon={<WifiOff className="h-5 w-5" />} title="Offline Travel Mode" subtitle="Save places &amp; addresses before travelling">
+        <Card icon={<WifiOff className="h-5 w-5" />} title="Offline Travel Mode" subtitle={`Save places & addresses before travelling (${offlinePacks.length} saved)`}>
           <div className="flex flex-wrap gap-2 mb-3">
             <Button size="sm" variant="primary" icon={<Bookmark className="h-4 w-4" />} onClick={() => saveForOffline(active)}>
               Save {active.name.split(' ')[0]} Offline
@@ -520,14 +665,19 @@ export default function SmartDiscoveryPage() {
             </Button>
           </div>
           <p className="text-[11px] text-muted mb-2">
-            Saved destinations, addresses &amp; India dataset boundaries work offline. (OSM map tiles follow standard HTTP cache policy.)
+            Saved destinations, addresses &amp; India dataset boundaries work without internet. (OSM map tiles follow standard HTTP cache policy.)
           </p>
           {offlinePacks.length > 0 && (
             <div className="space-y-1.5 max-h-36 overflow-y-auto">
               {offlinePacks.map((p) => (
-                <div key={p.id} className="rounded-xl border hairline bg-white/[0.03] px-3 py-1.5 text-xs flex justify-between">
-                  <span className="font-semibold">{p.name}</span>
-                  <span className="text-muted truncate ml-2">{p.address}</span>
+                <div key={p.id} className="rounded-xl border hairline bg-white/[0.03] px-3 py-1.5 text-xs flex items-center justify-between gap-2">
+                  <button type="button" onClick={() => setCustomDestination(p)} className="text-left min-w-0 flex-1">
+                    <div className="font-semibold truncate">{p.name}</div>
+                    <div className="text-[10px] text-muted truncate">{p.address}</div>
+                  </button>
+                  <button type="button" onClick={() => removeOfflinePack(p.id)} className="text-red-400 hover:text-red-300 shrink-0" title="Remove">
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
                 </div>
               ))}
             </div>
@@ -536,9 +686,29 @@ export default function SmartDiscoveryPage() {
       </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
-        <Card icon={<Hotel className="h-5 w-5" />} title="Hotel Comparison" subtitle={`Stays near ${active.name}`}>
-          <div className="space-y-2.5">
-            {active.hotels.map((h) => (
+        <Card icon={<Hotel className="h-5 w-5" />} title="Hotel Comparison (All India)" subtitle={`Search hotels anywhere in India or view stays near ${active.name}`}>
+          <form onSubmit={handleSearchHotels} className="flex gap-2 mb-3">
+            <input
+              value={hotelQuery}
+              onChange={(e) => setHotelQuery(e.target.value)}
+              placeholder={`Search hotels (e.g. hotels in Tirupati, Goa, ${active.name})...`}
+              className="flex-1 rounded-2xl border hairline bg-white/10 px-3 py-1.5 text-xs outline-none"
+            />
+            <Button type="submit" size="sm" variant="primary" loading={searchingHotels}>Search</Button>
+          </form>
+          <div className="space-y-2.5 max-h-72 overflow-y-auto">
+            {hotelResults.length > 0 ? hotelResults.map((hr, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-3 rounded-2xl border hairline bg-white/[0.03] p-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold truncate">{hr.name}</div>
+                  <div className="text-[11px] text-muted truncate">{hr.display_name}</div>
+                </div>
+                <div className="flex gap-1.5 shrink-0">
+                  <Button size="sm" variant="glass" onClick={() => openOnMap({ kind: 'search', lat: hr.lat, lon: hr.lon, name: hr.name, address: hr.display_name, zoom: 16 })}>Map</Button>
+                  <Button size="sm" variant="primary" onClick={() => navigate(`/transport?dest=${encodeURIComponent(hr.name)}&lat=${hr.lat}&lon=${hr.lon}`)}>Ride</Button>
+                </div>
+              </div>
+            )) : active.hotels.map((h) => (
               <div key={h.name} className="flex items-center justify-between gap-3 rounded-2xl border hairline bg-white/[0.03] p-3">
                 <div>
                   <div className="text-sm font-semibold">{h.name}</div>
@@ -550,9 +720,29 @@ export default function SmartDiscoveryPage() {
           </div>
         </Card>
 
-        <Card icon={<Utensils className="h-5 w-5" />} title="Food Discovery" subtitle={`Popular local dishes in ${active.state}`}>
-          <div className="space-y-2.5">
-            {active.dishes.map((dish) => (
+        <Card icon={<Utensils className="h-5 w-5" />} title="Food Discovery (All India)" subtitle={`Search restaurants anywhere in India or dishes in ${active.state}`}>
+          <form onSubmit={handleSearchFood} className="flex gap-2 mb-3">
+            <input
+              value={foodQuery}
+              onChange={(e) => setFoodQuery(e.target.value)}
+              placeholder={`Search food/restaurants (e.g. biryani Hyderabad, tiffins Vijayawada)...`}
+              className="flex-1 rounded-2xl border hairline bg-white/10 px-3 py-1.5 text-xs outline-none"
+            />
+            <Button type="submit" size="sm" variant="primary" loading={searchingFood}>Search</Button>
+          </form>
+          <div className="space-y-2.5 max-h-72 overflow-y-auto">
+            {foodResults.length > 0 ? foodResults.map((fr, idx) => (
+              <div key={idx} className="flex items-center justify-between gap-3 rounded-2xl border hairline bg-white/[0.03] p-3">
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold truncate">{fr.name}</div>
+                  <div className="text-[11px] text-muted truncate">{fr.display_name}</div>
+                </div>
+                <div className="flex gap-1.5 shrink-0">
+                  <Button size="sm" variant="glass" onClick={() => openOnMap({ kind: 'search', lat: fr.lat, lon: fr.lon, name: fr.name, address: fr.display_name, zoom: 16 })}>Map</Button>
+                  <Button size="sm" variant="primary" onClick={() => navigate(`/transport?dest=${encodeURIComponent(fr.name)}&lat=${fr.lat}&lon=${fr.lon}`)}>Ride</Button>
+                </div>
+              </div>
+            )) : active.dishes.map((dish) => (
               <div key={dish.name} className="flex items-center justify-between gap-3 rounded-2xl border hairline bg-white/[0.03] p-3">
                 <div><div className="text-sm font-semibold">{dish.name}</div><div className="text-[11px] text-muted mt-0.5">Famous at: {dish.spot}</div></div>
                 <div className="text-right shrink-0"><Badge tone={dish.type === 'Veg' ? 'green' : 'amber'}>{dish.type}</Badge><div className="text-xs font-bold mt-1">{dish.price}</div></div>
@@ -635,4 +825,3 @@ export default function SmartDiscoveryPage() {
     </div>
   );
 }
-
