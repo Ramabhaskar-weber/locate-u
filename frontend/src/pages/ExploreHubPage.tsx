@@ -117,6 +117,18 @@ export default function ExploreHubPage() {
     setChatLoading(true);
 
     const origin = user || { lat: 16.9891, lon: 82.2475 };
+    try {
+      const aiRes = await fetch('/api/v1/ai/chat', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: q, history: chatMessages.slice(-8), lat: origin.lat, lon: origin.lon }),
+      }).then((r) => (r.ok ? r.json() : null));
+      if (aiRes?.reply && aiRes.provider !== 'local-fallback') {
+        setChatMessages((prev) => [...prev, { sender: 'ai' as const, text: aiRes.reply }]);
+        setChatLoading(false);
+        return;
+      }
+    } catch { /* fallback below */ }
     const cleaned = q
       .replace(/^(where is|where are|find|show me|locate|how to reach|tell me about|what is|best places in|food in|hotels in)\s+/i, '')
       .trim() || q;
@@ -505,4 +517,5 @@ export default function ExploreHubPage() {
     </div>
   );
 }
+
 

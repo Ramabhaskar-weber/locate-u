@@ -1,4 +1,4 @@
-"""Preview features beyond Stage 1, all using free key-less providers."""
+﻿"""Preview features beyond Stage 1, all using free key-less providers."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -70,3 +70,74 @@ async def nearby(lat: LAT, lon: LON, category: Annotated[str, Query(max_length=2
     res["attribution"] = "© OpenStreetMap contributors (ODbL) via Overpass API"
     res["category"] = {"id": category, "label": extras.NEARBY_CATEGORIES[category]["label"]}
     return res
+
+
+from pydantic import BaseModel, Field as PydField
+import httpx
+
+class AiChatMessage(BaseModel):
+    sender: str
+    text: str
+
+class AiChatIn(BaseModel):
+    message: str = PydField(min_length=1, max_length=2000)
+    history: list[AiChatMessage] = []
+    lat: float | None = None
+    lon: float | None = None
+
+@router.post("/ai/chat")
+async def ai_chat(body: AiChatIn):
+    settings = get_settings()
+    sys_prompt = (
+        "You are Locate U AI, a helpful, friendly India travel & general assistant. "
+        f"User GPS: {body.lat}, {body.lon}. "
+        "Give clear, accurate, conversational answers. For places in India, include highlights, food, best time, and travel tips."
+    )
+
+    if settings.GEMINI_API_KEY:
+        contents = []
+        for m in body.history[-8:]:
+            role = "user" if m.sender == "user" else "model"
+            contents.append({"role": role, "parts": [{"text": m.text}]})
+        contents.append({"role": "user", "parts": [{"text": body.message}]})
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={settings.GEMINI_API_KEY}"
+        try:
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                r = await client.post(url, json={"systemInstruction": {"parts": [{"text": sys_prompt}]}, "contents": contents})
+                if r.status_code == 200:
+                    data = r.json()
+                    txt = data["candidates"][0]["content"]["parts"][0]["text"]
+                    return {"reply": txt, "provider": "gemini"}
+        except Exception:
+            pass
+
+    if settings.GROQ_API_KEY:
+        msgs = [{"role": "system", "content": sys_prompt}]
+        for m in body.history[-8:]:
+            msgs.append({"role": "user" if m.sender == "user" else "assistant", "content": m.text})
+        msgs.append({"role": "user", "content": body.message})
+        try:
+            async with httpx.AsyncClient(timeout=20.0) as client:
+                r = await client.post(
+                    "https://api.groq.com/openai/v1/chat/completions",
+                    headers={"Authorization": f"Bearer {settings.GROQ_API_KEY}"},
+                    json={"model": "llama-3.3-70b-versatile", "messages": msgs, "temperature": 0.6},
+                )
+                if r.status_code == 200:
+                    data = r.json()
+                    return {"reply": data["choices"][0]["message"]["content"], "provider": "groq"}
+        except Exception:
+            pass
+
+    try:
+        async with httpx.AsyncClient(timeout=10.0) as client:
+            ddg = await client.get("https://api.duckduckgo.com/", params={"q": body.message, "format": "json", "no_html": 1})
+            if ddg.status_code == 200:
+                d = ddg.json()
+                ans = d.get("AbstractText") or d.get("Answer")
+                if ans:
+                    return {"reply": ans, "provider": "duckduckgo"}
+    except Exception:
+        pass
+
+    return {"reply": "", "provider": "local-fallback"}

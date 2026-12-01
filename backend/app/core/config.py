@@ -81,6 +81,7 @@ class Settings(BaseSettings):
     RATE_LIMIT_PER_MINUTE: int = 120
 
     GEMINI_API_KEY: str = ""
+    GROQ_API_KEY: str = ""
     WEATHER_API_KEY: str = ""
     GOOGLE_MAPS_API_KEY: str = ""
 
@@ -126,3 +127,4 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
