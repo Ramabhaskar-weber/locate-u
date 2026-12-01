@@ -114,13 +114,13 @@ async def ai_chat(body: AiChatIn):
                         name = item.get("name", "").replace("models/", "")
                         methods = item.get("supportedGenerationMethods", [])
                         if "generateContent" in methods and "flash" in name and name not in candidate_models:
-                            candidate_models.insert(0, name)
+                            if "preview" not in name and "exp" not in name and "3.7" not in name: candidate_models.append(name)
                 else:
                     gemini_err = f"models:{mr.status_code}"
         except Exception:
             pass
 
-        for model in candidate_models[:5]:
+        for model in candidate_models[:8]:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gem_key}"
             try:
                 async with httpx.AsyncClient(timeout=20.0) as client:
@@ -163,3 +163,4 @@ async def ai_chat(body: AiChatIn):
         pass
 
     return {"reply": "", "provider": "local-fallback", "reason": gemini_err}
+
