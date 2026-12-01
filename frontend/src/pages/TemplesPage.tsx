@@ -1,253 +1,817 @@
-﻿import { Car, Crosshair, MapPin, Search, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+﻿import { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Badge, Button, Card } from '@/components/ui';
+import {
+  Bike,
+  Bus,
+  Car,
+  Compass,
+  ExternalLink,
+  Landmark,
+  LocateFixed,
+  MapPin,
+  Navigation,
+  Plane,
+  Search,
+  Sparkles,
+  TrainFront,
+} from 'lucide-react';
+import { Badge, Button, Card, Input, Spinner } from '@/components/ui';
 import { useGeolocation } from '@/hooks';
-import { useOpenOnMap } from '@/hooks/useOpenOnMap';
 import { api } from '@/lib/api';
 import { formatDistance, haversineKm } from '@/lib/geo';
+import type { GeoPlace } from '@/lib/schemas';
 import { useMap } from '@/stores/map';
 
 interface TempleItem {
+  id: string;
   name: string;
-  location: string;
+  city: string;
   state: string;
+  deity: string;
+  category: 'Jyotirlinga' | 'Divya Desam' | 'Shakti Peetha' | 'Char Dham' | 'Iconic Heritage';
   lat: number;
   lon: number;
-  deity: string;
-  timings: string;
-  photo?: string;
+  image: string;
+  bestTime: string;
+  highlights: string;
+  hasDirectAirport: boolean;
+  airportName: string;
+  airportCode: string;
+  airportCity: string;
+  airportDistanceKm: number;
 }
 
-const FEATURED_TEMPLES: TempleItem[] = [
+const SHORT_DISTANCE_KM = 120;
+
+const FAMOUS_TEMPLES: TempleItem[] = [
   {
+    id: 'tirumala',
     name: 'Sri Venkateswara Temple (Tirumala)',
-    location: 'Tirupati',
+    city: 'Tirupati',
     state: 'Andhra Pradesh',
+    deity: 'Lord Venkateswara (Balaji)',
+    category: 'Divya Desam',
     lat: 13.6833,
     lon: 79.3472,
-    deity: 'Lord Venkateswara (Balaji)',
-    timings: '3:00 AM – 11:30 PM',
-    photo: 'https://upload.wikimedia.org/wikipedia/commons/4/4e/Tirumala_090615.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
+    image: 'https://upload.wikimedia.org/wikipedia/commons/4/4e/Tirumala_090615.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
+    bestTime: 'Sep – Mar · 24/7 Sarva & Special Darshan',
+    highlights: 'World’s most visited Hindu hill shrine atop Seshachalam Hills.',
+    hasDirectAirport: true,
+    airportName: 'Tirupati International Airport',
+    airportCode: 'TIR',
+    airportCity: 'Tirupati',
+    airportDistanceKm: 39,
   },
   {
-    name: 'Arunachaleswarar Temple (Arunachalam)',
-    location: 'Tiruvannamalai',
+    id: 'arunachalam',
+    name: 'Arunachaleswarar Temple (Annamalaiyar)',
+    city: 'Tiruvannamalai',
     state: 'Tamil Nadu',
+    deity: 'Lord Shiva (Agni Lingam)',
+    category: 'Iconic Heritage',
     lat: 12.2319,
     lon: 79.0677,
-    deity: 'Lord Shiva (Agni Lingam)',
-    timings: '5:30 AM – 9:30 PM',
-    photo: 'https://www.tamilnadutourism.com/uploads/attractions/banners/bd546c5c-204a-4b5a-8287-9da6b45b5679.webp',
+    image: 'https://www.tamilnadutourism.com/uploads/attractions/banners/bd546c5c-204a-4b5a-8287-9da6b45b5679.webp',
+    bestTime: 'Nov – Feb · Girivalam on Full Moon',
+    highlights: 'Pancha Bhoota Stalam representing Fire at the foot of Arunachala Hill.',
+    hasDirectAirport: false,
+    airportName: 'Puducherry / Chennai Intl Airport',
+    airportCode: 'MAA',
+    airportCity: 'Chennai',
+    airportDistanceKm: 165,
   },
   {
+    id: 'meenakshi',
     name: 'Meenakshi Amman Temple',
-    location: 'Madurai',
+    city: 'Madurai',
     state: 'Tamil Nadu',
+    deity: 'Goddess Meenakshi & Sundareswarar',
+    category: 'Shakti Peetha',
     lat: 9.9195,
     lon: 78.1193,
-    deity: 'Goddess Meenakshi & Sundareswarar',
-    timings: '5:00 AM – 12:30 PM, 4:00 PM – 9:30 PM',
-    photo: 'https://i.natgeofe.com/n/b9e9b8d1-fa08-4b90-96bb-310cace03847/meenakshi-amman-temple-india.jpg',
+    image: 'https://i.natgeofe.com/n/b9e9b8d1-fa08-4b90-96bb-310cace03847/meenakshi-amman-temple-india.jpg',
+    bestTime: 'Oct – Mar · 5:00 AM – 12:30 PM, 4:00 PM – 9:30 PM',
+    highlights: 'Towering sculpted Dravidian gopurams and the Hall of Thousand Pillars.',
+    hasDirectAirport: true,
+    airportName: 'Madurai Airport',
+    airportCode: 'IXM',
+    airportCity: 'Madurai',
+    airportDistanceKm: 12,
   },
   {
+    id: 'kedarnath',
     name: 'Shri Kedarnath Temple',
-    location: 'Rudraprayag',
+    city: 'Kedarnath',
     state: 'Uttarakhand',
+    deity: 'Lord Shiva',
+    category: 'Char Dham',
     lat: 30.7352,
     lon: 79.0669,
-    deity: 'Lord Shiva (Jyotirlinga)',
-    timings: '4:00 AM – 9:00 PM (May – Nov)',
-    photo: 'https://badrinath-kedarnath.gov.in/Assets/image/k3.jpg',
+    image: 'https://badrinath-kedarnath.gov.in/Assets/image/k3.jpg',
+    bestTime: 'May – Jun & Sep – Oct (Closed in Winter)',
+    highlights: 'Highest Jyotirlinga (3,583 m) in the Garhwal Himalayas near Mandakini River.',
+    hasDirectAirport: false,
+    airportName: 'Jolly Grant Airport',
+    airportCode: 'DED',
+    airportCity: 'Dehradun',
+    airportDistanceKm: 238,
+  },
+  {
+    id: 'annavaram',
+    name: 'Sri Veera Venkata Satyanarayana Temple',
+    city: 'Annavaram',
+    state: 'Andhra Pradesh',
+    deity: 'Lord Satyanarayana Swamy',
+    category: 'Iconic Heritage',
+    lat: 17.2825,
+    lon: 82.4006,
+    image: 'https://utsav.gov.in/public/uploads/event_picture_image/event_2062/17160253231021081410.png',
+    bestTime: 'Oct – Mar · 5:30 AM – 9:00 PM',
+    highlights: 'Famous Ratnagiri Hill temple overlooking the Pampa River.',
+    hasDirectAirport: false,
+    airportName: 'Rajahmundry Airport',
+    airportCode: 'RJA',
+    airportCity: 'Rajahmundry',
+    airportDistanceKm: 82,
+  },
+  {
+    id: 'kanakadurga',
+    name: 'Kanaka Durga Temple (Indrakeeladri)',
+    city: 'Vijayawada',
+    state: 'Andhra Pradesh',
+    deity: 'Goddess Kanaka Durga',
+    category: 'Shakti Peetha',
+    lat: 16.5153,
+    lon: 80.6061,
+    image: 'https://upload.wikimedia.org/wikipedia/commons/b/ba/Kanakadurga_Temple_gopuram.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
+    bestTime: 'Oct (Dasara) & Nov – Feb · 4:00 AM – 10:00 PM',
+    highlights: 'Sacred hill shrine beside the Krishna River and Prakasam Barrage.',
+    hasDirectAirport: true,
+    airportName: 'Vijayawada International Airport',
+    airportCode: 'VGA',
+    airportCity: 'Vijayawada',
+    airportDistanceKm: 22,
+  },
+  {
+    id: 'simhachalam',
+    name: 'Sri Varaha Lakshmi Narasimha Temple',
+    city: 'Visakhapatnam',
+    state: 'Andhra Pradesh',
+    deity: 'Lord Narasimha',
+    category: 'Iconic Heritage',
+    lat: 17.7664,
+    lon: 83.2504,
+    image: 'https://upload.wikimedia.org/wikipedia/commons/1/18/Simhachalam_temple_from_a_hilltop.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
+    bestTime: 'Oct – Mar · Chandanotsavam (Apr/May)',
+    highlights: '11th-century Kalinga-style hilltop shrine covered in sandalwood paste.',
+    hasDirectAirport: true,
+    airportName: 'Visakhapatnam International Airport',
+    airportCode: 'VTZ',
+    airportCity: 'Visakhapatnam',
+    airportDistanceKm: 14,
+  },
+  {
+    id: 'srisailam',
+    name: 'Mallikarjuna Jyotirlinga Temple',
+    city: 'Srisailam',
+    state: 'Andhra Pradesh',
+    deity: 'Lord Mallikarjuna & Bhramaramba Devi',
+    category: 'Jyotirlinga',
+    lat: 16.0736,
+    lon: 78.8685,
+    image: 'https://static.toiimg.com/thumb/46918850/POI-2-Srisilam-Mallikarjunam_ed.jpg?width=1200&height=900',
+    bestTime: 'Oct – Mar · Maha Shivaratri',
+    highlights: 'Rare shrine uniting both a Jyotirlinga and a Maha Shakti Peetha.',
+    hasDirectAirport: false,
+    airportName: 'Rajiv Gandhi International Airport',
+    airportCode: 'HYD',
+    airportCity: 'Hyderabad',
+    airportDistanceKm: 215,
+  },
+  {
+    id: 'draksharamam',
+    name: 'Bheemeswara Swamy Temple (Pancharama)',
+    city: 'Draksharamam',
+    state: 'Andhra Pradesh',
+    deity: 'Lord Bhimeswara (Shiva)',
+    category: 'Iconic Heritage',
+    lat: 16.7915,
+    lon: 82.0637,
+    image: 'https://upload.wikimedia.org/wikipedia/commons/7/7a/Draksharama_temple%2C_Draksharamam.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
+    bestTime: 'Oct – Mar · 6:00 AM – 8:00 PM',
+    highlights: 'One of the 5 sacred Pancharama Kshetras with a 14-ft Spatika Lingam.',
+    hasDirectAirport: false,
+    airportName: 'Rajahmundry Airport',
+    airportCode: 'RJA',
+    airportCity: 'Rajahmundry',
+    airportDistanceKm: 65,
+  },
+  {
+    id: 'kashi',
+    name: 'Kashi Vishwanath Temple',
+    city: 'Varanasi',
+    state: 'Uttar Pradesh',
+    deity: 'Lord Vishwanath (Shiva)',
+    category: 'Jyotirlinga',
+    lat: 25.3109,
+    lon: 83.0107,
+    image: 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Kashi_Vishwanath.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
+    bestTime: 'Oct – Mar · Ganga Aarti & Mangala Aarti',
+    highlights: 'Golden-spired Jyotirlinga along the sacred ghats of the Ganga.',
+    hasDirectAirport: true,
+    airportName: 'Lal Bahadur Shastri Airport',
+    airportCode: 'VNS',
+    airportCity: 'Varanasi',
+    airportDistanceKm: 26,
+  },
+  {
+    id: 'brihadeeswarar',
+    name: 'Brihadeeswarar Temple (Big Temple)',
+    city: 'Thanjavur',
+    state: 'Tamil Nadu',
+    deity: 'Lord Brihadeeswarar (Shiva)',
+    category: 'Iconic Heritage',
+    lat: 10.7828,
+    lon: 79.1318,
+    image: 'https://cdn.britannica.com/66/250066-050-B34A9532/Brihadishvara-Temple-Thanjavur-Tamil-Nadu-India.jpg',
+    bestTime: 'Nov – Feb · 6:00 AM – 8:30 PM',
+    highlights: 'UNESCO World Heritage Chola granite marvel with a 216-ft Vimana.',
+    hasDirectAirport: false,
+    airportName: 'Tiruchirappalli International Airport',
+    airportCode: 'TRZ',
+    airportCity: 'Tiruchirappalli',
+    airportDistanceKm: 61,
+  },
+  {
+    id: 'jagannath',
+    name: 'Shree Jagannath Temple',
+    city: 'Puri',
+    state: 'Odisha',
+    deity: 'Lord Jagannath, Balabhadra & Subhadra',
+    category: 'Char Dham',
+    lat: 19.8049,
+    lon: 85.8179,
+    image: 'https://upload.wikimedia.org/wikipedia/commons/b/b7/Shri_Jagannath_temple.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
+    bestTime: 'Oct – Feb · Rath Yatra (Jun/Jul)',
+    highlights: 'Eastern Char Dham famed for Mahaprasad and the annual Rath Yatra.',
+    hasDirectAirport: false,
+    airportName: 'Biju Patnaik International Airport',
+    airportCode: 'BBI',
+    airportCity: 'Bhubaneswar',
+    airportDistanceKm: 60,
+  },
+  {
+    id: 'somnath',
+    name: 'Somnath Jyotirlinga Temple',
+    city: 'Prabhas Patan (Veraval)',
+    state: 'Gujarat',
+    deity: 'Lord Somnath (Shiva)',
+    category: 'Jyotirlinga',
+    lat: 20.8880,
+    lon: 70.4012,
+    image: 'https://upload.wikimedia.org/wikipedia/commons/1/10/Somanath_mandir_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
+    bestTime: 'Oct – Mar · Evening Light & Sound Show',
+    highlights: 'First of the 12 Adi Jyotirlingas overlooking the Arabian Sea.',
+    hasDirectAirport: false,
+    airportName: 'Diu Airport / Keshod Airport',
+    airportCode: 'DIU',
+    airportCity: 'Diu',
+    airportDistanceKm: 85,
+  },
+  {
+    id: 'rameswaram',
+    name: 'Ramanathaswamy Temple',
+    city: 'Rameswaram',
+    state: 'Tamil Nadu',
+    deity: 'Lord Ramanathaswamy (Shiva)',
+    category: 'Char Dham',
+    lat: 9.2881,
+    lon: 79.3174,
+    image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Ramanathaswamy_temple7.JPG/960px-Ramanathaswamy_temple7.JPG?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=thumbnail',
+    bestTime: 'Oct – Apr · 22 Sacred Theertham Wells',
+    highlights: 'Longest pillared temple corridor in the world & Southern Char Dham.',
+    hasDirectAirport: false,
+    airportName: 'Madurai Airport',
+    airportCode: 'IXM',
+    airportCity: 'Madurai',
+    airportDistanceKm: 175,
+  },
+  {
+    id: 'goldentemple',
+    name: 'Sri Harmandir Sahib (Golden Temple)',
+    city: 'Amritsar',
+    state: 'Punjab',
+    deity: 'Guru Granth Sahib',
+    category: 'Iconic Heritage',
+    lat: 31.6200,
+    lon: 74.8765,
+    image: 'https://upload.wikimedia.org/wikipedia/commons/9/94/The_Golden_Temple_of_Amrithsar_7.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
+    bestTime: 'Oct – Mar · Open 24 Hours',
+    highlights: 'Holiest Sikh shrine surrounded by the Amrit Sarovar & free Langar.',
+    hasDirectAirport: true,
+    airportName: 'Sri Guru Ram Dass Jee Intl Airport',
+    airportCode: 'ATQ',
+    airportCity: 'Amritsar',
+    airportDistanceKm: 13,
+  },
+  {
+    id: 'vaishnodevi',
+    name: 'Shri Mata Vaishno Devi Shrine',
+    city: 'Katra',
+    state: 'Jammu & Kashmir',
+    deity: 'Mata Vaishno Devi',
+    category: 'Shakti Peetha',
+    lat: 33.0308,
+    lon: 74.9490,
+    image: 'https://substackcdn.com/image/fetch/$s_!nMlI!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F8b7931c1-b550-44b2-935e-80be13f08f29_826x508.jpeg',
+    bestTime: 'Mar – Oct · Navaratri Yatra',
+    highlights: 'Sacred Trikuta Hills cave shrine reached via a 12 km yatra from Katra.',
+    hasDirectAirport: false,
+    airportName: 'Jammu Airport',
+    airportCode: 'IXJ',
+    airportCity: 'Jammu',
+    airportDistanceKm: 50,
   },
 ];
 
-const ICONIC_INDIA_TEMPLES: TempleItem[] = [
-  { name: 'Annavaram Satyanarayana Swamy Temple', location: 'Annavaram, Kakinada', state: 'Andhra Pradesh', lat: 17.2816, lon: 82.4017, deity: 'Lord Satyanarayana', timings: '5:00 AM – 9:00 PM' },
-  { name: 'Kanaka Durga Temple', location: 'Vijayawada', state: 'Andhra Pradesh', lat: 16.5153, lon: 80.6061, deity: 'Goddess Kanaka Durga', timings: '4:00 AM – 10:00 PM' },
-  { name: 'Simhachalam Varaha Lakshmi Narasimha', location: 'Visakhapatnam', state: 'Andhra Pradesh', lat: 17.7664, lon: 83.2505, deity: 'Lord Narasimha', timings: '6:30 AM – 9:00 PM' },
-  { name: 'Srisailam Mallikarjuna Jyotirlinga', location: 'Srisailam', state: 'Andhra Pradesh', lat: 16.0735, lon: 78.8687, deity: 'Lord Shiva & Bhramaramba', timings: '4:30 AM – 10:00 PM' },
-  { name: 'Draksharamam Bheemeswara Temple', location: 'Draksharamam', state: 'Andhra Pradesh', lat: 16.7933, lon: 82.0622, deity: 'Lord Shiva (Pancharama)', timings: '6:00 AM – 8:30 PM' },
-  { name: 'Kashi Vishwanath Temple', location: 'Varanasi', state: 'Uttar Pradesh', lat: 25.3109, lon: 83.0107, deity: 'Lord Shiva (Jyotirlinga)', timings: '3:00 AM – 11:00 PM' },
-  { name: 'Brihadeeswarar Big Temple', location: 'Thanjavur', state: 'Tamil Nadu', lat: 10.7828, lon: 79.1318, deity: 'Lord Shiva (UNESCO)', timings: '6:00 AM – 8:30 PM' },
-  { name: 'Sri Jagannath Temple', location: 'Puri', state: 'Odisha', lat: 19.8049, lon: 85.8179, deity: 'Lord Jagannath', timings: '5:00 AM – 11:00 PM' },
-  { name: 'Somnath Jyotirlinga Temple', location: 'Veraval', state: 'Gujarat', lat: 20.8880, lon: 70.4012, deity: 'Lord Shiva', timings: '6:00 AM – 9:30 PM' },
-  { name: 'Ramanathaswamy Temple', location: 'Rameswaram', state: 'Tamil Nadu', lat: 9.2881, lon: 79.3174, deity: 'Lord Shiva', timings: '5:00 AM – 9:00 PM' },
-  { name: 'Sri Harmandir Sahib (Golden Temple)', location: 'Amritsar', state: 'Punjab', lat: 31.6200, lon: 74.8765, deity: 'Guru Granth Sahib', timings: 'Open 24 Hours' },
-  { name: 'Vaishno Devi Bhawan', location: 'Katra', state: 'Jammu & Kashmir', lat: 33.0308, lon: 74.9490, deity: 'Mata Vaishno Devi', timings: 'Open 24 Hours' },
-];
+const CATEGORIES = ['All', 'Nearby (<120 km)', 'Long-Distance', 'Jyotirlinga', 'Divya Desam', 'Shakti Peetha', 'Char Dham', 'Iconic Heritage'] as const;
 
 export default function TemplesPage() {
-  const navigate = useNavigate();
-  const openOnMap = useOpenOnMap();
-  const mapUser = useMap((s) => s.user);
-  const geo = useGeolocation();
+  const nav = useNavigate();
+  const user = useMap((s) => s.user);
+  const selectOnMap = useMap((s) => s.select);
+  const { status: geoStatus, error: geoError, locate } = useGeolocation();
 
+  const [standingAddress, setStandingAddress] = useState<string>('');
   const [query, setQuery] = useState('');
-  const [searching, setSearching] = useState(false);
-  const [liveTemples, setLiveTemples] = useState<Array<{ name: string; address: string; lat: number; lon: number }>>([]);
+  const [category, setCategory] = useState<(typeof CATEGORIES)[number]>('All');
+  const [liveResults, setLiveResults] = useState<GeoPlace[]>([]);
+  const [searchingLive, setSearchingLive] = useState(false);
+  const [liveMsg, setLiveMsg] = useState<string | null>(null);
 
-  const origin = mapUser || { lat: 16.9891, lon: 82.2475 };
+  // Auto-detect live GPS location on mount
+  useEffect(() => {
+    if (!user) {
+      locate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-  const searchAllIndiaTemples = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = query.trim();
-    if (!q) return;
-    setSearching(true);
-    const fullQ = q.toLowerCase().includes('temple') || q.toLowerCase().includes('mandir') ? q : `${q} temple`;
+  // Reverse geocode where the user is standing
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    api
+      .reverse(user.lat, user.lon)
+      .then((res) => {
+        if (!active) return;
+        const p = res.data.place;
+        setStandingAddress(p?.display_name || p?.name || `${user.lat.toFixed(4)}, ${user.lon.toFixed(4)}`);
+      })
+      .catch(() => {
+        if (active) setStandingAddress(`${user.lat.toFixed(4)}, ${user.lon.toFixed(4)}`);
+      });
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
+  const enrichedTemples = useMemo(() => {
+    const withDist = FAMOUS_TEMPLES.map((t) => {
+      const distanceKm = user ? haversineKm({ lat: user.lat, lon: user.lon }, { lat: t.lat, lon: t.lon }) : null;
+      return { ...t, distanceKm };
+    });
+    if (user) {
+      withDist.sort((a, b) => (a.distanceKm ?? 99999) - (b.distanceKm ?? 99999));
+    }
+    return withDist;
+  }, [user]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return enrichedTemples.filter((t) => {
+      if (category === 'Nearby (<120 km)' && (t.distanceKm === null || t.distanceKm >= SHORT_DISTANCE_KM)) return false;
+      if (category === 'Long-Distance' && t.distanceKm !== null && t.distanceKm < SHORT_DISTANCE_KM) return false;
+      if (
+        category !== 'All' &&
+        category !== 'Nearby (<120 km)' &&
+        category !== 'Long-Distance' &&
+        t.category !== category
+      ) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        t.name.toLowerCase().includes(q) ||
+        t.city.toLowerCase().includes(q) ||
+        t.state.toLowerCase().includes(q) ||
+        t.deity.toLowerCase().includes(q)
+      );
+    });
+  }, [enrichedTemples, query, category]);
+
+  const nearbyTemples = useMemo(
+    () => (user ? filtered.filter((t) => t.distanceKm !== null && t.distanceKm < SHORT_DISTANCE_KM) : []),
+    [filtered, user],
+  );
+  const longDistanceTemples = useMemo(
+    () => (user ? filtered.filter((t) => t.distanceKm === null || t.distanceKm >= SHORT_DISTANCE_KM) : filtered),
+    [filtered, user],
+  );
+
+  async function searchAnyTempleInIndia(customQ?: string) {
+    const raw = (customQ ?? query).trim();
+    const q = raw || (standingAddress ? `temples near ${standingAddress.split(',')[0]}` : 'famous hindu temple');
+    setSearchingLive(true);
+    setLiveMsg(null);
     try {
-      const res = await api.search(fullQ, { country: 'in', limit: 12 } as any);
-      const items = (res?.data?.results || []).map((r: any) => ({
-        name: r.name || q,
-        address: r.display_name || 'India',
-        lat: r.lat,
-        lon: r.lon,
-      }));
-      setLiveTemples(items);
+      const searchQ = q.toLowerCase().includes('temple') ? q : `${q} temple`;
+      const res = await api.search(searchQ, { country: 'in' });
+      const items = res.data.results ?? [];
+      setLiveResults(items);
+      if (items.length === 0) {
+        setLiveMsg(`No additional temples matched "${searchQ}" — try a town, district, or temple name.`);
+      }
     } catch {
-      setLiveTemples([]);
+      setLiveMsg('Live temple search could not reach the geocoder right now. Try again in a moment.');
     } finally {
-      setSearching(false);
+      setSearchingLive(false);
     }
-  };
+  }
 
-  const findNearbyTemples = async () => {
-    setSearching(true);
-    let lat = origin.lat;
-    let lon = origin.lon;
-    const pos = await geo.locate();
-    if (pos) {
-      lat = pos.coords.latitude;
-      lon = pos.coords.longitude;
-    }
-    try {
-      const res = await api.nearby(lat, lon, 'temple', 8000);
-      const items = (res?.data?.items || []).map((it: any) => ({
-        name: it.name || 'Nearby Temple',
-        address: it.address || 'Temple near your live GPS',
-        lat: it.lat,
-        lon: it.lon,
-      }));
-      setLiveTemples(items);
-    } catch {
-      setLiveTemples([]);
-    } finally {
-      setSearching(false);
-    }
-  };
+  function openInMap(name: string, lat: number, lon: number, address: string) {
+    selectOnMap({ kind: 'search', name, lat, lon, address, zoom: 15 }, { fly: true });
+    nav('/map');
+  }
+
+  function openLocalRide(mode: 'bike' | 'auto' | 'car', name: string, lat: number, lon: number) {
+    selectOnMap({ kind: 'search', name, lat, lon, address: `${name} (${mode})`, zoom: 15 }, { fly: false });
+    nav(`/transport?to=${encodeURIComponent(name)}&lat=${lat}&lon=${lon}&mode=${mode}`);
+  }
+
+  function googleMapsRouteUrl(lat: number, lon: number, travelmode: 'driving' | 'transit' | 'two-wheeler') {
+    const origin = user ? `&origin=${user.lat},${user.lon}` : '';
+    return `https://www.google.com/maps/dir/?api=1${origin}&destination=${lat},${lon}&travelmode=${travelmode === 'two-wheeler' ? 'driving' : travelmode}`;
+  }
+
+  function trainSearchUrl(city: string) {
+    const from = standingAddress ? standingAddress.split(',')[0].trim() : 'your city';
+    return `https://www.google.com/search?q=${encodeURIComponent(`trains from ${from} to ${city} IRCTC`)}`;
+  }
+
+  function busSearchUrl(city: string) {
+    const from = standingAddress ? standingAddress.split(',')[0].trim() : 'your city';
+    return `https://www.google.com/search?q=${encodeURIComponent(`bus from ${from} to ${city} redBus`)}`;
+  }
+
+  function flightSearchUrl(airportCity: string, airportCode: string) {
+    const from = standingAddress ? standingAddress.split(',')[0].trim() : 'India';
+    return `https://www.google.com/travel/flights?q=${encodeURIComponent(`Flights from ${from} to ${airportCity} ${airportCode}`)}`;
+  }
+
+  function renderTempleCard(t: TempleItem & { distanceKm: number | null }) {
+    const isShort = t.distanceKm !== null && t.distanceKm < SHORT_DISTANCE_KM;
+
+    return (
+      <Card key={t.id} className="overflow-hidden border border-white/10 bg-white/[0.03] p-0 flex flex-col">
+        <div className="relative h-48 w-full overflow-hidden bg-slate-900">
+          <img
+            src={t.image}
+            alt={t.name}
+            loading="lazy"
+            className="h-full w-full object-cover transition duration-500 hover:scale-105"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
+          <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
+            <Badge className="bg-amber-500/90 text-slate-950 font-semibold border-0">{t.category}</Badge>
+            {t.distanceKm !== null && (
+              <Badge className={isShort ? 'bg-emerald-500/90 text-slate-950 font-semibold border-0' : 'bg-sky-500/90 text-slate-950 font-semibold border-0'}>
+                {formatDistance(t.distanceKm)} away
+              </Badge>
+            )}
+          </div>
+          <div className="absolute bottom-3 left-3 right-3">
+            <h3 className="text-base font-bold text-white leading-snug">{t.name}</h3>
+            <p className="text-xs text-slate-200 flex items-center gap-1 mt-0.5">
+              <MapPin className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+              {t.city}, {t.state}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-1 flex-col gap-3 p-4">
+          <div className="space-y-1 text-xs text-slate-300">
+            <p><span className="text-amber-300 font-medium">Deity:</span> {t.deity}</p>
+            <p><span className="text-sky-300 font-medium">Darshan / Best Time:</span> {t.bestTime}</p>
+            <p className="text-slate-400 leading-relaxed">{t.highlights}</p>
+          </div>
+
+          {/* Short-distance vs Long-distance travel options */}
+          {isShort ? (
+            <div className="mt-auto rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-3 space-y-2">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+                Short-Distance Ride Options ({formatDistance(t.distanceKm!)})
+              </p>
+              <div className="grid grid-cols-3 gap-2">
+                <button
+                  type="button"
+                  onClick={() => openLocalRide('bike', t.name, t.lat, t.lon)}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-emerald-500/30 transition"
+                >
+                  <Bike className="h-3.5 w-3.5 text-emerald-300" /> Bike
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openLocalRide('auto', t.name, t.lat, t.lon)}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-emerald-500/30 transition"
+                >
+                  <Navigation className="h-3.5 w-3.5 text-amber-300" /> Auto
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openLocalRide('car', t.name, t.lat, t.lon)}
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-emerald-500/30 transition"
+                >
+                  <Car className="h-3.5 w-3.5 text-sky-300" /> Car
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="mt-auto rounded-2xl border border-sky-400/20 bg-sky-500/10 p-3 space-y-2.5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+                    Long-Distance Travel {t.distanceKm !== null ? `(${formatDistance(t.distanceKm)})` : ''}
+                  </p>
+                  <p className="text-[11px] text-slate-300 mt-0.5">
+                    {t.hasDirectAirport ? (
+                      <>Direct Airport: <span className="text-emerald-300 font-semibold">{t.airportName} ({t.airportCode})</span> · {t.airportDistanceKm} km</>
+                    ) : (
+                      <>No Direct Flight · Nearest Airport: <span className="text-amber-300 font-semibold">{t.airportName} ({t.airportCode})</span> · ~{t.airportDistanceKm} km from temple</>
+                    )}
+                  </p>
+                </div>
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                <a
+                  href={trainSearchUrl(t.city)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-sky-500/30 transition"
+                >
+                  <TrainFront className="h-3.5 w-3.5 text-sky-300" /> Trains
+                </a>
+                <a
+                  href={busSearchUrl(t.city)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-sky-500/30 transition"
+                >
+                  <Bus className="h-3.5 w-3.5 text-amber-300" /> Bus
+                </a>
+                <a
+                  href={flightSearchUrl(t.airportCity, t.airportCode)}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-sky-500/30 transition"
+                  title={t.hasDirectAirport ? `Flights to ${t.airportCode}` : `Flights to nearest airport ${t.airportCode}`}
+                >
+                  <Plane className="h-3.5 w-3.5 text-emerald-300" /> {t.hasDirectAirport ? 'Flights' : `Fly ${t.airportCode}`}
+                </a>
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-center gap-2 pt-1">
+            <Button
+              variant="secondary"
+              size="sm"
+              className="flex-1"
+              onClick={() => openInMap(t.name, t.lat, t.lon, `${t.city}, ${t.state}`)}
+            >
+              <Compass className="h-3.5 w-3.5" /> Locate on Map
+            </Button>
+            <a
+              href={googleMapsRouteUrl(t.lat, t.lon, isShort ? 'driving' : 'transit')}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-medium text-slate-200 hover:bg-white/10 transition"
+            >
+              Directions <ExternalLink className="h-3 w-3" />
+            </a>
+          </div>
+        </div>
+      </Card>
+    );
+  }
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-12 pt-2 w-full overflow-x-hidden">
-      <header>
-        <div className="inline-flex items-center gap-2 rounded-full bg-amber-500/10 border border-amber-400/30 px-3 py-1 text-xs font-semibold text-amber-300 mb-2">
-          <Sparkles className="h-3.5 w-3.5" />
-          Sacred India · Every Temple Across India
+    <div className="mx-auto max-w-6xl space-y-6 pb-16">
+      {/* Header & Live GPS Standing Banner */}
+      <Card className="border border-amber-400/20 bg-gradient-to-br from-amber-500/10 via-slate-900/70 to-indigo-950/60 p-5 sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="space-y-2">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-200">
+              <Landmark className="h-3.5 w-3.5" /> Sacred India · Live GPS Segregated
+            </div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+              Temples of India
+            </h1>
+            <p className="text-sm text-slate-300 max-w-2xl">
+              Explore famous temples across India with real photos, auto-sorted by distance from where you are standing — with Bike, Auto &amp; Car rides for nearby shrines and Trains, Buses, Flights &amp; Nearest Airports for long-distance pilgrimages.
+            </p>
+          </div>
+
+          <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-3.5 min-w-[260px] space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <span className="text-xs font-semibold text-sky-300 flex items-center gap-1.5">
+                <LocateFixed className="h-3.5 w-3.5" />
+                {user ? 'Your Live Standing Location' : geoStatus === 'locating' ? 'Detecting Live GPS...' : 'GPS Not Detected Yet'}
+              </span>
+              <Button size="sm" variant="secondary" onClick={() => locate()} disabled={geoStatus === 'locating'}>
+                {geoStatus === 'locating' ? 'Locating...' : 'Refresh GPS'}
+              </Button>
+            </div>
+            <p className="text-xs text-slate-300 line-clamp-2">
+              {user
+                ? standingAddress || `${user.lat.toFixed(4)}, ${user.lon.toFixed(4)}`
+                : geoError || 'Tap Refresh GPS to sort temples by exact distance from you.'}
+            </p>
+          </div>
         </div>
-        <h1 className="font-display text-3xl font-bold sm:text-4xl">Temples of India</h1>
-        <p className="mt-1 text-sm text-muted">
-          Explore India&apos;s most famous shrines or search any village, town, or city temple across India.
-        </p>
-      </header>
 
-      {/* Live Search Every Temple in India */}
-      <Card title="Find Any Temple in India" subtitle="Search by temple name, city, or village—or locate temples near your GPS" icon={<Search className="h-5 w-5" />}>
-        <form onSubmit={searchAllIndiaTemples} className="flex flex-col sm:flex-row gap-2">
-          <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search any temple (e.g. Tirupati, Arunachalam, Bhadrachalam, Kakinada temple)..."
-            className="flex-1 rounded-2xl border hairline bg-white/10 px-4 py-2.5 text-xs sm:text-sm outline-none"
-          />
-          <div className="flex gap-2">
-            <Button type="submit" size="sm" variant="primary" loading={searching} icon={<Search className="h-3.5 w-3.5" />}>
-              Search Temples
+        {/* Search + Category Filter */}
+        <div className="mt-5 flex flex-col gap-3 sm:flex-row">
+          <div className="relative flex-1">
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') searchAnyTempleInIndia();
+              }}
+              placeholder="Search any temple, city, state, or deity in India..."
+              className="pl-10"
+            />
+          </div>
+          <Button onClick={() => searchAnyTempleInIndia()} disabled={searchingLive}>
+            {searchingLive ? <Spinner /> : <Sparkles className="h-4 w-4" />}
+            Search Any Temple in India
+          </Button>
+          {user && (
+            <Button variant="secondary" onClick={() => searchAnyTempleInIndia('temples near me')}>
+              <MapPin className="h-4 w-4" /> Temples Near Me
             </Button>
-            <Button type="button" size="sm" variant="glass" onClick={findNearbyTemples} icon={<Crosshair className="h-3.5 w-3.5 text-emerald-400" />}>
-              Nearby GPS
-            </Button>
-          </div>
-        </form>
+          )}
+        </div>
 
-        {liveTemples.length > 0 && (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            {liveTemples.map((t, i) => (
-              <div key={i} className="flex flex-col justify-between rounded-2xl border hairline bg-white/[0.04] p-3.5 text-xs">
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-bold text-sm">{t.name}</h3>
-                    <Badge tone="amber">{formatDistance(haversineKm(origin, { lat: t.lat, lon: t.lon }))}</Badge>
-                  </div>
-                  <p className="mt-1 text-[11px] text-muted line-clamp-2">{t.address}</p>
-                </div>
-                <div className="mt-3 flex gap-2">
-                  <Button size="sm" variant="glass" className="flex-1" icon={<MapPin className="h-3.5 w-3.5" />} onClick={() => openOnMap({ kind: 'search', lat: t.lat, lon: t.lon, name: t.name, address: t.address, zoom: 16 })}>
-                    Map
-                  </Button>
-                  <Button size="sm" variant="primary" className="flex-1" icon={<Car className="h-3.5 w-3.5" />} onClick={() => navigate(`/transport?dest=${encodeURIComponent(t.name)}&lat=${t.lat}&lon=${t.lon}`)}>
-                    Book Ride
-                  </Button>
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
-      </Card>
-
-      {/* 4 Featured Sacred Shrines (Real Photos) */}
-      <div className="grid gap-4 sm:grid-cols-2">
-        {FEATURED_TEMPLES.map((t) => (
-          <div key={t.name} className="glass overflow-hidden rounded-3xl border hairline flex flex-col">
-            <div className="relative h-52 w-full bg-slate-900">
-              <img src={t.photo} alt={t.name} loading="lazy" className="h-full w-full object-cover" />
-              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-slate-950/90 to-transparent p-4">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-amber-300">{t.location}, {t.state}</span>
-                <h2 className="text-lg font-bold text-white">{t.name}</h2>
-              </div>
-            </div>
-            <div className="p-4 flex-1 flex flex-col justify-between gap-3 text-xs">
-              <div className="space-y-1 text-muted">
-                <div><strong>Deity:</strong> {t.deity}</div>
-                <div><strong>Timings:</strong> {t.timings} · <strong>Distance:</strong> {formatDistance(haversineKm(origin, { lat: t.lat, lon: t.lon }))}</div>
-              </div>
-              <div className="flex gap-2">
-                <Button size="sm" variant="glass" className="flex-1" icon={<MapPin className="h-3.5 w-3.5" />} onClick={() => openOnMap({ kind: 'search', lat: t.lat, lon: t.lon, name: t.name, address: `${t.location}, ${t.state}`, zoom: 15 })}>
-                  View on Map
-                </Button>
-                <Button size="sm" variant="primary" className="flex-1" icon={<Car className="h-3.5 w-3.5" />} onClick={() => navigate(`/transport?dest=${encodeURIComponent(t.name)}&lat=${t.lat}&lon=${t.lon}`)}>
-                  Book Ride
-                </Button>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* More Famous Temples Across India */}
-      <Card title="Top Pilgrimage &amp; Heritage Temples Across India" subtitle="1-tap map directions and ride booking">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          {ICONIC_INDIA_TEMPLES.map((t) => (
-            <div key={t.name} className="flex flex-col justify-between rounded-2xl border hairline bg-white/[0.03] p-4 text-xs">
-              <div>
-                <div className="flex items-start justify-between gap-2">
-                  <span className="text-[11px] font-bold text-amber-300">{t.state}</span>
-                  <span className="text-[11px] text-cyan-300">{formatDistance(haversineKm(origin, { lat: t.lat, lon: t.lon }))}</span>
-                </div>
-                <h3 className="mt-1 font-bold text-sm">{t.name}</h3>
-                <p className="text-[11px] text-muted mt-0.5">{t.location} · {t.deity}</p>
-                <p className="text-[11px] text-muted mt-0.5">Timings: {t.timings}</p>
-              </div>
-              <div className="mt-3 flex gap-2">
-                <Button size="sm" variant="glass" className="flex-1" onClick={() => openOnMap({ kind: 'search', lat: t.lat, lon: t.lon, name: t.name, address: `${t.location}, ${t.state}`, zoom: 15 })}>
-                  Map
-                </Button>
-                <Button size="sm" variant="primary" className="flex-1" onClick={() => navigate(`/transport?dest=${encodeURIComponent(t.name)}&lat=${t.lat}&lon=${t.lon}`)}>
-                  Ride
-                </Button>
-              </div>
-            </div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          {CATEGORIES.map((cat) => (
+            <button
+              key={cat}
+              type="button"
+              onClick={() => setCategory(cat)}
+              className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
+                category === cat
+                  ? 'bg-amber-400 text-slate-950 font-semibold'
+                  : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10'
+              }`}
+            >
+              {cat}
+            </button>
           ))}
         </div>
       </Card>
+
+      {/* Live Geocoder Results for Any Temple in India */}
+      {(liveResults.length > 0 || liveMsg) && (
+        <section className="space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-lg font-bold text-white flex items-center gap-2">
+              <Search className="h-4 w-4 text-amber-300" /> Live All-India Temple Results
+            </h2>
+            <button
+              type="button"
+              onClick={() => {
+                setLiveResults([]);
+                setLiveMsg(null);
+              }}
+              className="text-xs text-slate-400 hover:text-white"
+            >
+              Clear results
+            </button>
+          </div>
+          {liveMsg && <p className="text-sm text-amber-200">{liveMsg}</p>}
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {liveResults.map((p, idx) => {
+              const dist = user ? haversineKm({ lat: user.lat, lon: user.lon }, { lat: p.lat, lon: p.lon }) : null;
+              const isShort = dist !== null && dist < SHORT_DISTANCE_KM;
+              return (
+                <Card key={`${p.id ?? idx}-${p.lat}`} className="border border-white/10 bg-white/[0.04] p-4 space-y-3">
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <h3 className="font-semibold text-white text-sm line-clamp-1">{p.name}</h3>
+                      {dist !== null && (
+                        <Badge className={isShort ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'}>
+                          {formatDistance(dist)}
+                        </Badge>
+                      )}
+                    </div>
+                    <p className="text-xs text-slate-400 line-clamp-2 mt-1">{p.display_name}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Button size="sm" variant="secondary" onClick={() => openInMap(p.name, p.lat, p.lon, p.display_name)}>
+                      <Compass className="h-3.5 w-3.5" /> Map
+                    </Button>
+                    {isShort ? (
+                      <>
+                        <Button size="sm" variant="secondary" onClick={() => openLocalRide('bike', p.name, p.lat, p.lon)}>
+                          <Bike className="h-3.5 w-3.5" /> Bike
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => openLocalRide('auto', p.name, p.lat, p.lon)}>
+                          Auto
+                        </Button>
+                        <Button size="sm" variant="secondary" onClick={() => openLocalRide('car', p.name, p.lat, p.lon)}>
+                          <Car className="h-3.5 w-3.5" /> Car
+                        </Button>
+                      </>
+                    ) : (
+                      <>
+                        <a
+                          href={trainSearchUrl(p.name)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex h-8 items-center gap-1 rounded-xl bg-white/10 px-2.5 text-xs text-white hover:bg-sky-500/30"
+                        >
+                          <TrainFront className="h-3.5 w-3.5" /> Trains
+                        </a>
+                        <a
+                          href={busSearchUrl(p.name)}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex h-8 items-center gap-1 rounded-xl bg-white/10 px-2.5 text-xs text-white hover:bg-sky-500/30"
+                        >
+                          <Bus className="h-3.5 w-3.5" /> Bus
+                        </a>
+                      </>
+                    )}
+                  </div>
+                </Card>
+              );
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Segregated Section 1: Nearby & Short-Distance Temples (< 120 km) */}
+      {user && nearbyTemples.length > 0 && (
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-xl font-bold text-white flex items-center gap-2">
+                <Bike className="h-5 w-5 text-emerald-400" /> Nearby &amp; Short-Distance Temples (&lt; {SHORT_DISTANCE_KM} km)
+              </h2>
+              <p className="text-xs text-slate-400">
+                Quick Bike, Auto &amp; Car ride options from your current location
+              </p>
+            </div>
+            <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-400/30">
+              {nearbyTemples.length} nearby
+            </Badge>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {nearbyTemples.map(renderTempleCard)}
+          </div>
+        </section>
+      )}
+
+      {/* Segregated Section 2: Long-Distance Sacred Temples Across India (>= 120 km) */}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-xl font-bold text-white flex items-center gap-2">
+              <Plane className="h-5 w-5 text-sky-400" />
+              {user ? `Long-Distance Sacred Temples (≥ ${SHORT_DISTANCE_KM} km)` : 'Most Visited & Famous Temples Across India'}
+            </h2>
+            <p className="text-xs text-slate-400">
+              Trains, Bus &amp; Direct Flights — plus Nearest Airport info when a temple town has no airport
+            </p>
+          </div>
+          <Badge className="bg-sky-500/20 text-sky-300 border-sky-400/30">
+            {longDistanceTemples.length} temples
+          </Badge>
+        </div>
+
+        {filtered.length === 0 ? (
+          <Card className="p-8 text-center text-sm text-slate-400">
+            No temples matched your filter. Try clearing the category filter or click <strong>Search Any Temple in India</strong> above.
+          </Card>
+        ) : (
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+            {longDistanceTemples.map(renderTempleCard)}
+          </div>
+        )}
+      </section>
     </div>
   );
 }

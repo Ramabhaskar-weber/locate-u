@@ -35,12 +35,12 @@ import { Logo } from './Logo';
 const NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/map', label: 'Map', short: 'Map', icon: MapIcon },
+  { to: '/temples', label: 'Temples of India', short: 'Temples', icon: Landmark },
   { to: '/transport', label: 'Transport Hub', short: 'Rides', icon: Car },
   { to: '/language', label: 'Language Assistant', short: 'Language', icon: Languages },
   { to: '/discover', label: 'Weather & Discovery', short: 'Discover', icon: CloudSun },
   { to: '/explore', label: 'Travel Guide & AI', short: 'Guide', icon: Sparkles },
   { to: '/planner', label: 'Wallet & Trips', short: 'Wallet', icon: Wallet },
-  { to: '/temples', label: 'Temples of India', short: 'Temples', icon: Landmark },
   { to: '/india', label: 'India Explorer', short: 'India', icon: Compass },
   { to: '/saved', label: 'Saved Places', short: 'Saved', icon: Star },
   { to: '/settings', label: 'Settings & Profile', short: 'Profile', icon: Settings },
@@ -51,6 +51,7 @@ const NAV = [
 const MOBILE_NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/map', label: 'Map', icon: MapIcon },
+  { to: '/temples', label: 'Temples of India', short: 'Temples', icon: Landmark },
   { to: '/explore', label: 'Guide', icon: Sparkles },
   { to: '/transport', label: 'Rides', icon: Car },
   { to: '/language', label: 'Language', icon: Languages },
@@ -364,6 +365,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
 
 
 
