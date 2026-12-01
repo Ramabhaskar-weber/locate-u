@@ -95,8 +95,9 @@ async def ai_chat(body: AiChatIn):
     )
 
     gemini_err = "no_key"
-    gem_key = (settings.GEMINI_API_KEY or "").strip()
+    import os; gem_key = (settings.GEMINI_API_KEY or os.environ.get("GEMINI_API_KEY", "") or os.environ.get("GOOGLE_API_KEY", "")).strip()
     if gem_key:
+        gemini_err = "key_found_request_failed"
         contents = []
         for m in body.history[-8:]:
             role = "user" if m.sender == "user" else "model"
@@ -111,6 +112,7 @@ async def ai_chat(body: AiChatIn):
                         data = r.json()
                         txt = data["candidates"][0]["content"]["parts"][0]["text"]
                         return {"reply": txt, "provider": model}
+                    gemini_err = f"{model}:{r.status_code}"
             except Exception:
                 pass
     if settings.GROQ_API_KEY:
@@ -143,5 +145,6 @@ async def ai_chat(body: AiChatIn):
         pass
 
     return {"reply": "", "provider": "local-fallback", "reason": gemini_err}
+
 
 
