@@ -31,7 +31,7 @@ import { cn, Kbd } from '../ui';
 import { CommandPalette } from './CommandPalette';
 import { OfflineBanner, Toaster, UpdatePrompt } from './Feedback';
 import { Logo } from './Logo';
-import { TempleIcon, KodandaRamaWatermark, KodandaRamaSidebarBg } from './TempleVisuals';
+import { TempleIcon, TripundraBarBg, KodandaRamaWatermark, KodandaRamaSidebarBg } from './TempleVisuals';
 
 const NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
@@ -52,10 +52,9 @@ const NAV = [
 const MOBILE_NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/map', label: 'Map', icon: MapIcon },
-  { to: '/temples', label: 'Temples of India', short: 'Temples', icon: TempleIcon },
+  { to: '/temples', label: 'Temples', icon: TempleIcon },
   { to: '/explore', label: 'Guide', icon: Sparkles },
   { to: '/transport', label: 'Rides', icon: Car },
-  { to: '/language', label: 'Language', icon: Languages },
 ];
 
 export function ThemeToggle({ compact }: { compact?: boolean }) {
@@ -322,40 +321,41 @@ export function AppShell({ children }: { children: ReactNode }) {
       {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile bottom navigation"
-        className="fixed inset-x-0 bottom-0 z-[1100] px-1.5 pb-[max(0.4rem,var(--safe-bottom))] lg:hidden pointer-events-auto"
+        className="fixed inset-x-0 bottom-0 z-[1100] px-2 pb-[max(0.5rem,var(--safe-bottom))] lg:hidden pointer-events-auto"
       >
-        <ul className="glass-strong mx-auto flex max-w-md items-center justify-around rounded-full p-1 shadow-lg border border-black/10 dark:border-white/10">
+        <ul className="relative mx-auto flex w-full max-w-lg items-center justify-around overflow-hidden rounded-full p-1 shadow-xl border border-amber-400/25">
+          <TripundraBarBg />
           {MOBILE_NAV.map((n) => (
-            <li key={n.to} className="flex-1 text-center min-w-0">
+            <li key={n.to} className="relative z-10 flex-1 text-center min-w-0">
               <NavLink
                 to={n.to}
                 end={n.end}
                 onClick={() => setMobileMenuOpen(false)}
                 className={({ isActive }) =>
                   cn(
-                    'flex h-11 flex-col items-center justify-center rounded-full text-[10px] font-semibold transition-colors px-0.5',
+                    'flex h-12 flex-col items-center justify-center rounded-full text-[11px] font-semibold transition-colors px-1',
                     isActive
-                      ? 'bg-brand-600 text-white shadow-sm'
-                      : 'text-muted hover:text-foreground',
+                      ? 'bg-brand-600/95 text-white shadow-sm'
+                      : 'text-slate-200 hover:text-white',
                   )
                 }
               >
                 <n.icon className="h-4 w-4 shrink-0" />
-                <span className="truncate max-w-[54px] leading-tight mt-0.5">{n.label}</span>
+                <span className="truncate max-w-[58px] leading-tight mt-0.5">{n.label}</span>
               </NavLink>
             </li>
           ))}
-          <li className="flex-1 text-center min-w-0">
+          <li className="relative z-10 flex-1 text-center min-w-0">
             <button
               type="button"
               onClick={() => setMobileMenuOpen((v) => !v)}
               className={cn(
-                'flex h-11 w-full flex-col items-center justify-center rounded-full text-[10px] font-semibold transition-colors px-0.5',
-                mobileMenuOpen ? 'bg-brand-600 text-white shadow-sm' : 'text-muted hover:text-foreground',
+                'flex h-12 w-full flex-col items-center justify-center rounded-full text-[11px] font-semibold transition-colors px-1',
+                mobileMenuOpen ? 'bg-brand-600/95 text-white shadow-sm' : 'text-slate-200 hover:text-white',
               )}
             >
               <Menu className="h-4 w-4 shrink-0" />
-              <span className="truncate max-w-[54px] leading-tight mt-0.5">More</span>
+              <span className="truncate max-w-[58px] leading-tight mt-0.5">More</span>
             </button>
           </li>
         </ul>
@@ -367,6 +367,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
 
 
 
