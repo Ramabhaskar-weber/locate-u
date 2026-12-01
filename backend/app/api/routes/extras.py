@@ -100,17 +100,17 @@ async def ai_chat(body: AiChatIn):
             role = "user" if m.sender == "user" else "model"
             contents.append({"role": role, "parts": [{"text": m.text}]})
         contents.append({"role": "user", "parts": [{"text": body.message}]})
-        url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key={settings.GEMINI_API_KEY}"
-        try:
-            async with httpx.AsyncClient(timeout=20.0) as client:
-                r = await client.post(url, json={"systemInstruction": {"parts": [{"text": sys_prompt}]}, "contents": contents})
-                if r.status_code == 200:
-                    data = r.json()
-                    txt = data["candidates"][0]["content"]["parts"][0]["text"]
-                    return {"reply": txt, "provider": "gemini"}
-        except Exception:
-            pass
-
+        for model in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={settings.GEMINI_API_KEY}"
+            try:
+                async with httpx.AsyncClient(timeout=20.0) as client:
+                    r = await client.post(url, json={"systemInstruction": {"parts": [{"text": sys_prompt}]}, "contents": contents})
+                    if r.status_code == 200:
+                        data = r.json()
+                        txt = data["candidates"][0]["content"]["parts"][0]["text"]
+                        return {"reply": txt, "provider": model}
+            except Exception:
+                pass
     if settings.GROQ_API_KEY:
         msgs = [{"role": "system", "content": sys_prompt}]
         for m in body.history[-8:]:
@@ -141,3 +141,4 @@ async def ai_chat(body: AiChatIn):
         pass
 
     return {"reply": "", "provider": "local-fallback"}
+
