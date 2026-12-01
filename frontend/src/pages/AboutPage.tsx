@@ -1,5 +1,5 @@
 ﻿import { useQuery } from '@tanstack/react-query';
-import { AlertTriangle, CheckCircle2, Database, ExternalLink, Info, Keyboard, Scale, Server } from 'lucide-react';
+import { AlertTriangle, Mail, Phone, UserCheck, Linkedin, Code2, ExternalLink, CheckCircle2, Database, ExternalLink, Info, Keyboard, Scale, Server } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Badge, Card, ErrorState, Kbd, SkeletonList, SourceBadge } from '@/components/ui';
@@ -21,6 +21,52 @@ export default function AboutPage() {
         <h1 className="font-display text-3xl font-bold sm:text-4xl">Data, sources & about</h1>
         <p className="mt-1 text-[15px] text-muted">What Locate U knows, where it comes from, and what it doesn’t cover.</p>
       </header>
+
+      <Card
+        icon={<UserCheck className="h-5 w-5" />}
+        title="Created by Devarabotla Rama Bhaskar Chidvilas"
+        subtitle="Full-Stack Developer · Kakinada, Andhra Pradesh, India"
+      >
+        <p className="text-xs sm:text-sm text-muted mb-3">
+          Built Locate U as an India-first geospatial &amp; AI travel companion PWA covering all 28 States and 8 Union Territories.
+        </p>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <a
+            href="https://www.linkedin.com/in/devarabotla-chidvilas-44b67138a"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center gap-2 rounded-full bg-[#0A66C2] px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110"
+          >
+            <Linkedin className="h-3.5 w-3.5" />
+            <span>LinkedIn</span>
+            <ExternalLink className="h-3 w-3" />
+          </a>
+          <a
+            href="https://github.com/Ramabhaskar-weber/locate-u"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex h-9 items-center gap-2 rounded-full bg-slate-900 px-4 text-xs font-bold text-white shadow-sm transition hover:bg-slate-800 dark:bg-white/15 dark:hover:bg-white/25"
+          >
+            <Code2 className="h-3.5 w-3.5" />
+            <span>GitHub</span>
+            <ExternalLink className="h-3 w-3" />
+          </a>
+          <a
+            href="mailto:ramachidvilas@gmail.com"
+            className="inline-flex h-9 items-center gap-2 rounded-full bg-emerald-600 px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110"
+          >
+            <Mail className="h-3.5 w-3.5" />
+            <span>ramachidvilas@gmail.com</span>
+          </a>
+          <a
+            href="tel:+919493652840"
+            className="inline-flex h-9 items-center gap-2 rounded-full bg-sky-600 px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110"
+          >
+            <Phone className="h-3.5 w-3.5" />
+            <span>+91 9493652840</span>
+          </a>
+        </div>
+      </Card>
 
       <Card icon={<Database className="h-5 w-5" />} title="India dataset coverage" action={cov.data && <SourceBadge local fromCache={cov.data.fromCache} cachedAt={cov.data.cachedAt} />}>
         {cov.isPending ? (
@@ -147,6 +193,7 @@ export default function AboutPage() {
     </div>
   );
 }
+
 
 
 
