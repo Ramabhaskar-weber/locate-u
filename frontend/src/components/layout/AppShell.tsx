@@ -110,7 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-hidden
         className="omkaram-bg pointer-events-none fixed inset-0 z-[-1] grid place-items-center overflow-hidden select-none"
       >
-        <span className="text-[260px] sm:text-[360px] leading-none font-serif text-amber-300/[0.08] dark:text-amber-200/[0.07] drop-shadow-[0_0_40px_rgba(251,191,36,0.12)]">
+        <span className="text-[340px] sm:text-[500px] leading-none font-serif text-amber-400/[0.15] dark:text-amber-300/[0.14] drop-shadow-[0_0_70px_rgba(251,191,36,0.28)]">
           ॐ
         </span>
         <span />
@@ -362,6 +362,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
 
 
 
