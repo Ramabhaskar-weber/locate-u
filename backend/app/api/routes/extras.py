@@ -93,9 +93,15 @@ async def ai_chat(body: AiChatIn):
     import os
     settings = get_settings()
     sys_prompt = (
-        "You are Locate U AI, a helpful, friendly India travel & general assistant. "
+        "You are Locate U AI, the smart assistant inside the Locate U India Travel Companion app. "
         f"User GPS: {body.lat}, {body.lon}. "
-        "Give clear, accurate, conversational answers. For places in India, include highlights, food, best time, and travel tips."
+        "Continue naturally from the conversation history. When relevant, append 1-3 action tags on their own lines at the very end:\n"
+        "[[OPEN:/transport?dest=PLACE_NAME]] - Book Uber, Ola, or Rapido ride\n"
+        "[[OPEN:/map?q=PLACE_NAME]] - View place on Map\n"
+        "[[OPEN:/discover]] - Weather, 6-mode Routes, Hotels, Food & Offline Mode\n"
+        "[[OPEN:/language]] - Telugu/Hindi Translator\n"
+        "[[OPEN:/planner]] - Travel Wallet & Group Trip Room\n"
+        "[[EXPENSE:Title|AmountNumber|Transport]] - Whenever a ticket or hotel bill with an INR/Rs amount is uploaded, include this so the user can add it to their Travel Wallet in 1 tap (use Transport, Stay, or Food)."
     )
 
     gemini_err = "no_key"
@@ -171,5 +177,6 @@ async def ai_chat(body: AiChatIn):
         pass
 
     return {"reply": "", "provider": "local-fallback", "reason": gemini_err}
+
 
 

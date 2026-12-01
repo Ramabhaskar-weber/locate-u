@@ -1,6 +1,6 @@
 ﻿import { useState } from 'react';
 import {
-  Compass, Paperclip, X, FileText,
+  Compass, Mic, RotateCcw, Wallet, Paperclip, X, FileText,
   PhoneCall,
   Utensils,
   Hotel,
@@ -19,6 +19,9 @@ import {
 } from 'lucide-react';
 import { Card, Glass, Segmented } from '@/components/ui';
 import { useMap } from '@/stores/map';
+import { useProfile } from '@/stores/profile';
+import { toast } from '@/stores/toast';
+import { useNavigate } from 'react-router-dom';
 import { useGeolocation } from '@/hooks';
 import { api } from '@/lib/api';
 import { formatDistance, haversineKm } from '@/lib/geo';
@@ -42,6 +45,28 @@ export default function ExploreHubPage() {
   
   const [aiDays, setAiDays] = useState<'1' | '3' | 'weekend'>('3');
   const [chatInput, setChatInput] = useState('');
+  const [listeningMic, setListeningMic] = useState(false);
+
+  const saveChat = (msgs: Array<{ sender: 'user' | 'ai'; text: string }>) => {
+    try { localStorage.setItem(CHAT_KEY, JSON.stringify(msgs.slice(-30))); } catch {}
+    return msgs;
+  };
+
+  const startVoiceInput = () => {
+    const SR = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SR) { toast('Voice input works best in Chrome/Android', { tone: 'info' }); return; }
+    const rec = new SR();
+    rec.lang = 'en-IN';
+    setListeningMic(true);
+    rec.onresult = (ev: any) => {
+      const txt = ev.results?.[0]?.[0]?.transcript || '';
+      if (txt) setChatInput((prev) => (prev ? prev + ' ' + txt : txt));
+      setListeningMic(false);
+    };
+    rec.onerror = () => setListeningMic(false);
+    rec.onend = () => setListeningMic(false);
+    rec.start();
+  };
   const [chatLoading, setChatLoading] = useState(false);
   const [chatAttachment, setChatAttachment] = useState<{ name: string; mime: string; dataUrl: string } | null>(null);
 
@@ -124,9 +149,12 @@ export default function ExploreHubPage() {
       setLiveLoading(false);
     }
   };
-  const [chatMessages, setChatMessages] = useState<Array<{ sender: 'user' | 'ai'; text: string }>>([
+  const CHAT_KEY = 'locate_u:ai_chat_history:v1';
+  const navigate = useNavigate();
+  const addExpense = useProfile((st) => st.addExpense);
+  const [chatMessages, setChatMessages] = useState<Array<{ sender: 'user' | 'ai'; text: string }>>(() => { try { const raw = localStorage.getItem(CHAT_KEY); if (raw) { const parsed = JSON.parse(raw); if (Array.isArray(parsed) && parsed.length) return parsed; } } catch {} return [
     { sender: 'ai', text: 'Namaste! I am your Locate U AI Travel Assistant. Ask me about must-see tourist spots, famous local foods, best seasons to visit, or festival timings anywhere in India!' }
-  ]);
+  ]; });
 
   const handleSendChat = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -134,7 +162,7 @@ export default function ExploreHubPage() {
     const q = chatInput.trim() || 'Analyze this attached ticket / bill / photo and extract all key details.';
     const activeAtt = chatAttachment;
     setChatAttachment(null);
-    setChatMessages((prev) => [...prev, { sender: 'user' as const, text: activeAtt ? ("[Attached: " + activeAtt.name + "]\n" + q) : q }]);
+    setChatMessages((prev) => saveChat([...prev, { sender: 'user' as const, text: activeAtt ? ("[Attached: " + activeAtt.name + "]\n" + q) : q }]));
     setChatInput('');
     setChatLoading(true);
 
@@ -146,7 +174,7 @@ export default function ExploreHubPage() {
         body: JSON.stringify({ message: q, history: chatMessages.slice(-8), lat: origin.lat, lon: origin.lon, attachment_base64: activeAtt?.dataUrl, attachment_mime: activeAtt?.mime, attachment_name: activeAtt?.name }),
       }).then((r) => (r.ok ? r.json() : null));
       if (aiRes?.reply && aiRes.provider !== 'local-fallback') {
-        setChatMessages((prev) => [...prev, { sender: 'ai' as const, text: aiRes.reply }]);
+        setChatMessages((prev) => saveChat([...prev, { sender: 'ai' as const, text: aiRes.reply }]));
         setChatLoading(false);
         return;
       }
@@ -210,7 +238,7 @@ export default function ExploreHubPage() {
       reply = `I couldn't find an exact match for "${q}". Try adding the city or area name (e.g. "SRMT Mall Kakinada", "Bhimavaram food courts", or "hotels near Tirupati").`;
     }
 
-    setChatMessages((prev) => [...prev, { sender: 'ai' as const, text: reply }]);
+    setChatMessages((prev) => saveChat([...prev, { sender: 'ai' as const, text: reply }]));
     setChatLoading(false);
   };
 
@@ -496,13 +524,51 @@ export default function ExploreHubPage() {
 
           <Card title="AI Travel Assistant (Live Chat)" subtitle="Ask any question or upload train/bus tickets, hotel bills, or landmark photos." icon={<Sparkles className="h-5 w-5" />}>
             <div className="max-h-80 overflow-y-auto space-y-3 p-3.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.04]">
-              {chatMessages.map((m, i) => (
-                <div key={i} className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${m.sender === 'user' ? 'bg-brand-600 text-white shadow-md' : 'bg-black/5 dark:bg-white/10 whitespace-pre-wrap border border-white/10'}`}>
-                    {m.text}
+              {chatMessages.map((m, i) => {
+                const openMatches = Array.from(m.text.matchAll(/\[\[OPEN:([^\]]+)\]\]/g)).map((x) => x[1]);
+                const expMatches = Array.from(m.text.matchAll(/\[\[EXPENSE:([^|\]]+)\|([0-9.]+)\|([^\]]+)\]\]/g));
+                const cleanText = m.text.replace(/\[\[(OPEN|EXPENSE):[^\]]+\]\]/g, '').trim();
+                const labelFor = (path: string) =>
+                  path.startsWith('/transport') ? '🚕 Book Ride'
+                  : path.startsWith('/map') ? '🗺️ Open Map'
+                  : path.startsWith('/discover') ? '🌤️ Weather & Discovery'
+                  : path.startsWith('/language') ? '🗣️ Translate Phrases'
+                  : path.startsWith('/planner') ? '💼 Wallet & Trips'
+                  : 'Open Feature';
+                return (
+                  <div key={i} className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}>
+                    <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${m.sender === 'user' ? 'bg-brand-600 text-white shadow-md' : 'bg-black/5 dark:bg-white/10 whitespace-pre-wrap border border-white/10'}`}>
+                      {cleanText}
+                    </div>
+                    {m.sender === 'ai' && (
+                      <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                        {openMatches.map((route, idx) => (
+                          <button key={idx} type="button" onClick={() => navigate(route)} className="rounded-xl bg-cyan-500/20 border border-cyan-400/30 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/30 transition">
+                            {labelFor(route)}
+                          </button>
+                        ))}
+                        {expMatches.map((em, idx) => (
+                          <button
+                            key={'e' + idx}
+                            type="button"
+                            onClick={() => {
+                              const cat = (['Transport','Food','Stay','Shopping','Sightseeing','Misc'].includes(em[3].trim()) ? em[3].trim() : 'Misc') as any;
+                              addExpense({ title: em[1].trim(), amount: Number(em[2]) || 0, category: cat, paidBy: 'Self' });
+                              toast(`Added ₹${em[2]} (${em[1].trim()}) to Travel Wallet!`, { tone: 'success' });
+                            }}
+                            className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/30 transition"
+                          >
+                            <Wallet className="h-3 w-3" /> Add ₹{em[2]} to Wallet
+                          </button>
+                        ))}
+                        <button type="button" onClick={() => speakPhrase(cleanText.slice(0, 300), 'en-IN')} className="inline-flex items-center gap-1 rounded-xl bg-white/10 px-2 py-1 text-[10px] text-muted hover:text-white transition" title="Read aloud">
+                          <Volume2 className="h-3 w-3" /> Speak
+                        </button>
+                      </div>
+                    )}
                   </div>
-                </div>
-              ))}
+                );
+              })}
               {chatLoading && (
                 <div className="flex justify-start">
                   <div className="inline-flex items-center gap-3 rounded-2xl border border-cyan-400/25 bg-cyan-500/10 px-4 py-3 text-xs text-cyan-200 shadow-sm">
@@ -532,7 +598,32 @@ export default function ExploreHubPage() {
               </div>
             )}
 
-            <form onSubmit={handleSendChat} className="mt-3 flex items-center gap-2">
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              {['Plan 2-day trip near me', 'Best food spots nearby', 'Check weather & alerts', 'Telugu phrases for auto'].map((chip) => (
+                <button key={chip} type="button" onClick={() => setChatInput(chip)} className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-slate-200 hover:bg-white/20 transition">
+                  {chip}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  const init = [{ sender: 'ai' as const, text: 'Started a fresh chat! Ask me anything or upload a ticket, bill, or photo.' }];
+                  setChatMessages(saveChat(init));
+                }}
+                className="ml-auto inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-amber-300 hover:bg-white/20 transition"
+              >
+                <RotateCcw className="h-3 w-3" /> New Chat
+              </button>
+            </div>
+            <form onSubmit={handleSendChat} className="mt-2.5 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={startVoiceInput}
+                title="Voice input"
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border transition ${listeningMic ? 'border-red-400 bg-red-500/20 text-red-300 animate-pulse' : 'border-white/15 bg-white/10 text-cyan-300 hover:bg-white/20'}`}
+              >
+                <Mic className="h-4 w-4" />
+              </button>
               <label
                 title="Upload train/bus ticket, hotel bill, PDF, or photo"
                 className="flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl border border-white/15 bg-white/10 px-3 text-xs font-semibold hover:bg-white/20 transition"
@@ -581,6 +672,9 @@ export default function ExploreHubPage() {
     </div>
   );
 }
+
+
+
 
 
 
