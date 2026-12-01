@@ -106,6 +106,15 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="aurora" aria-hidden>
         <span />
       </div>
+      <div
+        aria-hidden
+        className="omkaram-bg pointer-events-none fixed inset-0 z-[-1] grid place-items-center overflow-hidden select-none"
+      >
+        <span className="text-[260px] sm:text-[360px] leading-none font-serif text-amber-300/[0.08] dark:text-amber-200/[0.07] drop-shadow-[0_0_40px_rgba(251,191,36,0.12)]">
+          ॐ
+        </span>
+        <span />
+      </div>
 
       {/* Desktop Sidebar */}
       <aside className="sticky top-0 hidden h-[100dvh] w-[256px] shrink-0 p-3 lg:block">
@@ -353,6 +362,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
 
 
 
