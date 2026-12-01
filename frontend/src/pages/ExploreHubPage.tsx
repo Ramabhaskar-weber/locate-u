@@ -1,6 +1,6 @@
 ﻿import { useState } from 'react';
 import {
-  Compass, Mic, RotateCcw, Wallet, Paperclip, X, FileText,
+  Compass, Volume2, Mic, RotateCcw, Wallet, Paperclip, X, FileText,
   PhoneCall,
   Utensils,
   Hotel,
@@ -672,6 +672,7 @@ export default function ExploreHubPage() {
     </div>
   );
 }
+
 
 
 
