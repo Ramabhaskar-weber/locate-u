@@ -94,14 +94,16 @@ async def ai_chat(body: AiChatIn):
         "Give clear, accurate, conversational answers. For places in India, include highlights, food, best time, and travel tips."
     )
 
-    if settings.GEMINI_API_KEY:
+    gemini_err = "no_key"
+    gem_key = (settings.GEMINI_API_KEY or "").strip()
+    if gem_key:
         contents = []
         for m in body.history[-8:]:
             role = "user" if m.sender == "user" else "model"
             contents.append({"role": role, "parts": [{"text": m.text}]})
         contents.append({"role": "user", "parts": [{"text": body.message}]})
         for model in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"):
-            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={settings.GEMINI_API_KEY}"
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gem_key}"
             try:
                 async with httpx.AsyncClient(timeout=20.0) as client:
                     r = await client.post(url, json={"systemInstruction": {"parts": [{"text": sys_prompt}]}, "contents": contents})
@@ -140,5 +142,6 @@ async def ai_chat(body: AiChatIn):
     except Exception:
         pass
 
-    return {"reply": "", "provider": "local-fallback"}
+    return {"reply": "", "provider": "local-fallback", "reason": gemini_err}
+
 
