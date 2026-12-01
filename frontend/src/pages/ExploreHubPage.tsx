@@ -43,6 +43,26 @@ export default function ExploreHubPage() {
   const [aiDays, setAiDays] = useState<'1' | '3' | 'weekend'>('3');
   const [chatInput, setChatInput] = useState('');
   const [chatLoading, setChatLoading] = useState(false);
+  const [chatAttachment, setChatAttachment] = useState<{ name: string; mime: string; dataUrl: string } | null>(null);
+
+  const handleChatFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 6 * 1024 * 1024) {
+      alert('Please choose an image or PDF under 6 MB.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => {
+      setChatAttachment({
+        name: file.name,
+        mime: file.type || 'image/jpeg',
+        dataUrl: String(reader.result || ''),
+      });
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
   const [livePlaces, setLivePlaces] = useState<Array<{ name: string; display_name: string; lat: number; lon: number; kind?: string }>>([]);
   const [liveLoading, setLiveLoading] = useState(false);
   const [liveQueryLabel, setLiveQueryLabel] = useState('');
@@ -110,9 +130,11 @@ export default function ExploreHubPage() {
 
   const handleSendChat = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!chatInput.trim() || chatLoading) return;
-    const q = chatInput.trim();
-    setChatMessages((prev) => [...prev, { sender: 'user' as const, text: q }]);
+    if ((!chatInput.trim() && !chatAttachment) || chatLoading) return;
+    const q = chatInput.trim() || 'Analyze this attached ticket / bill / photo and extract all key details.';
+    const activeAtt = chatAttachment;
+    setChatAttachment(null);
+    setChatMessages((prev) => [...prev, { sender: 'user' as const, text: activeAtt ? ("[Attached: " + activeAtt.name + "]\n" + q) : q }]);
     setChatInput('');
     setChatLoading(true);
 
@@ -121,7 +143,7 @@ export default function ExploreHubPage() {
       const aiRes = await fetch('/api/v1/ai/chat', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ message: q, history: chatMessages.slice(-8), lat: origin.lat, lon: origin.lon }),
+        body: JSON.stringify({ message: q, history: chatMessages.slice(-8), lat: origin.lat, lon: origin.lon, attachment_base64: activeAtt?.dataUrl, attachment_mime: activeAtt?.mime, attachment_name: activeAtt?.name }),
       }).then((r) => (r.ok ? r.json() : null));
       if (aiRes?.reply && aiRes.provider !== 'local-fallback') {
         setChatMessages((prev) => [...prev, { sender: 'ai' as const, text: aiRes.reply }]);
@@ -472,25 +494,67 @@ export default function ExploreHubPage() {
             </div>
           </Card>
 
-          <Card title="AI Travel Assistant (Live Chat)" subtitle="Ask any question about travel routes, culture, food or timings." icon={<Sparkles className="h-5 w-5" />}>
-            <div className="max-h-64 overflow-y-auto space-y-3 p-3 rounded-2xl bg-black/[0.02] dark:bg-white/[0.04]">
+          <Card title="AI Travel Assistant (Live Chat)" subtitle="Ask any question or upload train/bus tickets, hotel bills, or landmark photos." icon={<Sparkles className="h-5 w-5" />}>
+            <div className="max-h-80 overflow-y-auto space-y-3 p-3.5 rounded-2xl bg-black/[0.02] dark:bg-white/[0.04]">
               {chatMessages.map((m, i) => (
                 <div key={i} className={`flex ${m.sender === 'user' ? 'justify-end' : 'justify-start'}`}>
-                  <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs ${m.sender === 'user' ? 'bg-brand-600 text-white' : 'bg-black/5 dark:bg-white/10 whitespace-pre-wrap'}`}>
+                  <div className={`max-w-[85%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${m.sender === 'user' ? 'bg-brand-600 text-white shadow-md' : 'bg-black/5 dark:bg-white/10 whitespace-pre-wrap border border-white/10'}`}>
                     {m.text}
                   </div>
                 </div>
               ))}
+              {chatLoading && (
+                <div className="flex justify-start">
+                  <div className="inline-flex items-center gap-3 rounded-2xl border border-cyan-400/25 bg-cyan-500/10 px-4 py-3 text-xs text-cyan-200 shadow-sm">
+                    <Sparkles className="h-4 w-4 text-cyan-400 animate-spin" />
+                    <span className="font-medium">Locate U AI is analyzing</span>
+                    <span className="flex items-center gap-1">
+                      <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-bounce [animation-delay:-0.3s]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-bounce [animation-delay:-0.15s]" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-cyan-400 animate-bounce" />
+                    </span>
+                  </div>
+                </div>
+              )}
             </div>
-            <form onSubmit={handleSendChat} className="mt-3 flex gap-2">
+
+            {chatAttachment && (
+              <div className="mt-2.5 inline-flex items-center gap-2 rounded-2xl border border-cyan-400/30 bg-cyan-500/10 px-3 py-1.5 text-xs">
+                {chatAttachment.mime.startsWith('image/') ? (
+                  <img src={chatAttachment.dataUrl} alt="Upload preview" className="h-7 w-7 rounded-lg object-cover" />
+                ) : (
+                  <FileText className="h-4 w-4 text-cyan-300" />
+                )}
+                <span className="max-w-[200px] truncate font-medium text-cyan-200">{chatAttachment.name}</span>
+                <button type="button" onClick={() => setChatAttachment(null)} className="rounded-full p-0.5 hover:bg-white/10" aria-label="Remove attachment">
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            )}
+
+            <form onSubmit={handleSendChat} className="mt-3 flex items-center gap-2">
+              <label
+                title="Upload train/bus ticket, hotel bill, PDF, or photo"
+                className="flex h-10 shrink-0 cursor-pointer items-center gap-1.5 rounded-2xl border border-white/15 bg-white/10 px-3 text-xs font-semibold hover:bg-white/20 transition"
+              >
+                <Paperclip className="h-4 w-4 text-cyan-300" />
+                <span className="hidden sm:inline">Ticket / Photo</span>
+                <input type="file" accept="image/*,.pdf" onChange={handleChatFile} className="hidden" />
+              </label>
               <input
                 type="text"
-                placeholder="Ask e.g. 'What is famous in Kakinada?' or 'Best beaches in Andhra Pradesh?'..."
+                placeholder="Ask anything or upload a ticket, hotel bill, or photo..."
                 value={chatInput}
                 onChange={(e) => setChatInput(e.target.value)}
-                className="flex-1 rounded-2xl border border-black/10 bg-black/[0.02] py-2 px-4 text-xs focus:outline-none dark:border-white/10 dark:bg-white/[0.04]"
+                className="flex-1 h-10 rounded-2xl border border-black/10 bg-black/[0.02] px-4 text-xs focus:outline-none dark:border-white/10 dark:bg-white/[0.04]"
               />
-              <button type="submit" className="rounded-2xl bg-brand-600 px-4 py-2 text-xs font-semibold text-white hover:bg-brand-700">Send</button>
+              <button
+                type="submit"
+                disabled={chatLoading}
+                className="h-10 rounded-2xl bg-brand-600 px-4 text-xs font-semibold text-white hover:bg-brand-700 disabled:opacity-60 transition"
+              >
+                {chatLoading ? 'Thinking...' : 'Send'}
+              </button>
             </form>
           </Card>
         </div>
@@ -517,5 +581,7 @@ export default function ExploreHubPage() {
     </div>
   );
 }
+
+
 
 

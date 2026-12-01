@@ -80,10 +80,13 @@ class AiChatMessage(BaseModel):
     text: str
 
 class AiChatIn(BaseModel):
-    message: str = PydField(min_length=1, max_length=2000)
+    message: str = PydField(default="", max_length=2000)
     history: list[AiChatMessage] = []
     lat: float | None = None
     lon: float | None = None
+    attachment_base64: str | None = None
+    attachment_mime: str | None = None
+    attachment_name: str | None = None
 
 @router.post("/ai/chat")
 async def ai_chat(body: AiChatIn):
@@ -103,7 +106,12 @@ async def ai_chat(body: AiChatIn):
         for m in body.history[-8:]:
             role = "user" if m.sender == "user" else "model"
             contents.append({"role": role, "parts": [{"text": m.text}]})
-        contents.append({"role": "user", "parts": [{"text": body.message}]})
+        user_parts: list[dict] = [{"text": body.message or "Please read and summarize this travel ticket, hotel bill, or photo clearly (PNR, timings, seats, total amount, and helpful tips)."}]
+        if body.attachment_base64 and body.attachment_mime:
+            raw_b64 = body.attachment_base64.split(",", 1)[-1].strip()
+            if raw_b64:
+                user_parts.append({"inlineData": {"mimeType": body.attachment_mime, "data": raw_b64}})
+        contents.append({"role": "user", "parts": user_parts})
 
         candidate_models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
         try:
@@ -163,4 +171,5 @@ async def ai_chat(body: AiChatIn):
         pass
 
     return {"reply": "", "provider": "local-fallback", "reason": gemini_err}
+
 
