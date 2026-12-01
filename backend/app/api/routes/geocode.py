@@ -61,7 +61,39 @@ async def search(
     if hit and hit[0]:
         payload, created = hit
         return SearchResponse(query=query, results=payload, cached=True, fetched_at=created, provider="nominatim")
-    results = await get_geocoder().search(query, limit=limit, lang=lang, countrycodes=country, viewbox=None)
+    geoapify_key = (getattr(get_settings(), "GEOAPIFY_API_KEY", "") or "").strip()
+    if geoapify_key:
+        try:
+            import httpx
+            gparams = {"text": query, "limit": limit, "apiKey": geoapify_key}
+            if country:
+                gparams["filter"] = f"countrycode:{country}"
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                gr = await client.get("https://api.geoapify.com/v1/geocode/search", params=gparams)
+                if gr.status_code == 200:
+                    feats = gr.json().get("features", [])
+                    results = []
+                    for i, f in enumerate(feats):
+                        props = f.get("properties", {})
+                        lat_v = props.get("lat")
+                        lon_v = props.get("lon")
+                        if lat_v is not None and lon_v is not None:
+                            results.append({
+                                "place_id": str(props.get("place_id") or f"ga_{i}"),
+                                "name": props.get("name") or props.get("address_line1") or query,
+                                "display_name": props.get("formatted") or query,
+                                "lat": float(lat_v),
+                                "lon": float(lon_v),
+                                "category": props.get("category") or "place",
+                                "type": props.get("result_type") or "place",
+                                "importance": float(props.get("rank", {}).get("importance", 0.7)),
+                            })
+        except Exception:
+            results = []
+    else:
+        results = []
+    if not results:
+        results = await get_geocoder().search(query, limit=limit, lang=lang, countrycodes=country, viewbox=None)
     gkey = (get_settings().GOOGLE_MAPS_API_KEY or "").strip()
     if not results and gkey:
         try:
@@ -141,5 +173,6 @@ def _nearest(db: Session, lat: float, lon: float) -> list[NearestPlace]:
         out.append(NearestPlace(place=PlaceOut.model_validate(place), district=d.name if d else None,
                                 state=s.name if s else None, distance_km=round(dist, 2)))
     return out
+
 
 

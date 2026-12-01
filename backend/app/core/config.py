@@ -84,6 +84,7 @@ class Settings(BaseSettings):
     GROQ_API_KEY: str = ""
     WEATHER_API_KEY: str = ""
     GOOGLE_MAPS_API_KEY: str = ""
+    GEOAPIFY_API_KEY: str = ""
 
     @field_validator("DATABASE_URL")
     @classmethod
@@ -127,4 +128,5 @@ class Settings(BaseSettings):
 @lru_cache
 def get_settings() -> Settings:
     return Settings()
+
 
