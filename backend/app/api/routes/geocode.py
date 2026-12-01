@@ -1,4 +1,4 @@
-"""World search and reverse geocoding (Nominatim, cached + throttled)."""
+﻿"""World search and reverse geocoding (Nominatim, cached + throttled)."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone
@@ -33,11 +33,37 @@ async def search(
     params = {"q": query.lower(), "limit": limit, "lang": lang, "country": country}
     key = cache_key("nominatim:search", params)
     hit = cache_get(db, key)
-    if hit:
+    if hit and hit[0]:
         payload, created = hit
         return SearchResponse(query=query, results=payload, cached=True, fetched_at=created, provider="nominatim")
     results = await get_geocoder().search(query, limit=limit, lang=lang, countrycodes=country, viewbox=None)
-    cache_set(db, key, "nominatim:search", results, timedelta(days=get_settings().GEOCODE_CACHE_DAYS))
+    if not results:
+        try:
+            import httpx
+            async with httpx.AsyncClient(timeout=8.0) as client:
+                pr = await client.get("https://photon.komoot.io/api/", params={"q": query, "limit": limit})
+                if pr.status_code == 200:
+                    feats = pr.json().get("features", [])
+                    results = []
+                    for i, f in enumerate(feats):
+                        coords = f.get("geometry", {}).get("coordinates")
+                        props = f.get("properties", {})
+                        if coords and len(coords) >= 2:
+                            dn = ", ".join([str(x) for x in [props.get("name"), props.get("street"), props.get("city") or props.get("town") or props.get("village"), props.get("state"), props.get("country")] if x])
+                            results.append({
+                                "place_id": str(props.get("osm_id") or f"ph_{i}"),
+                                "name": props.get("name") or dn.split(",")[0] or query,
+                                "display_name": dn or query,
+                                "lat": float(coords[1]),
+                                "lon": float(coords[0]),
+                                "category": props.get("osm_key") or "place",
+                                "type": props.get("osm_value") or "place",
+                                "importance": 0.5,
+                            })
+        except Exception:
+            pass
+    if results:
+        cache_set(db, key, "nominatim:search", results, timedelta(days=get_settings().GEOCODE_CACHE_DAYS))
     return SearchResponse(query=query, results=results, cached=False,
                           fetched_at=datetime.now(timezone.utc), provider="nominatim")
 
@@ -79,3 +105,4 @@ def _nearest(db: Session, lat: float, lon: float) -> list[NearestPlace]:
         out.append(NearestPlace(place=PlaceOut.model_validate(place), district=d.name if d else None,
                                 state=s.name if s else None, distance_km=round(dist, 2)))
     return out
+
