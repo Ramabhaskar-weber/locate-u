@@ -287,6 +287,7 @@ export default function SettingsPage() {
               Install app
             </Button>
           )}
+          <a href="https://github.com/Ramabhaskar-weber/locate-u/releases/download/v1.0.0/Locate.U.apk" target="_blank" rel="noopener noreferrer" className="inline-flex h-8 items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 text-xs font-bold text-white hover:bg-emerald-700 transition">Download Android App (APK)</a>
         </div>
       </Card>
 
@@ -303,3 +304,4 @@ export default function SettingsPage() {
     </div>
   );
 }
+
