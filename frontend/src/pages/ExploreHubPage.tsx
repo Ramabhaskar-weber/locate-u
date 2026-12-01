@@ -1,6 +1,6 @@
 ﻿import { useState } from 'react';
 import {
-  Compass,
+  Compass, Paperclip, X, FileText,
   PhoneCall,
   Utensils,
   Hotel,
@@ -581,6 +581,9 @@ export default function ExploreHubPage() {
     </div>
   );
 }
+
+
+
 
 
 
