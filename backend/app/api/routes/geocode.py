@@ -21,6 +21,31 @@ router = APIRouter(prefix="/geocode", tags=["geocoding"])
 LANG_RE = r"^[a-z]{2}(-[A-Za-z]{2})?$"
 
 
+async def _photon_search(q: str, limit: int):
+    import httpx
+    async with httpx.AsyncClient(timeout=8.0) as client:
+        pr = await client.get("https://photon.komoot.io/api/", params={"q": q, "limit": limit})
+        if pr.status_code != 200:
+            return []
+        feats = pr.json().get("features", [])
+        out = []
+        for i, f in enumerate(feats):
+            coords = f.get("geometry", {}).get("coordinates")
+            props = f.get("properties", {})
+            if coords and len(coords) >= 2:
+                dn = ", ".join([str(x) for x in [props.get("name"), props.get("street"), props.get("city") or props.get("town") or props.get("village"), props.get("state"), props.get("country")] if x])
+                out.append({
+                    "place_id": str(props.get("osm_id") or f"ph_{i}"),
+                    "name": props.get("name") or dn.split(",")[0] or q,
+                    "display_name": dn or q,
+                    "lat": float(coords[1]),
+                    "lon": float(coords[0]),
+                    "category": props.get("osm_key") or "place",
+                    "type": props.get("osm_value") or "place",
+                    "importance": 0.5,
+                })
+        return out
+
 @router.get("/search", response_model=SearchResponse)
 async def search(
     q: Annotated[str, Query(min_length=2, max_length=200, description="Free-text place query (explicit submit only)")],
@@ -37,31 +62,42 @@ async def search(
         payload, created = hit
         return SearchResponse(query=query, results=payload, cached=True, fetched_at=created, provider="nominatim")
     results = await get_geocoder().search(query, limit=limit, lang=lang, countrycodes=country, viewbox=None)
-    if not results:
+    gkey = (get_settings().GOOGLE_MAPS_API_KEY or "").strip()
+    if not results and gkey:
         try:
             import httpx
             async with httpx.AsyncClient(timeout=8.0) as client:
-                pr = await client.get("https://photon.komoot.io/api/", params={"q": query, "limit": limit})
-                if pr.status_code == 200:
-                    feats = pr.json().get("features", [])
-                    results = []
-                    for i, f in enumerate(feats):
-                        coords = f.get("geometry", {}).get("coordinates")
-                        props = f.get("properties", {})
-                        if coords and len(coords) >= 2:
-                            dn = ", ".join([str(x) for x in [props.get("name"), props.get("street"), props.get("city") or props.get("town") or props.get("village"), props.get("state"), props.get("country")] if x])
+                gr = await client.get("https://maps.googleapis.com/maps/api/geocode/json", params={"address": query, "region": "in", "key": gkey})
+                if gr.status_code == 200:
+                    for i, g in enumerate(gr.json().get("results", [])[:limit]):
+                        loc = g.get("geometry", {}).get("location", {})
+                        if "lat" in loc and "lng" in loc:
                             results.append({
-                                "place_id": str(props.get("osm_id") or f"ph_{i}"),
-                                "name": props.get("name") or dn.split(",")[0] or query,
-                                "display_name": dn or query,
-                                "lat": float(coords[1]),
-                                "lon": float(coords[0]),
-                                "category": props.get("osm_key") or "place",
-                                "type": props.get("osm_value") or "place",
-                                "importance": 0.5,
+                                "place_id": g.get("place_id", f"gm_{i}"),
+                                "name": g.get("formatted_address", query).split(",")[0],
+                                "display_name": g.get("formatted_address", query),
+                                "lat": float(loc["lat"]),
+                                "lon": float(loc["lng"]),
+                                "category": "place",
+                                "type": (g.get("types") or ["place"])[0],
+                                "importance": 0.9,
                             })
         except Exception:
             pass
+    if not results:
+        words = query.split()
+        sub_queries = [query]
+        if len(words) >= 3:
+            sub_queries.append(" ".join(words[-3:]))
+            sub_queries.append(" ".join(words[-2:]))
+            sub_queries.append(f"{words[0]} {words[-1]}")
+        for sq in sub_queries:
+            try:
+                results = await _photon_search(sq, limit)
+                if results:
+                    break
+            except Exception:
+                pass
     if results:
         cache_set(db, key, "nominatim:search", results, timedelta(days=get_settings().GEOCODE_CACHE_DAYS))
     return SearchResponse(query=query, results=results, cached=False,
@@ -105,4 +141,5 @@ def _nearest(db: Session, lat: float, lon: float) -> list[NearestPlace]:
         out.append(NearestPlace(place=PlaceOut.model_validate(place), district=d.name if d else None,
                                 state=s.name if s else None, distance_km=round(dist, 2)))
     return out
+
 
