@@ -31,11 +31,12 @@ import { cn, Kbd } from '../ui';
 import { CommandPalette } from './CommandPalette';
 import { OfflineBanner, Toaster, UpdatePrompt } from './Feedback';
 import { Logo } from './Logo';
+import { TempleIcon, KodandaRamaWatermark } from './TempleVisuals';
 
 const NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/map', label: 'Map', short: 'Map', icon: MapIcon },
-  { to: '/temples', label: 'Temples of India', short: 'Temples', icon: Landmark },
+  { to: '/temples', label: 'Temples of India', short: 'Temples', icon: TempleIcon },
   { to: '/transport', label: 'Transport Hub', short: 'Rides', icon: Car },
   { to: '/language', label: 'Language Assistant', short: 'Language', icon: Languages },
   { to: '/discover', label: 'Weather & Discovery', short: 'Discover', icon: CloudSun },
@@ -51,7 +52,7 @@ const NAV = [
 const MOBILE_NAV = [
   { to: '/', label: 'Home', icon: Home, end: true },
   { to: '/map', label: 'Map', icon: MapIcon },
-  { to: '/temples', label: 'Temples of India', short: 'Temples', icon: Landmark },
+  { to: '/temples', label: 'Temples of India', short: 'Temples', icon: TempleIcon },
   { to: '/explore', label: 'Guide', icon: Sparkles },
   { to: '/transport', label: 'Rides', icon: Car },
   { to: '/language', label: 'Language', icon: Languages },
@@ -109,7 +110,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <div className="aurora" aria-hidden>
         <span />
       </div>
-      <div
+      {loc.pathname.startsWith('/temples') ? <KodandaRamaWatermark /> : <div
         aria-hidden
         className="omkaram-bg pointer-events-none fixed inset-0 z-[-1] grid place-items-center overflow-hidden select-none"
       >
@@ -117,7 +118,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           ॐ
         </span>
         <span />
-      </div>
+      </div>}
 
       {/* Desktop Sidebar */}
       <aside className="sticky top-0 hidden h-[100dvh] w-[256px] shrink-0 p-3 lg:block">
@@ -365,6 +366,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
 
 
 
