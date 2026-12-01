@@ -13,6 +13,7 @@
   Sun,
   SunMoon,
   Sparkles,
+  Landmark,
   Wallet,
   Languages,
   Menu,
@@ -39,6 +40,7 @@ const NAV = [
   { to: '/discover', label: 'Weather & Discovery', short: 'Discover', icon: CloudSun },
   { to: '/explore', label: 'Travel Guide & AI', short: 'Guide', icon: Sparkles },
   { to: '/planner', label: 'Wallet & Trips', short: 'Wallet', icon: Wallet },
+  { to: '/temples', label: 'Temples of India', short: 'Temples', icon: Landmark },
   { to: '/india', label: 'India Explorer', short: 'India', icon: Compass },
   { to: '/saved', label: 'Saved Places', short: 'Saved', icon: Star },
   { to: '/settings', label: 'Settings & Profile', short: 'Profile', icon: Settings },
@@ -362,6 +364,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
 
 
 

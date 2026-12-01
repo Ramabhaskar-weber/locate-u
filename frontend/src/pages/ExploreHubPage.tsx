@@ -419,7 +419,6 @@ export default function ExploreHubPage() {
 
       {tab === 'utilities' && (
         <Card title="Public Utility Finder" subtitle="Clean public restrooms, fuel/EV stations, 24/7 hospitals, ATMs and clean water points." icon={<Droplet className="h-5 w-5" />}>
-          <div className="mb-4 overflow-hidden rounded-3xl border border-white/15"><img src="/images/sacred-india-temples.jpg" alt="Famous Indian Temples: Tirumala, Arunachaleswarar, Meenakshi Amman, and Kedarnath" loading="lazy" className="w-full h-auto object-cover" /></div>
           <div className="mb-4 flex flex-wrap gap-2">
             <button onClick={() => setUtilityFilter('all')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'all' ? 'bg-brand-600 text-white' : 'bg-black/5 dark:bg-white/10'}`}>All Facilities</button>
             <button onClick={() => setUtilityFilter('toilets')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'toilets' ? 'bg-brand-600 text-white' : 'bg-black/5 dark:bg-white/10'}`}>🚻 Clean Toilets</button>
@@ -673,6 +672,7 @@ export default function ExploreHubPage() {
     </div>
   );
 }
+
 
 
 
