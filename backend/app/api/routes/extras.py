@@ -87,6 +87,7 @@ class AiChatIn(BaseModel):
 
 @router.post("/ai/chat")
 async def ai_chat(body: AiChatIn):
+    import os
     settings = get_settings()
     sys_prompt = (
         "You are Locate U AI, a helpful, friendly India travel & general assistant. "
@@ -95,15 +96,31 @@ async def ai_chat(body: AiChatIn):
     )
 
     gemini_err = "no_key"
-    import os; gem_key = (settings.GEMINI_API_KEY or os.environ.get("GEMINI_API_KEY", "") or os.environ.get("GOOGLE_API_KEY", "")).strip()
+    gem_key = (settings.GEMINI_API_KEY or os.environ.get("GEMINI_API_KEY", "") or os.environ.get("GOOGLE_API_KEY", "")).strip()
     if gem_key:
-        gemini_err = "key_found_request_failed"
+        gemini_err = "request_failed"
         contents = []
         for m in body.history[-8:]:
             role = "user" if m.sender == "user" else "model"
             contents.append({"role": role, "parts": [{"text": m.text}]})
         contents.append({"role": "user", "parts": [{"text": body.message}]})
-        for model in ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"):
+
+        candidate_models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.0-flash"]
+        try:
+            async with httpx.AsyncClient(timeout=10.0) as client:
+                mr = await client.get(f"https://generativelanguage.googleapis.com/v1beta/models?key={gem_key}")
+                if mr.status_code == 200:
+                    for item in mr.json().get("models", []):
+                        name = item.get("name", "").replace("models/", "")
+                        methods = item.get("supportedGenerationMethods", [])
+                        if "generateContent" in methods and "flash" in name and name not in candidate_models:
+                            candidate_models.insert(0, name)
+                else:
+                    gemini_err = f"models:{mr.status_code}"
+        except Exception:
+            pass
+
+        for model in candidate_models[:5]:
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={gem_key}"
             try:
                 async with httpx.AsyncClient(timeout=20.0) as client:
@@ -113,8 +130,9 @@ async def ai_chat(body: AiChatIn):
                         txt = data["candidates"][0]["content"]["parts"][0]["text"]
                         return {"reply": txt, "provider": model}
                     gemini_err = f"{model}:{r.status_code}"
-            except Exception:
-                pass
+            except Exception as exc:
+                gemini_err = f"{model}:{type(exc).__name__}"
+
     if settings.GROQ_API_KEY:
         msgs = [{"role": "system", "content": sys_prompt}]
         for m in body.history[-8:]:
@@ -145,6 +163,3 @@ async def ai_chat(body: AiChatIn):
         pass
 
     return {"reply": "", "provider": "local-fallback", "reason": gemini_err}
-
-
-
