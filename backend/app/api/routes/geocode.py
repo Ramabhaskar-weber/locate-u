@@ -35,7 +35,7 @@ async def _photon_search(q: str, limit: int):
             if coords and len(coords) >= 2:
                 dn = ", ".join([str(x) for x in [props.get("name"), props.get("street"), props.get("city") or props.get("town") or props.get("village"), props.get("state"), props.get("country")] if x])
                 out.append({
-                    "place_id": str(props.get("osm_id") or f"ph_{i}"),
+                    "id": str(props.get("osm_id") or f"ph_{i}"),
                     "name": props.get("name") or dn.split(",")[0] or q,
                     "display_name": dn or q,
                     "lat": float(coords[1]),
@@ -43,6 +43,7 @@ async def _photon_search(q: str, limit: int):
                     "category": props.get("osm_key") or "place",
                     "type": props.get("osm_value") or "place",
                     "importance": 0.5,
+                    "source": "photon",
                 })
         return out
 
@@ -79,7 +80,7 @@ async def search(
                         lon_v = props.get("lon")
                         if lat_v is not None and lon_v is not None:
                             results.append({
-                                "place_id": str(props.get("place_id") or f"ga_{i}"),
+                                "id": str(props.get("place_id") or f"ga_{i}"),
                                 "name": props.get("name") or props.get("address_line1") or query,
                                 "display_name": props.get("formatted") or query,
                                 "lat": float(lat_v),
@@ -87,6 +88,7 @@ async def search(
                                 "category": props.get("category") or "place",
                                 "type": props.get("result_type") or "place",
                                 "importance": float(props.get("rank", {}).get("importance", 0.7)),
+                                "source": "geoapify",
                             })
         except Exception:
             results = []
@@ -105,7 +107,7 @@ async def search(
                         loc = g.get("geometry", {}).get("location", {})
                         if "lat" in loc and "lng" in loc:
                             results.append({
-                                "place_id": g.get("place_id", f"gm_{i}"),
+                                "id": g.get("place_id", f"gm_{i}"),
                                 "name": g.get("formatted_address", query).split(",")[0],
                                 "display_name": g.get("formatted_address", query),
                                 "lat": float(loc["lat"]),
@@ -113,6 +115,7 @@ async def search(
                                 "category": "place",
                                 "type": (g.get("types") or ["place"])[0],
                                 "importance": 0.9,
+                                "source": "google",
                             })
         except Exception:
             pass
@@ -173,6 +176,7 @@ def _nearest(db: Session, lat: float, lon: float) -> list[NearestPlace]:
         out.append(NearestPlace(place=PlaceOut.model_validate(place), district=d.name if d else None,
                                 state=s.name if s else None, distance_km=round(dist, 2)))
     return out
+
 
 
 
