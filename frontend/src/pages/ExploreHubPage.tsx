@@ -63,9 +63,9 @@ export default function ExploreHubPage() {
       if (txt) setChatInput((prev) => (prev ? prev + ' ' + txt : txt));
       setListeningMic(false);
     };
-    rec.onerror = () => setListeningMic(false);
+    rec.onerror = (err: any) => { setListeningMic(false); toast('Mic error: ' + (err?.error || 'Allow microphone permission in browser'), { tone: 'error' }); };
     rec.onend = () => setListeningMic(false);
-    rec.start();
+    toast('Listening... speak now', { tone: 'info' }); rec.start();
   };
   const [chatLoading, setChatLoading] = useState(false);
   const [chatAttachment, setChatAttachment] = useState<{ name: string; mime: string; dataUrl: string } | null>(null);
@@ -672,6 +672,7 @@ export default function ExploreHubPage() {
     </div>
   );
 }
+
 
 
 

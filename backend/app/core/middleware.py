@@ -1,4 +1,4 @@
-"""Security headers, request IDs and a simple per-IP rate limiter."""
+﻿"""Security headers, request IDs and a simple per-IP rate limiter."""
 from __future__ import annotations
 
 import time
@@ -19,7 +19,7 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
         h.setdefault("X-Frame-Options", "DENY")
         h.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
         # The app itself may ask for location (only on user action); embeds and other features are denied.
-        h.setdefault("Permissions-Policy", "geolocation=(self), camera=(), microphone=(), payment=(), usb=()")
+        h.setdefault("Permissions-Policy", "geolocation=(self), camera=(self), microphone=(self), payment=(), usb=()")
         h.setdefault("Cross-Origin-Opener-Policy", "same-origin")
         h["X-Request-ID"] = request_id
         if request.url.path.startswith("/api/") and "cache-control" not in h:
@@ -53,3 +53,4 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             )
         q.append(now)
         return await call_next(request)
+
