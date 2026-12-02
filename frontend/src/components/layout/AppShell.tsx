@@ -121,7 +121,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Desktop Sidebar */}
       <aside className="sticky top-0 hidden h-[100dvh] w-[256px] shrink-0 p-3 lg:block">
-        <nav aria-label="Main" className="glass sidebar-space flex h-full flex-col rounded-4xl p-3 overflow-y-auto scroll-thin relative">
+        <nav aria-label="Main" className="glass bg-slate-950/90 flex h-full flex-col rounded-4xl p-3 overflow-y-auto scroll-thin relative">
           <KodandaRamaSidebarBg />
           <div className="px-2 pb-4 pt-2">
             <Logo />
@@ -367,6 +367,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
 
 
 
