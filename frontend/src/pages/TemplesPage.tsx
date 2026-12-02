@@ -8,6 +8,7 @@ import {
   Compass,
   ExternalLink,
   Flame,
+  History,
   Landmark,
   LocateFixed,
   MapPin,
@@ -16,7 +17,9 @@ import {
   Search,
   Sparkles,
   TrainFront,
+  UserCheck,
   Volume2,
+  X,
 } from 'lucide-react';
 import { Badge, Button, Card, Input, Spinner } from '@/components/ui';
 import { useGeolocation } from '@/hooks';
@@ -32,12 +35,16 @@ interface TempleItem {
   state: string;
   deity: string;
   deityGroup: 'Vishnu' | 'Shiva' | 'Devi' | 'All';
+  era: 'Ancient' | 'Modern';
   category: 'Jyotirlinga' | 'Divya Desam' | 'Shakti Peetha' | 'Char Dham' | 'Iconic Heritage';
   lat: number;
   lon: number;
   image: string;
   bestTime: string;
   highlights: string;
+  fullStory: string;
+  saintName: string;
+  saintStory: string;
   hasDirectAirport: boolean;
   airportName: string;
   airportCode: string;
@@ -69,8 +76,8 @@ const DEITY_GUIDES: DeityGuide[] = [
     famousShrines: [
       { name: 'Tirumala Venkateswara', city: 'Tirupati, AP', lat: 13.6833, lon: 79.3472 },
       { name: 'Ram Janmabhoomi Mandir', city: 'Ayodhya, UP', lat: 26.7956, lon: 82.1944 },
+      { name: 'Padmanabhaswamy Temple', city: 'Thiruvananthapuram, KL', lat: 8.4829, lon: 76.9436 },
       { name: 'Jagannath Temple', city: 'Puri, Odisha', lat: 19.8049, lon: 85.8179 },
-      { name: 'Badrinath Temple', city: 'Uttarakhand', lat: 30.7433, lon: 79.4938 },
     ],
     filterKey: 'Vishnu',
   },
@@ -98,6 +105,7 @@ const DEITY_GUIDES: DeityGuide[] = [
     symbols: 'Lotus, Conch, Trident, Veena (Saraswati), Abhaya Mudra',
     famousShrines: [
       { name: 'Meenakshi Amman', city: 'Madurai, TN', lat: 9.9195, lon: 78.1193 },
+      { name: 'Kamakhya Temple', city: 'Guwahati, Assam', lat: 26.1664, lon: 91.7055 },
       { name: 'Kanaka Durga Temple', city: 'Vijayawada, AP', lat: 16.5153, lon: 80.6061 },
       { name: 'Mata Vaishno Devi', city: 'Katra, J&K', lat: 33.0308, lon: 74.949 },
     ],
@@ -164,18 +172,49 @@ const JYOTIRLINGAS = [
 
 const FAMOUS_TEMPLES: TempleItem[] = [
   {
+    id: 'arunachalam',
+    name: 'Arunachaleswarar Temple (Annamalaiyar)',
+    city: 'Tiruvannamalai',
+    state: 'Tamil Nadu',
+    deity: 'Lord Shiva (Agni Lingam)',
+    deityGroup: 'Shiva',
+    era: 'Ancient',
+    category: 'Iconic Heritage',
+    lat: 12.2319,
+    lon: 79.0677,
+    image: 'https://www.tamilnadutourism.com/uploads/attractions/banners/bd546c5c-204a-4b5a-8287-9da6b45b5679.webp',
+    bestTime: 'Nov – Feb · Girivalam on Full Moon',
+    highlights: 'Pancha Bhoota Stalam representing Fire at the foot of Arunachala Hill.',
+    fullStory:
+      'Spanning 25 acres at the base of the sacred Arunachala Hill, Arunachaleswarar Temple represents the Agni (Fire) element among the five Pancha Bhoota Stalams. Built over centuries by the Chola, Hoysala, and Vijayanagara dynasties, it features nine towering gopurams and is the center of the 14-km barefoot Girivalam circumambulation.',
+    saintName: 'Bhagavan Sri Ramana Maharshi (1879–1950)',
+    saintStory:
+      'Born as Venkataraman in Madurai, Sri Ramana Maharshi experienced spontaneous Self-realization at age 16 and felt irresistibly drawn to Arunachala in 1896. He spent years in deep unbroken silence inside the underground Patala Lingam vault of this very temple, then in Virupaksha Cave and Skandashram on the sacred hill, before establishing Sri Ramanasramam at its foot—teaching the timeless path of Self-Enquiry ("Who am I?"). Saints Yogi Ramsuratkumar and Seshadri Swamigal also lived here.',
+    hasDirectAirport: false,
+    airportName: 'Chennai Intl Airport',
+    airportCode: 'MAA',
+    airportCity: 'Chennai',
+    airportDistanceKm: 165,
+  },
+  {
     id: 'tirumala',
     name: 'Sri Venkateswara Temple (Tirumala)',
     city: 'Tirupati',
     state: 'Andhra Pradesh',
     deity: 'Lord Venkateswara (Balaji)',
     deityGroup: 'Vishnu',
+    era: 'Ancient',
     category: 'Divya Desam',
     lat: 13.6833,
     lon: 79.3472,
     image: 'https://upload.wikimedia.org/wikipedia/commons/4/4e/Tirumala_090615.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
     bestTime: 'Sep – Mar · 24/7 Sarva & Special Darshan',
-    highlights: 'World’s most visited Hindu hill shrine atop Seshachalam Hills.',
+    highlights: 'World’s most visited Hindu hill shrine atop the Seven Hills of Seshachalam.',
+    fullStory:
+      'Revered as Kaliyuga Vaikuntha and one of the 108 Divya Desams, the Tirumala shrine houses a Swayambhu (self-manifested) Vigraha of Lord Venkateswara. Patronized by Pallavas, Cholas, and Sri Krishnadevaraya of Vijayanagara, its Ananda Nilayam vimana is gilded in pure gold.',
+    saintName: 'Tallapaka Annamacharya & Sri Ramanujacharya',
+    saintStory:
+      '15th-century saint-composer Tallapaka Annamacharya composed over 32,000 devotional sankirtanas in praise of Lord Venkateswara right on these hills. Earlier, in the 11th century, Sri Ramanujacharya institutionalized the temple’s daily Agama worship and climbed Tirumala on his knees out of reverence for the sacred hill.',
     hasDirectAirport: true,
     airportName: 'Tirupati International Airport',
     airportCode: 'TIR',
@@ -183,23 +222,104 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     airportDistanceKm: 39,
   },
   {
-    id: 'arunachalam',
-    name: 'Arunachaleswarar Temple (Annamalaiyar)',
-    city: 'Tiruvannamalai',
-    state: 'Tamil Nadu',
-    deity: 'Lord Shiva (Agni Lingam)',
-    deityGroup: 'Shiva',
+    id: 'rammandir',
+    name: 'Shri Ram Janmabhoomi Mandir',
+    city: 'Ayodhya',
+    state: 'Uttar Pradesh',
+    deity: 'Balak Ram (Sri Rama)',
+    deityGroup: 'Vishnu',
+    era: 'Modern',
     category: 'Iconic Heritage',
-    lat: 12.2319,
-    lon: 79.0677,
-    image: 'https://www.tamilnadutourism.com/uploads/attractions/banners/bd546c5c-204a-4b5a-8287-9da6b45b5679.webp',
-    bestTime: 'Nov – Feb · Girivalam on Full Moon',
-    highlights: 'Pancha Bhoota Stalam representing Fire at the foot of Arunachala Hill.',
-    hasDirectAirport: false,
-    airportName: 'Chennai Intl Airport',
-    airportCode: 'MAA',
-    airportCity: 'Chennai',
-    airportDistanceKm: 165,
+    lat: 26.7956,
+    lon: 82.1944,
+    image: 'https://upload.wikimedia.org/wikipedia/commons/d/de/Shri_Ram_Janambhoomi_Mandir%2C_Ayodhya_Dham.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
+    bestTime: 'Oct – Mar · Ram Navami & Deepotsav',
+    highlights: 'Monumental 2024 Nagara-style pink sandstone temple at the birthplace of Lord Rama.',
+    fullStory:
+      'Consecrated on January 22, 2024, this grand three-storey Nagara-style temple was built entirely from Bansi Paharpur pink sandstone and Makrana marble without a single gram of iron or steel, designed to endure for over 1,000 years with an astronomical Surya Tilak mirror mechanism on Ram Navami.',
+    saintName: 'Maharshi Valmiki & Goswami Tulsidas',
+    saintStory:
+      'Ayodhya is eternalized in Sage Valmiki’s Sanskrit Ramayana and later in 16th-century poet-saint Goswami Tulsidas’s Ramcharitmanas, begun in Ayodhya on Ram Navami in 1574 CE, bringing the ideals of Maryada Purushottam Sri Rama to every household across India.',
+    hasDirectAirport: true,
+    airportName: 'Maharishi Valmiki Intl Airport',
+    airportCode: 'AYJ',
+    airportCity: 'Ayodhya',
+    airportDistanceKm: 10,
+  },
+  {
+    id: 'akshardham',
+    name: 'Swaminarayan Akshardham Temple',
+    city: 'New Delhi',
+    state: 'Delhi',
+    deity: 'Bhagwan Swaminarayan',
+    deityGroup: 'Vishnu',
+    era: 'Modern',
+    category: 'Iconic Heritage',
+    lat: 28.6127,
+    lon: 77.2773,
+    image: 'https://akshardham.com/newdelhi/wp-content/uploads/2015/06/akshardham_facts_and_figure_banner.jpg',
+    bestTime: 'Oct – Mar · Evening Sahaj Anand Water Show',
+    highlights: '2005 architectural wonder carved from Rajasthani pink sandstone and Italian marble.',
+    fullStory:
+      'Opened in 2005 along the banks of the Yamuna, Akshardham showcases 10,000 years of Indian culture, spirituality, and architecture with 234 hand-carved pillars, 9 ornate domes, 20,000 murtis of sages and devotees, and zero structural steel.',
+    saintName: 'Pramukh Swami Maharaj (1921–2016)',
+    saintStory:
+      'Inspired by Yogiji Maharaj and brought to reality in just five years by BAPS spiritual leader Pramukh Swami Maharaj with over 3,000 volunteers and 7,000 artisans, honoring Bhagwan Swaminarayan’s message of pure devotion and moral living.',
+    hasDirectAirport: true,
+    airportName: 'Indira Gandhi International Airport',
+    airportCode: 'DEL',
+    airportCity: 'New Delhi',
+    airportDistanceKm: 23,
+  },
+  {
+    id: 'padmanabhaswamy',
+    name: 'Sree Padmanabhaswamy Temple',
+    city: 'Thiruvananthapuram',
+    state: 'Kerala',
+    deity: 'Lord Anantha Padmanabha (Vishnu)',
+    deityGroup: 'Vishnu',
+    era: 'Ancient',
+    category: 'Divya Desam',
+    lat: 8.4829,
+    lon: 76.9436,
+    image: 'https://www.sreestours.com/wp-content/uploads/2025/08/sree-padmanabhaswamy-temple-thiruvananthapuram-4.jpg',
+    bestTime: 'Oct – Feb · Strict Traditional Dress Code',
+    highlights: 'Ancient Dravidian-Kerala shrine where Lord Vishnu reclines on Adi Sesha.',
+    fullStory:
+      'Celebrated in the Sangam literature and the hymns of the Alvars, the temple houses an extraordinary 18-foot idol of Maha Vishnu reclining on the five-hooded serpent Anantha, viewed through three separate sanctum doors.',
+    saintName: 'Vilwamangalam Swamiyar & Nammalvar',
+    saintStory:
+      'Kerala mystic saint Vilwamangalam Swamiyar had the divine vision of Lord Krishna/Vishnu emerging as a colossal reclining form in the Ananthankadu forest here, marking the sacred origin of the shrine; 9th-century saint Nammalvar sang ecstatic Tamil hymns here.',
+    hasDirectAirport: true,
+    airportName: 'Trivandrum International Airport',
+    airportCode: 'TRV',
+    airportCity: 'Thiruvananthapuram',
+    airportDistanceKm: 5,
+  },
+  {
+    id: 'kamakhya',
+    name: 'Kamakhya Shakti Peetha Temple',
+    city: 'Guwahati',
+    state: 'Assam',
+    deity: 'Maa Kamakhya (Adi Shakti)',
+    deityGroup: 'Devi',
+    era: 'Ancient',
+    category: 'Shakti Peetha',
+    lat: 26.1664,
+    lon: 91.7055,
+    image: 'https://upload.wikimedia.org/wikipedia/commons/4/48/Kamakhya_Temple_-_DEV_8829.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
+    bestTime: 'Oct – Apr · Ambubachi Mela (Jun)',
+    highlights: 'Premier Maha Shakti Peetha atop Nilachal Hill overlooking the Brahmaputra.',
+    fullStory:
+      'One of the oldest and most revered of the 51 Shakti Peethas, where the sanctum has no idol but a sacred natural rock fissure fed by an eternal underground spring—honoring the Divine Mother’s creative power.',
+    saintName: 'Sage Vasishtha & Matsyendranath',
+    saintStory:
+      'Ancient Siddha masters including Matsyendranath, Gorakhnath, and Sage Vasishtha practiced deep Shakta sadhana on Nilachal Hill, making Kamakhya one of India’s foremost centers of Devi Tantra and spiritual awakening.',
+    hasDirectAirport: true,
+    airportName: 'Lokpriya Gopinath Bordoloi Intl Airport',
+    airportCode: 'GAU',
+    airportCity: 'Guwahati',
+    airportDistanceKm: 20,
   },
   {
     id: 'meenakshi',
@@ -208,12 +328,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Tamil Nadu',
     deity: 'Goddess Meenakshi & Sundareswarar',
     deityGroup: 'Devi',
+    era: 'Ancient',
     category: 'Shakti Peetha',
     lat: 9.9195,
     lon: 78.1193,
     image: 'https://i.natgeofe.com/n/b9e9b8d1-fa08-4b90-96bb-310cace03847/meenakshi-amman-temple-india.jpg',
     bestTime: 'Oct – Mar · 5:00 AM – 12:30 PM, 4:00 PM – 9:30 PM',
     highlights: 'Towering sculpted Dravidian gopurams and the Hall of Thousand Pillars.',
+    fullStory:
+      'At the heart of the 2,500-year-old city of Madurai stands this monumental Pandya-Nayak complex with 14 towering gopurams covered in thousands of colorful stucco deities, the Golden Lotus Tank (Porthamarai Kulam), and musical stone pillars.',
+    saintName: 'Sambandar, Appar & Kumaraguruparar',
+    saintStory:
+      '7th-century Shaiva saint Thirugnana Sambandar sang Tamil Thevaram hymns here, and 17th-century poet-saint Kumaraguruparar composed the famous Meenakshi Ammai Pillaitamil right before the Goddess’s sanctum.',
     hasDirectAirport: true,
     airportName: 'Madurai Airport',
     airportCode: 'IXM',
@@ -227,12 +353,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Uttarakhand',
     deity: 'Lord Shiva',
     deityGroup: 'Shiva',
+    era: 'Ancient',
     category: 'Char Dham',
     lat: 30.7352,
     lon: 79.0669,
     image: 'https://badrinath-kedarnath.gov.in/Assets/image/k3.jpg',
     bestTime: 'May – Jun & Sep – Oct (Closed in Winter)',
     highlights: 'Highest Jyotirlinga (3,583 m) in the Garhwal Himalayas near Mandakini River.',
+    fullStory:
+      'Originally built by the Pandavas to seek Lord Shiva’s forgiveness after the Kurukshetra war, the current massive stone structure stands resilient at 3,583 meters amidst snow-capped Himalayan peaks.',
+    saintName: 'Adi Shankaracharya (788–820 CE)',
+    saintStory:
+      'At age 32, after reviving Sanatana Dharma across the length and breadth of India and establishing the four mathas, Adi Shankaracharya restored the Kedarnath shrine and attained Mahasamadhi just behind the temple.',
     hasDirectAirport: false,
     airportName: 'Jolly Grant Airport',
     airportCode: 'DED',
@@ -246,12 +378,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Andhra Pradesh',
     deity: 'Lord Satyanarayana Swamy (Vishnu)',
     deityGroup: 'Vishnu',
+    era: 'Ancient',
     category: 'Iconic Heritage',
     lat: 17.2825,
     lon: 82.4006,
     image: 'https://utsav.gov.in/public/uploads/event_picture_image/event_2062/17160253231021081410.png',
     bestTime: 'Oct – Mar · 5:30 AM – 9:00 PM',
     highlights: 'Famous Ratnagiri Hill temple overlooking the Pampa River.',
+    fullStory:
+      'Built in 1891 on Ratnagiri Hill in the shape of a chariot with four wheels, Annavaram represents the Trimurtis—Brahma at the base, Shiva in the middle, and Lord Satyanarayana at the summit—renowned for the Satyanarayana Vratam.',
+    saintName: 'Raja I. V. Ramarayanam & Sri Meru',
+    saintStory:
+      'Legend tells that Ratnakara (son of Meru) performed penance here and Lord Vishnu blessed the hill as Ratnagiri; in 1891, zamindar Raja Inuganti Venkata Ramarayanam was guided by a divine dream to unearth the idol and build the hill shrine.',
     hasDirectAirport: false,
     airportName: 'Rajahmundry Airport',
     airportCode: 'RJA',
@@ -265,12 +403,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Andhra Pradesh',
     deity: 'Goddess Kanaka Durga',
     deityGroup: 'Devi',
+    era: 'Ancient',
     category: 'Shakti Peetha',
     lat: 16.5153,
     lon: 80.6061,
     image: 'https://upload.wikimedia.org/wikipedia/commons/b/ba/Kanakadurga_Temple_gopuram.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
     bestTime: 'Oct (Dasara) & Nov – Feb · 4:00 AM – 10:00 PM',
     highlights: 'Sacred hill shrine beside the Krishna River and Prakasam Barrage.',
+    fullStory:
+      'Perched atop Indrakeeladri Hill where Arjuna performed penance for the Pashupatastra, this Swayambhu shrine of Goddess Kanaka Durga is one of Andhra Pradesh’s greatest centers of Navaratri worship.',
+    saintName: 'Adi Shankaracharya & Indrakeela',
+    saintStory:
+      'Sage Indrakeela transformed himself into a hill so Maa Durga could rest atop him after slaying Mahishasura. Later, Adi Shankaracharya visited Indrakeeladri and installed the sacred Sri Chakra inside the sanctum.',
     hasDirectAirport: true,
     airportName: 'Vijayawada International Airport',
     airportCode: 'VGA',
@@ -284,12 +428,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Andhra Pradesh',
     deity: 'Lord Narasimha (Vishnu)',
     deityGroup: 'Vishnu',
+    era: 'Ancient',
     category: 'Iconic Heritage',
     lat: 17.7664,
     lon: 83.2504,
     image: 'https://upload.wikimedia.org/wikipedia/commons/1/18/Simhachalam_temple_from_a_hilltop.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
     bestTime: 'Oct – Mar · Chandanotsavam (Apr/May)',
     highlights: '11th-century Kalinga-style hilltop shrine covered in sandalwood paste.',
+    fullStory:
+      'Located on Simhagiri Hill, this 11th-century Kalinga-architecture shrine houses a rare combined form of Varaha and Narasimha. The deity remains covered in cooling sandalwood paste all year, revealed in true form (Nijaroopa Darshan) only on Akshaya Tritiya.',
+    saintName: 'Bhakta Prahlada & Narahari Tirtha',
+    saintStory:
+      'Revered as the spot where Lord Narasimha rescued Bhakta Prahlada. In the 13th century, Madhwa saint-statesman Sri Narahari Tirtha served here and composed foundational devotional works.',
     hasDirectAirport: true,
     airportName: 'Visakhapatnam International Airport',
     airportCode: 'VTZ',
@@ -303,12 +453,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Andhra Pradesh',
     deity: 'Lord Mallikarjuna (Shiva) & Bhramaramba Devi',
     deityGroup: 'Shiva',
+    era: 'Ancient',
     category: 'Jyotirlinga',
     lat: 16.0736,
     lon: 78.8685,
     image: 'https://static.toiimg.com/thumb/46918850/POI-2-Srisilam-Mallikarjunam_ed.jpg?width=1200&height=900',
     bestTime: 'Oct – Mar · Maha Shivaratri',
     highlights: 'Rare shrine uniting both a Jyotirlinga and a Maha Shakti Peetha.',
+    fullStory:
+      'Set amidst the Nallamala forests above the Krishna River, Srisailam is uniquely revered as both the 2nd Jyotirlinga (Mallikarjuna) and a Shakti Peetha (Bhramaramba Devi), fortified with sculpted stone walls by the Vijayanagara empire.',
+    saintName: 'Adi Shankaracharya & Akka Mahadevi',
+    saintStory:
+      'Adi Shankaracharya composed his celebrated Shivananda Lahari here in Srisailam. 12th-century Kannada poet-saint Akka Mahadevi also spent her final years meditating in the sacred caves of Srisailam.',
     hasDirectAirport: false,
     airportName: 'Rajiv Gandhi International Airport',
     airportCode: 'HYD',
@@ -322,12 +478,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Andhra Pradesh',
     deity: 'Lord Bhimeswara (Shiva)',
     deityGroup: 'Shiva',
+    era: 'Ancient',
     category: 'Iconic Heritage',
     lat: 16.7915,
     lon: 82.0637,
     image: 'https://upload.wikimedia.org/wikipedia/commons/7/7a/Draksharama_temple%2C_Draksharamam.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
     bestTime: 'Oct – Mar · 6:00 AM – 8:00 PM',
     highlights: 'One of the 5 sacred Pancharama Kshetras with a 14-ft Spatika Lingam.',
+    fullStory:
+      'Built by Eastern Chalukya king Bhima I in the 9th–10th century, Draksharamam features a two-storey sanctum housing a colossal 14-foot white-and-black crystal Shiva Lingam from the legendary Tarakasura Atma Lingam.',
+    saintName: 'Sage Vyasa & Srinatha',
+    saintStory:
+      'Tradition holds that Sage Vedavyasa worshipped here, and 15th-century Telugu poet Srinatha immortalized the temple’s glory in his Bhimeswara Puranam.',
     hasDirectAirport: false,
     airportName: 'Rajahmundry Airport',
     airportCode: 'RJA',
@@ -341,12 +503,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Uttar Pradesh',
     deity: 'Lord Vishwanath (Shiva)',
     deityGroup: 'Shiva',
+    era: 'Ancient',
     category: 'Jyotirlinga',
     lat: 25.3109,
     lon: 83.0107,
     image: 'https://upload.wikimedia.org/wikipedia/commons/f/ff/Kashi_Vishwanath.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
     bestTime: 'Oct – Mar · Ganga Aarti & Mangala Aarti',
     highlights: 'Golden-spired Jyotirlinga along the sacred ghats of the Ganga.',
+    fullStory:
+      'Standing on the western bank of the sacred Ganga in the world’s oldest living city, Kashi Vishwanath was rebuilt in 1780 by Maharani Ahilyabai Holkar and connects directly to the river via the 2021 Kashi Vishwanath Corridor.',
+    saintName: 'Adi Shankaracharya, Kabir & Tailanga Swami',
+    saintStory:
+      'Kashi has been the spiritual home of Adi Shankaracharya, Sant Kabir, Goswami Tulsidas, and 19th-century Siddha yogi Tailanga Swami—who meditated on the ghats and was revered by Sri Ramakrishna Paramahamsa as "the walking Shiva of Varanasi."',
     hasDirectAirport: true,
     airportName: 'Lal Bahadur Shastri Airport',
     airportCode: 'VNS',
@@ -360,12 +528,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Tamil Nadu',
     deity: 'Lord Brihadeeswarar (Shiva)',
     deityGroup: 'Shiva',
+    era: 'Ancient',
     category: 'Iconic Heritage',
     lat: 10.7828,
     lon: 79.1318,
     image: 'https://cdn.britannica.com/66/250066-050-B34A9532/Brihadishvara-Temple-Thanjavur-Tamil-Nadu-India.jpg',
     bestTime: 'Nov – Feb · 6:00 AM – 8:30 PM',
     highlights: 'UNESCO World Heritage Chola granite marvel with a 216-ft Vimana.',
+    fullStory:
+      'Completed in 1010 CE by Rajaraja Chola I, this engineering marvel uses interlocking granite blocks with zero mortar and is crowned by an 80-ton monolithic stone cupola atop its 216-foot vimana.',
+    saintName: 'Karuvurar Siddhar',
+    saintStory:
+      'Mystic Tamil Siddhar saint Karuvurar (one of the 18 Siddhars) was the spiritual preceptor to Emperor Rajaraja Chola and performed the yogic consecration of the massive Brihadeeswarar Lingam; a dedicated shrine for him stands inside the complex.',
     hasDirectAirport: false,
     airportName: 'Tiruchirappalli International Airport',
     airportCode: 'TRZ',
@@ -379,12 +553,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Odisha',
     deity: 'Lord Jagannath (Vishnu), Balabhadra & Subhadra',
     deityGroup: 'Vishnu',
+    era: 'Ancient',
     category: 'Char Dham',
     lat: 19.8049,
     lon: 85.8179,
     image: 'https://upload.wikimedia.org/wikipedia/commons/b/b7/Shri_Jagannath_temple.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
     bestTime: 'Oct – Feb · Rath Yatra (Jun/Jul)',
     highlights: 'Eastern Char Dham famed for Mahaprasad and the annual Rath Yatra.',
+    fullStory:
+      'Built in the 12th century by King Anantavarman Chodaganga Deva, the temple houses unique wooden deities renewed every 12–19 years (Nabakalebara) and is famous for the Neelachakra flag that always flies opposite the wind.',
+    saintName: 'Sri Chaitanya Mahaprabhu (1486–1534)',
+    saintStory:
+      '16th-century Bhakti saint Sri Chaitanya Mahaprabhu spent the last 18 years of his life in Puri immersed in ecstatic sankirtana before Lord Jagannath, teaching universal love and devotion through the Hare Krishna Mahamantra.',
     hasDirectAirport: false,
     airportName: 'Biju Patnaik International Airport',
     airportCode: 'BBI',
@@ -398,12 +578,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Gujarat',
     deity: 'Lord Somnath (Shiva)',
     deityGroup: 'Shiva',
+    era: 'Ancient',
     category: 'Jyotirlinga',
     lat: 20.888,
     lon: 70.4012,
     image: 'https://upload.wikimedia.org/wikipedia/commons/1/10/Somanath_mandir_%28cropped%29.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
     bestTime: 'Oct – Mar · Evening Light & Sound Show',
     highlights: 'First of the 12 Adi Jyotirlingas overlooking the Arabian Sea.',
+    fullStory:
+      'Worshipped since Vedic times as the first Jyotirlinga, Somnath stands at the Triveni Sangam where there is an unbroken stretch of sea all the way to Antarctica (marked by the Baan Stambha pillar). Rebuilt seven times, the present Chaulukya-style temple was consecrated in 1951.',
+    saintName: 'Chandra Deva & Sardar Vallabhbhai Patel',
+    saintStory:
+      'According to the Shiva Purana, the Moon God (Chandra) performed severe penance here to regain his radiance and was blessed by Lord Shiva as Someshwara. In modern times, Sardar Vallabhbhai Patel spearheaded its historic reconstruction.',
     hasDirectAirport: false,
     airportName: 'Diu Airport / Keshod Airport',
     airportCode: 'DIU',
@@ -417,12 +603,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Tamil Nadu',
     deity: 'Lord Ramanathaswamy (Shiva)',
     deityGroup: 'Shiva',
+    era: 'Ancient',
     category: 'Char Dham',
     lat: 9.2881,
     lon: 79.3174,
     image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/Ramanathaswamy_temple7.JPG/960px-Ramanathaswamy_temple7.JPG?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=thumbnail',
     bestTime: 'Oct – Apr · 22 Sacred Theertham Wells',
     highlights: 'Longest pillared temple corridor in the world & Southern Char Dham.',
+    fullStory:
+      'Consecrated by Lord Rama Himself before crossing to Lanka (and again after returning), the temple features the world’s longest temple corridor (1,212 carved granite pillars) and 22 sacred purifying water wells (Theerthams).',
+    saintName: 'Lord Sri Rama, Hanuman & Swami Vivekananda',
+    saintStory:
+      'Sri Rama worshipped the sand Lingam (Ramalingam) shaped by Maa Sita while Hanuman brought the Vishwalingam from Kailash. Centuries later, Swami Vivekananda first stepped back onto Indian soil near Rameswaram in 1897 after his historic Chicago address.',
     hasDirectAirport: false,
     airportName: 'Madurai Airport',
     airportCode: 'IXM',
@@ -436,12 +628,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Punjab',
     deity: 'Guru Granth Sahib',
     deityGroup: 'All',
+    era: 'Ancient',
     category: 'Iconic Heritage',
     lat: 31.62,
     lon: 74.8765,
     image: 'https://upload.wikimedia.org/wikipedia/commons/9/94/The_Golden_Temple_of_Amrithsar_7.jpg?utm_source=en.wikipedia.org&utm_campaign=index&utm_content=original',
     bestTime: 'Oct – Mar · Open 24 Hours',
     highlights: 'Holiest Sikh shrine surrounded by the Amrit Sarovar & free Langar.',
+    fullStory:
+      'Designed with four entrances facing all four directions to welcome every human being regardless of caste or creed, Sri Harmandir Sahib sits in the center of the sacred Amrit Sarovar and serves free Langar meals to over 100,000 visitors daily.',
+    saintName: 'Sri Guru Arjan Dev Ji & Baba Buddha Ji',
+    saintStory:
+      'Fifth Sikh Guru Sri Guru Arjan Dev Ji completed Harmandir Sahib in 1604, compiled the Adi Granth, and appointed revered elder saint Baba Buddha Ji as the first Granthi.',
     hasDirectAirport: true,
     airportName: 'Sri Guru Ram Dass Jee Intl Airport',
     airportCode: 'ATQ',
@@ -455,12 +653,18 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     state: 'Jammu & Kashmir',
     deity: 'Mata Vaishno Devi',
     deityGroup: 'Devi',
+    era: 'Ancient',
     category: 'Shakti Peetha',
     lat: 33.0308,
     lon: 74.949,
     image: 'https://substackcdn.com/image/fetch/$s_!nMlI!,f_auto,q_auto:good,fl_progressive:steep/https%3A%2F%2Fsubstack-post-media.s3.amazonaws.com%2Fpublic%2Fimages%2F8b7931c1-b550-44b2-935e-80be13f08f29_826x508.jpeg',
     bestTime: 'Mar – Oct · Navaratri Yatra',
     highlights: 'Sacred Trikuta Hills cave shrine reached via a 12 km yatra from Katra.',
+    fullStory:
+      'Inside the Holy Cave at 5,200 feet in the Trikuta Mountains, Mata Vaishno Devi manifests as three natural rock Pindis representing Maha Kali, Maha Lakshmi, and Maha Saraswati.',
+    saintName: 'Pandit Shridhar & Baba Dhansar',
+    saintStory:
+      'Devout Brahmin Pandit Shridhar of Hansali village was blessed by Mata Vaishno Devi in person after hosting a bhandara for the entire village, revealing the sacred mountain cave to humanity.',
     hasDirectAirport: false,
     airportName: 'Jammu Airport',
     airportCode: 'IXJ',
@@ -473,11 +677,12 @@ const CATEGORIES = [
   'All',
   'Nearby (<120 km)',
   'Long-Distance',
+  'Ancient',
+  'Modern',
   'Jyotirlinga',
   'Divya Desam',
   'Shakti Peetha',
   'Char Dham',
-  'Iconic Heritage',
 ] as const;
 
 export default function TemplesPage() {
@@ -493,6 +698,12 @@ export default function TemplesPage() {
   const [liveResults, setLiveResults] = useState<GeoPlace[]>([]);
   const [searchingLive, setSearchingLive] = useState(false);
   const [liveMsg, setLiveMsg] = useState<string | null>(null);
+
+  // Full Temple & Saint History Modal state
+  const [selectedTemple, setSelectedTemple] = useState<(TempleItem & { distanceKm: number | null }) | null>(null);
+  const [aiTitle, setAiTitle] = useState<string | null>(null);
+  const [aiStory, setAiStory] = useState<string | null>(null);
+  const [aiLoading, setAiLoading] = useState(false);
 
   useEffect(() => {
     if (!user) locate();
@@ -533,10 +744,13 @@ export default function TemplesPage() {
     return enrichedTemples.filter((t) => {
       if (category === 'Nearby (<120 km)' && (t.distanceKm === null || t.distanceKm >= SHORT_DISTANCE_KM)) return false;
       if (category === 'Long-Distance' && t.distanceKm !== null && t.distanceKm < SHORT_DISTANCE_KM) return false;
+      if ((category === 'Ancient' || category === 'Modern') && t.era !== category) return false;
       if (
         category !== 'All' &&
         category !== 'Nearby (<120 km)' &&
         category !== 'Long-Distance' &&
+        category !== 'Ancient' &&
+        category !== 'Modern' &&
         t.category !== category
       ) {
         return false;
@@ -547,7 +761,8 @@ export default function TemplesPage() {
         t.city.toLowerCase().includes(q) ||
         t.state.toLowerCase().includes(q) ||
         t.deity.toLowerCase().includes(q) ||
-        t.deityGroup.toLowerCase().includes(q)
+        t.deityGroup.toLowerCase().includes(q) ||
+        t.saintName.toLowerCase().includes(q)
       );
     });
   }, [enrichedTemples, query, category]);
@@ -568,6 +783,32 @@ export default function TemplesPage() {
     u.lang = 'en-IN';
     u.rate = 0.85;
     window.speechSynthesis.speak(u);
+  }
+
+  async function askAiTempleHistory(templeName: string, placeHint = '') {
+    setAiTitle(templeName);
+    setAiStory(null);
+    setAiLoading(true);
+    try {
+      const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') + '/api/v1';
+      const prompt = `Give a clear, authentic guide for devotees visiting "${templeName}"${placeHint ? ` (${placeHint})` : ''} in India:
+1) Presiding Deity & Spiritual Significance
+2) Temple History, Age & Architecture
+3) Famous Saints, Acharyas, or Sages who lived or worshipped here (like Ramana Maharshi at Arunachala, Annamacharya at Tirumala, etc.)
+4) Best Darshan Timings, Dress Code & Nearest Railway Station / Airport.`;
+      const res = await fetch(`${apiBase}/ai/chat`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: prompt, history: [] }),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      setAiStory(data.reply || data.answer || data.message || 'Temple history loaded.');
+    } catch {
+      setAiStory('Could not load live AI temple history right now. Please check your connection and try again.');
+    } finally {
+      setAiLoading(false);
+    }
   }
 
   async function searchAnyTempleInIndia(customQ?: string) {
@@ -635,6 +876,7 @@ export default function TemplesPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
             <Badge className="bg-amber-500/90 text-slate-950 font-semibold border-0">{t.category}</Badge>
+            <Badge className="bg-slate-900/85 text-amber-200 border border-amber-400/30">{t.era}</Badge>
             {t.distanceKm !== null && (
               <Badge className={isShort ? 'bg-emerald-500/90 text-slate-950 font-semibold border-0' : 'bg-sky-500/90 text-slate-950 font-semibold border-0'}>
                 {formatDistance(t.distanceKm)} away
@@ -651,11 +893,23 @@ export default function TemplesPage() {
         </div>
 
         <div className="flex flex-1 flex-col gap-3 p-4">
-          <div className="space-y-1 text-xs text-slate-300">
+          <div className="space-y-1.5 text-xs text-slate-300">
             <p><span className="text-amber-300 font-medium">Deity:</span> {t.deity}</p>
-            <p><span className="text-sky-300 font-medium">Darshan / Best Time:</span> {t.bestTime}</p>
-            <p className="text-slate-400 leading-relaxed">{t.highlights}</p>
+            <p><span className="text-emerald-300 font-medium">Great Saint:</span> {t.saintName}</p>
+            <p><span className="text-sky-300 font-medium">Darshan:</span> {t.bestTime}</p>
+            <p className="text-slate-400 leading-relaxed line-clamp-2">{t.highlights}</p>
           </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              setSelectedTemple(t);
+              setAiStory(null);
+            }}
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 transition"
+          >
+            <History className="h-3.5 w-3.5" /> Full Temple &amp; Saint Story
+          </button>
 
           {isShort ? (
             <div className="mt-auto rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-3 space-y-2">
@@ -759,13 +1013,13 @@ export default function TemplesPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-2">
             <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-200">
-              <Landmark className="h-3.5 w-3.5" /> Sanatana Dharma · Sacred India Guide
+              <Landmark className="h-3.5 w-3.5" /> Sanatana Dharma · Ancient &amp; Modern Sacred India
             </div>
             <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
-              Temples of India &amp; Hindu Heritage
+              Temples of India
             </h1>
             <p className="text-sm text-slate-300 max-w-2xl">
-              Discover India’s sacred temples, Supreme Hindu Deities, mantras, 12 Jyotirlingas, and exact travel routes from where you are standing.
+              Explore every ancient and modern temple across India—complete with presiding deities, great saints who lived there, mantras, and live GPS routes from where you stand.
             </p>
           </div>
 
@@ -787,7 +1041,7 @@ export default function TemplesPage() {
           </div>
         </div>
 
-        {/* Mode Switcher: Temples | Hindu Gods | Dharma & Jyotirlingas */}
+        {/* Mode Switcher */}
         <div className="mt-5 flex flex-wrap gap-2">
           <button
             type="button"
@@ -796,7 +1050,7 @@ export default function TemplesPage() {
               activeTab === 'temples' ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-200 hover:bg-white/15'
             }`}
           >
-            <Landmark className="h-4 w-4" /> Sacred Temples &amp; Routes
+            <Landmark className="h-4 w-4" /> Sacred Temples &amp; Saints
           </button>
           <button
             type="button"
@@ -818,7 +1072,7 @@ export default function TemplesPage() {
           </button>
         </div>
 
-        {/* Search Bar */}
+        {/* Search Bar for EVERY Temple in India */}
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
             <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
@@ -828,7 +1082,7 @@ export default function TemplesPage() {
               onKeyDown={(e) => {
                 if (e.key === 'Enter') searchAnyTempleInIndia();
               }}
-              placeholder="Search any temple, deity (Shiva, Rama, Durga), or city in India..."
+              placeholder="Search ANY temple in India, saint (Ramana Maharshi), or city..."
               className="pl-10"
             />
           </div>
@@ -899,6 +1153,13 @@ export default function TemplesPage() {
                         </div>
                         <p className="text-xs text-slate-400 line-clamp-2 mt-1">{p.display_name}</p>
                       </div>
+                      <button
+                        type="button"
+                        onClick={() => askAiTempleHistory(p.name, p.display_name)}
+                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 transition"
+                      >
+                        <History className="h-3.5 w-3.5" /> Full History &amp; Saint Info
+                      </button>
                       <div className="flex flex-wrap gap-2">
                         <Button size="sm" variant="secondary" onClick={() => openInMap(p.name, p.lat, p.lon, p.display_name)}>
                           <Compass className="h-3.5 w-3.5" /> Map
@@ -965,10 +1226,10 @@ export default function TemplesPage() {
               <div>
                 <h2 className="text-xl font-bold text-white flex items-center gap-2">
                   <Plane className="h-5 w-5 text-sky-400" />
-                  {user ? `Long-Distance Sacred Temples (≥ ${SHORT_DISTANCE_KM} km)` : 'Most Visited & Famous Temples Across India'}
+                  {user ? `Long-Distance Sacred Temples (≥ ${SHORT_DISTANCE_KM} km)` : 'Famous Ancient & Modern Temples Across India'}
                 </h2>
                 <p className="text-xs text-slate-400">
-                  Trains, Bus &amp; Direct Flights — plus Nearest Airport info when a temple town has no airport
+                  Trains, Bus &amp; Direct Flights — plus Nearest Airport info &amp; full Saint biographies
                 </p>
               </div>
               <Badge className="bg-sky-500/20 text-sky-300 border-sky-400/30">
@@ -976,8 +1237,18 @@ export default function TemplesPage() {
               </Badge>
             </div>
             {filtered.length === 0 ? (
-              <Card className="p-8 text-center text-sm text-slate-400">
-                No temples matched your filter. Try clearing the search or tap <strong>Search Any Temple in India</strong> above.
+              <Card className="p-8 text-center space-y-3 text-sm text-slate-400">
+                <p>No curated temple matched “{query}”. Tap below to locate &amp; read the history of any temple in India:</p>
+                <div className="flex flex-wrap justify-center gap-2">
+                  <Button onClick={() => searchAnyTempleInIndia()}>
+                    <Search className="h-4 w-4" /> Locate on Map
+                  </Button>
+                  {query.trim() && (
+                    <Button variant="secondary" onClick={() => askAiTempleHistory(query.trim())}>
+                      <History className="h-4 w-4" /> Read Full History &amp; Saints
+                    </Button>
+                  )}
+                </div>
               </Card>
             ) : (
               <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">{longDistanceTemples.map(renderTempleCard)}</div>
@@ -995,7 +1266,6 @@ export default function TemplesPage() {
                 <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">{g.title}</p>
                 <h2 className="text-lg font-bold text-white mt-0.5">{g.name}</h2>
               </div>
-
               <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 p-3 space-y-1">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-bold text-amber-200">“{g.mantra}”</p>
@@ -1009,11 +1279,9 @@ export default function TemplesPage() {
                 </div>
                 <p className="text-xs text-slate-300">{g.meaning}</p>
               </div>
-
               <p className="text-xs text-slate-300">
                 <span className="text-sky-300 font-semibold">Sacred Symbols:</span> {g.symbols}
               </p>
-
               <div className="space-y-1.5">
                 <p className="text-xs font-semibold text-slate-200">Major Shrines Across India:</p>
                 <div className="flex flex-wrap gap-2">
@@ -1029,7 +1297,6 @@ export default function TemplesPage() {
                   ))}
                 </div>
               </div>
-
               <Button
                 size="sm"
                 variant="secondary"
@@ -1052,7 +1319,7 @@ export default function TemplesPage() {
             <div>
               <h2 className="text-xl font-bold text-white">Dwadasha Jyotirlingas (12 Sacred Pillars of Light)</h2>
               <p className="text-xs text-slate-400 mt-1">
-                Tap any Jyotirlinga to locate it directly on the Locate U map or plan your route.
+                Tap any Jyotirlinga to locate it on the map or read its full history &amp; saints.
               </p>
             </div>
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -1070,9 +1337,14 @@ export default function TemplesPage() {
                       <p className="text-xs text-slate-400 truncate">{j.place}</p>
                       {dist !== null && <p className="text-[11px] text-sky-300 mt-0.5">{formatDistance(dist)} away</p>}
                     </div>
-                    <Button size="sm" variant="secondary" onClick={() => openInMap(`${j.name} Jyotirlinga`, j.lat, j.lon, j.place)}>
-                      <Compass className="h-3.5 w-3.5" /> Map
-                    </Button>
+                    <div className="flex gap-1.5">
+                      <Button size="sm" variant="secondary" onClick={() => askAiTempleHistory(`${j.name} Jyotirlinga`, j.place)}>
+                        <History className="h-3.5 w-3.5" />
+                      </Button>
+                      <Button size="sm" variant="secondary" onClick={() => openInMap(`${j.name} Jyotirlinga`, j.lat, j.lon, j.place)}>
+                        <Compass className="h-3.5 w-3.5" />
+                      </Button>
+                    </div>
                   </div>
                 );
               })}
@@ -1083,22 +1355,134 @@ export default function TemplesPage() {
             <Card className="border border-white/10 bg-white/[0.03] p-5 space-y-2.5">
               <h3 className="text-base font-bold text-amber-300">Temple Etiquette &amp; Yatra Tips</h3>
               <ul className="space-y-1.5 text-xs text-slate-300 list-disc pl-4">
-                <li>Wear modest traditional attire (dhoti/kurta or saree/salwar) — mandatory for inner darshan at Tirumala, Rameswaram, and Kerala temples.</li>
+                <li>Wear modest traditional attire (dhoti/kurta or saree/salwar) — mandatory for inner darshan at Tirumala, Rameswaram, and Padmanabhaswamy.</li>
                 <li>Remove footwear at the designated shoe stand before entering the temple prakaram.</li>
-                <li>Perform <strong>Pradakshina</strong> (circumambulation) clockwise around the sanctum sanctorum.</li>
-                <li>Book official darshan slots in advance on TTD (<code className="text-amber-200">ttdevasthanams.ap.gov.in</code>) or Shrine Board portals to skip long queues.</li>
+                <li>Perform <strong>Pradakshina</strong> clockwise around the sanctum sanctorum.</li>
+                <li>Book official darshan slots in advance on TTD (<code className="text-amber-200">ttdevasthanams.ap.gov.in</code>) or Shrine Board portals.</li>
               </ul>
             </Card>
-
             <Card className="border border-white/10 bg-white/[0.03] p-5 space-y-2.5">
               <h3 className="text-base font-bold text-sky-300">Major Sacred Circuits of India</h3>
               <ul className="space-y-1.5 text-xs text-slate-300 list-disc pl-4">
                 <li><strong>Char Dham (All-India):</strong> Badrinath (North), Jagannath Puri (East), Rameswaram (South), Dwarka (West).</li>
                 <li><strong>Chota Char Dham (Uttarakhand):</strong> Yamunotri, Gangotri, Kedarnath, Badrinath.</li>
-                <li><strong>Pancha Bhoota Stalams (5 Elements):</strong> Kanchipuram (Earth), Thiruvanaikaval (Water), Tiruvannamalai (Fire), Kalahasti (Air), Chidambaram (Space).</li>
+                <li><strong>Pancha Bhoota Stalams:</strong> Kanchipuram (Earth), Thiruvanaikaval (Water), Tiruvannamalai (Fire), Kalahasti (Air), Chidambaram (Space).</li>
                 <li><strong>Pancharama Kshetras (AP):</strong> Amaravati, Bhimavaram, Palakollu, Draksharamam, Samarlakota.</li>
               </ul>
             </Card>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 1: CURATED TEMPLE & SAINT FULL STORY */}
+      {selectedTemple && (
+        <div
+          className="fixed inset-0 z-[1500] flex items-center justify-center bg-black/75 p-3 sm:p-6 backdrop-blur-sm"
+          onClick={() => setSelectedTemple(null)}
+        >
+          <div
+            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-amber-400/30 bg-slate-950 p-5 sm:p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="flex flex-wrap gap-1.5 mb-1.5">
+                  <Badge className="bg-amber-500 text-slate-950 font-semibold">{selectedTemple.category}</Badge>
+                  <Badge className="bg-white/10 text-amber-200">{selectedTemple.era} Temple</Badge>
+                </div>
+                <h2 className="text-xl font-bold text-white">{selectedTemple.name}</h2>
+                <p className="text-xs text-slate-400">
+                  {selectedTemple.city}, {selectedTemple.state} · {selectedTemple.deity}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedTemple(null)}
+                className="rounded-full bg-white/10 p-2 text-slate-300 hover:bg-white/20 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <img
+              src={selectedTemple.image}
+              alt={selectedTemple.name}
+              className="h-52 w-full rounded-2xl object-cover border border-white/10"
+            />
+
+            <div className="space-y-2">
+              <h3 className="text-sm font-bold text-sky-300 flex items-center gap-1.5">
+                <History className="h-4 w-4" /> Sacred History &amp; Temple Architecture
+              </h3>
+              <p className="text-sm text-slate-200 leading-relaxed">{selectedTemple.fullStory}</p>
+            </div>
+
+            <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4 space-y-1.5">
+              <h3 className="text-sm font-bold text-amber-300 flex items-center gap-1.5">
+                <UserCheck className="h-4 w-4" /> Great Saint: {selectedTemple.saintName}
+              </h3>
+              <p className="text-sm text-slate-200 leading-relaxed">{selectedTemple.saintStory}</p>
+            </div>
+
+            <div className="flex flex-wrap gap-2 pt-1">
+              <Button
+                onClick={() => {
+                  const t = selectedTemple;
+                  setSelectedTemple(null);
+                  askAiTempleHistory(t.name, `${t.city}, ${t.state}`);
+                }}
+              >
+                <Sparkles className="h-4 w-4" /> Ask AI for Deeper Lore &amp; Darshan Tips
+              </Button>
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  const t = selectedTemple;
+                  setSelectedTemple(null);
+                  openInMap(t.name, t.lat, t.lon, `${t.city}, ${t.state}`);
+                }}
+              >
+                <Compass className="h-4 w-4" /> Locate on Map
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: DYNAMIC AI TEMPLE & SAINT HISTORY (FOR ANY TEMPLE IN INDIA) */}
+      {aiTitle && (
+        <div
+          className="fixed inset-0 z-[1500] flex items-center justify-center bg-black/75 p-3 sm:p-6 backdrop-blur-sm"
+          onClick={() => setAiTitle(null)}
+        >
+          <div
+            className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-sky-400/30 bg-slate-950 p-5 sm:p-6 shadow-2xl space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">All-India Temple &amp; Saint Guide</p>
+                <h2 className="text-lg font-bold text-white">{aiTitle}</h2>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAiTitle(null)}
+                className="rounded-full bg-white/10 p-2 text-slate-300 hover:bg-white/20 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            {aiLoading ? (
+              <div className="flex flex-col items-center justify-center py-10 gap-3 text-sm text-slate-300">
+                <Spinner />
+                <p>Gathering sacred temple history, presiding deity &amp; saint stories...</p>
+              </div>
+            ) : (
+              <div className="whitespace-pre-wrap text-sm text-slate-200 leading-relaxed rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+                {aiStory}
+              </div>
+            )}
           </div>
         </div>
       )}
