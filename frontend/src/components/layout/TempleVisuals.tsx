@@ -121,10 +121,11 @@ export function KodandaRamaSidebarBg() {
       aria-hidden="true"
       className="pointer-events-none sticky top-0 z-0 h-0 w-full overflow-visible select-none"
     >
-      <div className="flex h-[calc(100dvh-2rem)] w-full items-center justify-center overflow-hidden rounded-4xl bg-gradient-to-b from-[#0b1022]/90 via-[#121833]/90 to-[#090d1a]/95">
-        <KodandaRamaSvg className="h-[440px] w-[250px] opacity-[0.26] drop-shadow-[0_0_28px_rgba(251,191,36,0.4)]" />
+      <div className="flex h-[calc(100dvh-2rem)] w-full items-center justify-center overflow-hidden rounded-4xl">
+        <KodandaRamaSvg className="h-[440px] w-[250px] opacity-[0.22] drop-shadow-[0_0_28px_rgba(251,191,36,0.38)]" />
       </div>
     </div>
   );
 }
+
 

@@ -123,13 +123,13 @@ export function AppShell({ children }: { children: ReactNode }) {
       <aside className="sticky top-0 hidden h-[100dvh] w-[256px] shrink-0 p-3 lg:block">
         <nav aria-label="Main" className="glass bg-slate-950/90 flex h-full flex-col rounded-4xl p-3 overflow-y-auto scroll-thin relative">
           <KodandaRamaSidebarBg />
-          <div className="px-2 pb-4 pt-2">
+          <div className="relative z-10 px-2 pb-4 pt-2">
             <Logo />
           </div>
           <button
             type="button"
             onClick={() => setPaletteOpen(true)}
-            className="mb-3 flex h-10 shrink-0 items-center gap-2 rounded-2xl bg-black/[0.04] px-3 text-left text-sm text-muted transition hover:bg-black/[0.07] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
+            className="relative z-10 mb-3 flex h-10 shrink-0 items-center gap-2 rounded-2xl bg-black/[0.04] px-3 text-left text-sm text-muted transition hover:bg-black/[0.07] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
           >
             <Search className="h-4 w-4" /> <span className="flex-1">Search...</span> <Kbd>Ctrl K</Kbd>
           </button>
@@ -159,7 +159,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               </li>
             ))}
           </ul>
-          <div className="mt-auto space-y-1 border-t hairline pt-3">
+          <div className="relative z-10 mt-auto space-y-1 border-t hairline pt-3">
             <ThemeToggle />
           <a href="tel:112" className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-2xl bg-red-600/90 text-xs font-bold text-white hover:bg-red-600 transition">SOS 112</a>
             <NavLink
@@ -367,6 +367,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
 
 
 
