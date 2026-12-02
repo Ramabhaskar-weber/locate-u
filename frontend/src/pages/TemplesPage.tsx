@@ -787,7 +787,11 @@ export default function TemplesPage() {
 
     function extractAiText(obj: unknown): string | null {
     if (!obj) return null;
-    if (typeof obj === 'string') return obj.trim() || null;
+    if (typeof obj === 'string') {
+      const s = obj.trim();
+      if (!s || s.length < 60 || /:\s*429\b|rate.?limit|quota|gemini-/i.test(s)) return null;
+      return s;
+    }
     if (typeof obj === 'object') {
       const rec = obj as Record<string, unknown>;
       for (const k of ['reply', 'answer', 'response', 'text', 'message', 'content', 'output', 'result', 'markdown', 'data']) {
@@ -795,9 +799,6 @@ export default function TemplesPage() {
           const found = extractAiText(rec[k]);
           if (found) return found;
         }
-      }
-      for (const v of Object.values(rec)) {
-        if (typeof v === 'string' && v.trim().length > 20) return v.trim();
       }
     }
     return null;
@@ -811,6 +812,7 @@ export default function TemplesPage() {
       const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') + '/api/v1';
       const prompt = `Give a clear, authentic guide for devotees visiting "${templeName}"${placeHint ? ` (${placeHint})` : ''} in India:\n1) Presiding Deity & Spiritual Significance\n2) Temple History, Age & Architecture\n3) Famous Saints, Acharyas, or Sages who lived or worshipped here\n4) Best Darshan Timings, Dress Code & Nearest Railway Station / Airport.`;
       let storyText: string | null = null;
+
       try {
         const res = await fetch(`${apiBase}/ai/chat`, {
           method: 'POST',
@@ -822,11 +824,12 @@ export default function TemplesPage() {
           storyText = extractAiText(data);
         }
       } catch {
-        // fall through to Wikipedia fallback
+        // fall through to Wikipedia full extract
       }
 
       if (!storyText) {
-        const wikiQuery = `${templeName} ${placeHint}`.trim();
+        const cleanName = templeName.replace(/\([^)]*\)/g, '').trim();
+        const wikiQuery = `${cleanName} ${placeHint} temple`.trim();
         const searchRes = await fetch(
           `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(wikiQuery)}&utf8=&format=json&origin=*`,
         );
@@ -834,13 +837,15 @@ export default function TemplesPage() {
           const searchData = await searchRes.json();
           const topTitle = searchData?.query?.search?.[0]?.title;
           if (topTitle) {
-            const sumRes = await fetch(
-              `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(topTitle)}`,
+            const extRes = await fetch(
+              `https://en.wikipedia.org/w/api.php?action=query&prop=extracts&explaintext=1&exchars=2200&titles=${encodeURIComponent(topTitle)}&format=json&origin=*`,
             );
-            if (sumRes.ok) {
-              const sumData = await sumRes.json();
-              if (sumData?.extract) {
-                storyText = `${sumData.title}\n\n${sumData.extract}`;
+            if (extRes.ok) {
+              const extData = await extRes.json();
+              const pages = extData?.query?.pages || {};
+              const firstPage = Object.values(pages)[0] as { title?: string; extract?: string } | undefined;
+              if (firstPage?.extract) {
+                storyText = `${firstPage.title || topTitle}\n\n${firstPage.extract}`;
               }
             }
           }
@@ -1533,5 +1538,6 @@ export default function TemplesPage() {
     </div>
   );
 }
+
 
 
