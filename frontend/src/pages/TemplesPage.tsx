@@ -803,7 +803,16 @@ export default function TemplesPage() {
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setAiStory(data.reply || data.answer || data.message || 'Temple history loaded.');
+      const payload = data?.data ?? data;
+      const text =
+        payload?.reply ||
+        payload?.answer ||
+        payload?.response ||
+        payload?.text ||
+        payload?.message ||
+        payload?.content ||
+        (typeof payload === 'string' ? payload : null);
+      setAiStory(text || 'No detailed AI story returned for this temple yet.');
     } catch {
       setAiStory('Could not load live AI temple history right now. Please check your connection and try again.');
     } finally {
@@ -1489,3 +1498,4 @@ export default function TemplesPage() {
     </div>
   );
 }
+
