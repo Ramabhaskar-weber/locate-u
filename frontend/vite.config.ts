@@ -32,9 +32,9 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         includeAssets: ['favicon.svg', 'icons/*.png'],
         manifest: {
-          name: 'Locate U — Travel companion for India',
+          name: 'Locate U — India Travel & Sacred Temples Companion',
           short_name: 'Locate U',
-          description: 'Explore maps, search places and discover every Indian state and union territory.',
+          description: "Discover Bharat's sacred soul with Locate U: explore an ancient & modern Indian Temples & Saints directory, listen to famous mantras in 6 different languages, and use live GPS maps across all 28 States & 8 UTs with a live voice translator and every type of local ride or long-distance transport. Locate U brings all of Bharat together in one place—easy travel from your doorstep.",
           theme_color: '#0b1220',
           background_color: '#0b1220',
           display: 'standalone',
@@ -88,5 +88,6 @@ export default defineConfig(({ mode }) => {
     },
   };
 });
+
 
 
