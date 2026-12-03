@@ -1,4 +1,4 @@
-﻿import { useEffect, useMemo, useState } from 'react';
+﻿import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Bike,
@@ -677,7 +677,7 @@ const FAMOUS_TEMPLES: TempleItem[] = [
 type VoiceLangCode = 'en-IN' | 'hi-IN' | 'te-IN' | 'ta-IN' | 'kn-IN' | 'ml-IN';
 
 const VOICE_LANGUAGES: { code: VoiceLangCode; label: string; native: string }[] = [
-  { code: 'en-IN', label: 'English (India)', native: 'English' },
+  { code: 'en-IN', label: 'English (India)', native: 'English (India)' },
   { code: 'hi-IN', label: 'Hindi', native: 'हिन्दी' },
   { code: 'te-IN', label: 'Telugu', native: 'తెలుగు' },
   { code: 'ta-IN', label: 'Tamil', native: 'தமிழ்' },
@@ -881,6 +881,7 @@ export default function TemplesPage() {
   const [voiceLang, setVoiceLang] = useState<VoiceLangCode>('en-IN');
   const [voiceRate, setVoiceRate] = useState<number>(0.8);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
 
   useEffect(() => {
@@ -983,48 +984,54 @@ export default function TemplesPage() {
   }
 
   function stopVoice() {
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+      audioRef.current = null;
+    }
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       window.speechSynthesis.cancel();
     }
     setSpeakingId(null);
   }
 
-  function speakMantra(id: string, text: string, langCode: VoiceLangCode = voiceLang) {
-    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
-    window.speechSynthesis.cancel();
+  async function speakMantra(id: string, text: string, langCode: VoiceLangCode = voiceLang) {
+    stopVoice();
     setSpeakingId(id);
-    const u = new SpeechSynthesisUtterance(text);
-    const best = pickBestVoice(langCode);
-    if (best) {
-      u.voice = best;
-      u.lang = best.lang;
-    } else {
-      u.lang = langCode;
-    }
-    u.rate = voiceRate;
-    u.pitch = 1.0;
-    u.onend = () => setSpeakingId(null);
-    u.onerror = () => setSpeakingId(null);
-    window.speechSynthesis.speak(u);
-  }
-
-    function extractAiText(obj: unknown): string | null {
-    if (!obj) return null;
-    if (typeof obj === 'string') {
-      const s = obj.trim();
-      if (!s || s.length < 60 || /:\s*429\b|rate.?limit|quota|gemini-/i.test(s)) return null;
-      return s;
-    }
-    if (typeof obj === 'object') {
-      const rec = obj as Record<string, unknown>;
-      for (const k of ['reply', 'answer', 'response', 'text', 'message', 'content', 'output', 'result', 'markdown', 'data']) {
-        if (rec[k]) {
-          const found = extractAiText(rec[k]);
-          if (found) return found;
+    try {
+      const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') + '/api/v1';
+      const rateParam = voiceRate < 0.85 ? '-18%' : '+0%';
+      const url = `${apiBase}/tts?text=${encodeURIComponent(text)}&lang=${encodeURIComponent(langCode)}&rate=${encodeURIComponent(rateParam)}`;
+      const audio = new Audio(url);
+      audioRef.current = audio;
+      audio.onended = () => {
+        audioRef.current = null;
+        setSpeakingId(null);
+      };
+      audio.onerror = () => {
+        audioRef.current = null;
+        // Fallback to browser speechSynthesis if offline
+        if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+          const u = new SpeechSynthesisUtterance(text);
+          const best = pickBestVoice(langCode);
+          if (best) {
+            u.voice = best;
+            u.lang = best.lang;
+          } else {
+            u.lang = langCode;
+          }
+          u.rate = voiceRate;
+          u.onend = () => setSpeakingId(null);
+          u.onerror = () => setSpeakingId(null);
+          window.speechSynthesis.speak(u);
+        } else {
+          setSpeakingId(null);
         }
-      }
+      };
+      await audio.play();
+    } catch {
+      setSpeakingId(null);
     }
-    return null;
   }
 
   async function askAiTempleHistory(templeName: string, placeHint = '') {
@@ -1861,6 +1868,7 @@ export default function TemplesPage() {
     </div>
   );
 }
+
 
 
 

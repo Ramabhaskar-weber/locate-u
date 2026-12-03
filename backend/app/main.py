@@ -79,7 +79,7 @@ def create_app() -> FastAPI:
         msg = f"{'.'.join(first['loc'][1:]) or 'request'}: {first['msg']}"
         return _err(422, "validation_error", msg, fields=fields)
 
-    for r in (system.router, geocode.router, india.router, account.auth, account.saved, extras.router):
+    for r in (system.router, geocode.router, india.router, account.auth, account.saved, extras.router, tts.router):
         app.include_router(r, prefix=API_PREFIX)
 
     @app.get("/.well-known/assetlinks.json", include_in_schema=False)
@@ -121,5 +121,6 @@ def _mount_frontend(app: FastAPI) -> None:
 
 
 app = create_app()
+
 
 
