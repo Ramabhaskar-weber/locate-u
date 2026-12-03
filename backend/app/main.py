@@ -13,7 +13,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import account, extras, geocode, india, system
+from app.api.routes import account, extras, geocode, india, system, tts
 from app.core.config import PROJECT_DIR, get_settings
 from app.core.middleware import RateLimitMiddleware, SecurityHeadersMiddleware
 from app.providers.base import ProviderError
@@ -121,6 +121,7 @@ def _mount_frontend(app: FastAPI) -> None:
 
 
 app = create_app()
+
 
 
 
