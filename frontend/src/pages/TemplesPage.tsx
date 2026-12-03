@@ -19,7 +19,8 @@ import {
   TrainFront,
   UserCheck,
   Volume2,
-  X,
+  
+  Square,X,
 } from 'lucide-react';
 import { Badge, Button, Card, Input, Spinner } from '@/components/ui';
 import { useGeolocation } from '@/hooks';
@@ -673,6 +674,179 @@ const FAMOUS_TEMPLES: TempleItem[] = [
   },
 ];
 
+type VoiceLangCode = 'en-IN' | 'hi-IN' | 'te-IN' | 'ta-IN' | 'kn-IN' | 'ml-IN';
+
+const VOICE_LANGUAGES: { code: VoiceLangCode; label: string; native: string }[] = [
+  { code: 'en-IN', label: 'English (India)', native: 'English' },
+  { code: 'hi-IN', label: 'Hindi', native: 'हिन्दी' },
+  { code: 'te-IN', label: 'Telugu', native: 'తెలుగు' },
+  { code: 'ta-IN', label: 'Tamil', native: 'தமிழ்' },
+  { code: 'kn-IN', label: 'Kannada', native: 'ಕನ್ನಡ' },
+  { code: 'ml-IN', label: 'Malayalam', native: 'മലയാളം' },
+];
+
+const MANTRA_TRANSLATIONS: Record<
+  string,
+  Record<VoiceLangCode, { mantra: string; meaning: string }>
+> = {
+  vishnu: {
+    'en-IN': {
+      mantra: 'Om Namo Bhagavate Vasudevaya',
+      meaning: 'I bow to Lord Vasudeva, the indwelling Supreme Being who sustains righteousness and cosmic order.',
+    },
+    'hi-IN': {
+      mantra: 'ॐ नमो भगवते वासुदेवाय',
+      meaning: 'मैं सर्वव्यापी भगवान वासुदेव को नमन करता हूँ, जो धर्म और ब्रह्मांड के रक्षक हैं।',
+    },
+    'te-IN': {
+      mantra: 'ఓం నమో భగవతే వాసుదేవాయ',
+      meaning: 'ధర్మాన్ని, సృష్టిని రక్షించే సర్వాంతర్యామి శ్రీ వాసుదేవునికి నా నమస్కారములు.',
+    },
+    'ta-IN': {
+      mantra: 'ஓம் நமோ பகவதே வாசுதேவாய',
+      meaning: 'தர்மத்தையும் பிரபஞ்சத்தையும் காக்கும் பரம்பொருளான ஸ்ரீ வாசுதேவரை வணங்குகிறேன்.',
+    },
+    'kn-IN': {
+      mantra: 'ಓಂ ನಮೋ ಭಗವತೇ ವಾಸುದೇವಾಯ',
+      meaning: 'ಧರ್ಮ ಮತ್ತು ಸೃಷ್ಟಿಯನ್ನು ಕಾಪಾಡುವ ಸರ್ವಾಂತರ್ಯಾಮಿ ಶ್ರೀ ವಾಸುದೇವರಿಗೆ ನನ್ನ ನಮಸ್ಕಾರಗಳು.',
+    },
+    'ml-IN': {
+      mantra: 'ഓം നമോ ഭഗവതേ വാസുദേവായ',
+      meaning: 'ധർമ്മത്തെയും പ്രപഞ്ചത്തെയും സംരക്ഷിക്കുന്ന സർവ്വവ്യാപിയായ ഭഗവാൻ വാസുദേവനെ ഞാൻ നമിക്കുന്നു.',
+    },
+  },
+  shiva: {
+    'en-IN': {
+      mantra: 'Om Namah Shivaya',
+      meaning: 'Salutations to the auspicious One who dissolves illusion and grants inner stillness and liberation.',
+    },
+    'hi-IN': {
+      mantra: 'ॐ नमः शिवाय',
+      meaning: 'मैं परम कल्याणकारी भगवान शिव को नमन करता हूँ, जो अज्ञान को मिटाकर शांति और मोक्ष प्रदान करते हैं।',
+    },
+    'te-IN': {
+      mantra: 'ఓం నమః శివాయ',
+      meaning: 'అజ్ఞానాన్ని తొలగించి శాంతిని, మోక్షాన్ని ప్రసాదించే పరమశివునికి నా నమస్కారములు.',
+    },
+    'ta-IN': {
+      mantra: 'ஓம் நமசிவாய',
+      meaning: 'மாயையை நீக்கி மன அமைதியும் முக்தியும் அருளும் சிவபெருமானை வணங்குகிறேன்.',
+    },
+    'kn-IN': {
+      mantra: 'ಓಂ ನಮಃ ಶಿವಾಯ',
+      meaning: 'ಅಜ್ಞಾನವನ್ನು ಅಳಿಸಿ ಆಂತರಿಕ ಶಾಂತಿ ಮತ್ತು ಮೋಕ್ಷವನ್ನು ನೀಡುವ ಪರಮಶಿವನಿಗೆ ನಮಸ್ಕಾರಗಳು.',
+    },
+    'ml-IN': {
+      mantra: 'ഓം നമഃ ശിവായ',
+      meaning: 'അജ്ഞാനത്തെ അകറ്റി ശാന്തിയും മോക്ഷവും നൽകുന്ന പരമശിവനെ ഞാൻ നമിക്കുന്നു.',
+    },
+  },
+  devi: {
+    'en-IN': {
+      mantra: 'Sarva Mangala Mangalye Shive Sarvartha Sadhike',
+      meaning: 'O auspicious Mother, bestower of all blessings, refuge of the universe, we bow to You.',
+    },
+    'hi-IN': {
+      mantra: 'सर्वमङ्गलमाङ्गल्ये शिवे सर्वार्थसाधिके',
+      meaning: 'हे सब मंगलों का मंगल करने वाली कल्याणकारी माँ, सभी कार्यों को सिद्ध करने वाली देवी, हम आपको प्रणाम करते हैं।',
+    },
+    'te-IN': {
+      mantra: 'సర్వ మంగళ మాంగల్యే శివే సర్వార్థ సాధికే',
+      meaning: 'సకల శుభాలను, సకల సిద్ధులను ప్రసాదించే ఓ జగజ్జననీ, నీకు మా నమస్కారములు.',
+    },
+    'ta-IN': {
+      mantra: 'சர்வ மங்கள மாங்கல்யே சிவே சர்வார்த்த சாதிகே',
+      meaning: 'அனைத்து மங்களங்களையும் அருளும் தாயே, அனைத்து நலன்களையும் தரும் அன்னையே, உம்மை வணங்குகிறோம்.',
+    },
+    'kn-IN': {
+      mantra: 'ಸರ್ವ ಮಂಗಳ ಮಾಂಗಲ್ಯೇ ಶಿವೇ ಸರ್ವಾರ್ಥ ಸಾಧಿಕೇ',
+      meaning: 'ಸಕಲ ಮಂಗಳಗಳನ್ನು ಕರುಣಿಸುವ ಮತ್ತು ಸಕಲ ಇಷ್ಟಾರ್ಥಗಳನ್ನು ನೆರವೇರಿಸುವ ಜಗನ್ಮಾತೆಗೆ ನಮ್ಮ ನಮಸ್ಕಾರಗಳು.',
+    },
+    'ml-IN': {
+      mantra: 'സർവ്വ മംഗള മാംഗല്യേ ശിവേ സർവ്വാർത്ഥ സാധികേ',
+      meaning: 'എല്ലാ മംഗളങ്ങളും അനുഗ്രഹങ്ങളും നൽകുന്ന ജഗദംബികയായ അമ്മേ, ഞങ്ങൾ അങ്ങയെ നമിക്കുന്നു.',
+    },
+  },
+  ganesha: {
+    'en-IN': {
+      mantra: 'Om Gam Ganapataye Namah',
+      meaning: 'Salutations to Lord Ganesha, invoked before every auspicious journey, prayer, and endeavor.',
+    },
+    'hi-IN': {
+      mantra: 'ॐ गं गणपतये नमः',
+      meaning: 'सभी विघ्नों को हरने वाले और हर शुभ कार्य के प्रथम पूज्य भगवान गणेश को नमन।',
+    },
+    'te-IN': {
+      mantra: 'ఓం గం గణపతయే నమః',
+      meaning: 'సకల విఘ్నాలను తొలగించి శుభాలను ప్రసాదించే శ్రీ మహా గణపతికి నా నమస్కారములు.',
+    },
+    'ta-IN': {
+      mantra: 'ஓம் கம் கணபதயே நமஹ',
+      meaning: 'தடைகளை நீக்கி சகல நலன்களையும் தரும் விநாயகப் பெருமானை வணங்குகிறேன்.',
+    },
+    'kn-IN': {
+      mantra: 'ಓಂ ಗಂ ಗಣಪತಯೇ ನಮಃ',
+      meaning: 'ಸಕಲ ವಿಘ್ನಗಳನ್ನು ನಿವಾರಿಸುವ ವಿಘ್ನೇಶ್ವರ ಶ್ರೀ ಗಣಪತಿಗೆ ನನ್ನ ನಮಸ್ಕಾರಗಳು.',
+    },
+    'ml-IN': {
+      mantra: 'ഓം ഗം ഗണപതയേ നമഃ',
+      meaning: 'എല്ലാ തടസ്സങ്ങളും നീക്കി ശുഭം നൽകുന്ന ശ്രീ മഹാഗണപതിയെ ഞാൻ നമിക്കുന്നു.',
+    },
+  },
+  hanuman: {
+    'en-IN': {
+      mantra: 'Om Hanumate Namah',
+      meaning: 'Salutations to Hanuman, son of Vayu, whose devotion to Sri Rama grants fearlessness and strength.',
+    },
+    'hi-IN': {
+      mantra: 'ॐ हनुमते नमः',
+      meaning: 'श्री राम के परम भक्त पवनपुत्र हनुमान जी को नमन, जिनकी भक्ति से भय मिटता है और बल प्राप्त होता है।',
+    },
+    'te-IN': {
+      mantra: 'ఓం హనుమతే నమః',
+      meaning: 'శ్రీరామ భక్తుడైన ఆంజనేయ స్వామికి నమస్కారములు. నీ భక్తి మాకు ధైర్యాన్ని, బలాన్ని ప్రసాదించుగాక.',
+    },
+    'ta-IN': {
+      mantra: 'ஓம் ஹனுமதே நமஹ',
+      meaning: 'ஸ்ரீராம பக்தரான அனுமனை வணங்குகிறேன். அவர் அருளால் அச்சமின்மையும் வலிமையும் கிடைக்கும்.',
+    },
+    'kn-IN': {
+      mantra: 'ಓಂ ಹನುಮತೇ ನಮಃ',
+      meaning: 'ಶ್ರೀರಾಮ ಭಕ್ತ ವಾಯುಪುತ್ರ ಹನುಮಂತನಿಗೆ ನಮಸ್ಕಾರಗಳು. ಆತನ ಭಕ್ತಿ ನಮಗೆ ಧೈರ್ಯ ಮತ್ತು ಶಕ್ತಿಯನ್ನು ನೀಡಲಿ.',
+    },
+    'ml-IN': {
+      mantra: 'ഓം ഹനുമതേ നമഃ',
+      meaning: 'ശ്രീരാമഭക്തനായ വായുപുത്രൻ ഹനുമാനെ നമിക്കുന്നു. അങ്ങയുടെ കൃപ നിർഭയത്വവും ശക്തിയും നൽകട്ടെ.',
+    },
+  },
+  murugan: {
+    'en-IN': {
+      mantra: 'Om Saravanabhava',
+      meaning: 'Sacred six-syllable mantra invoking the six-faced Lord who destroys negativity and ignorance.',
+    },
+    'hi-IN': {
+      mantra: 'ॐ शरवणभव',
+      meaning: 'षडानन भगवान कार्तिकेय का पावन मंत्र, जो नकारात्मकता और अज्ञान का नाश करता है।',
+    },
+    'te-IN': {
+      mantra: 'ఓం శరవణభవ',
+      meaning: 'అజ్ఞానాన్ని, ప్రతికూలతను తొలగించే షణ్ముఖుడైన శ్రీ సుబ్రహ్మణ్యేశ్వర స్వామిని స్మరిస్తున్నాను.',
+    },
+    'ta-IN': {
+      mantra: 'ஓம் சரவணபவ',
+      meaning: 'அறியாமையையும் தீமையையும் அழித்து ஞானம் அருளும் ஆறுமுகப் பெருமானின் ஆறெழுத்து மந்திரம்.',
+    },
+    'kn-IN': {
+      mantra: 'ಓಂ ಶರವಣಭವ',
+      meaning: 'ಅಜ್ಞಾನ ಮತ್ತು ನಕಾರಾತ್ಮಕತೆಯನ್ನು ನಾಶಪಡಿಸುವ ಷಣ್ಮುಖ ಶ್ರೀ ಸುಬ್ರಹ್ಮಣ್ಯ ಸ್ವಾಮಿಯ ಪವಿತ್ರ ಮಂತ್ರ.',
+    },
+    'ml-IN': {
+      mantra: 'ഓം ശരവണഭവ',
+      meaning: 'അജ്ഞാനത്തെയും തിന്മയെയും അകറ്റി ജ്ഞാനം നൽകുന്ന ശ്രീ സുബ്രഹ്മണ്യ സ്വാമിയുടെ പുണ്യമന്ത്രം.',
+    },
+  },
+};
+
 const CATEGORIES = [
   'All',
   'Nearby (<120 km)',
@@ -704,6 +878,21 @@ export default function TemplesPage() {
   const [aiTitle, setAiTitle] = useState<string | null>(null);
   const [aiStory, setAiStory] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
+  const [voiceLang, setVoiceLang] = useState<VoiceLangCode>('en-IN');
+  const [voiceRate, setVoiceRate] = useState<number>(0.8);
+  const [speakingId, setSpeakingId] = useState<string | null>(null);
+  const [availableVoices, setAvailableVoices] = useState<SpeechSynthesisVoice[]>([]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    const loadVoices = () => setAvailableVoices(window.speechSynthesis.getVoices() || []);
+    loadVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', loadVoices);
+    return () => {
+      window.speechSynthesis.removeEventListener?.('voiceschanged', loadVoices);
+      window.speechSynthesis.cancel();
+    };
+  }, []);
 
   useEffect(() => {
     if (!user) locate();
@@ -776,12 +965,46 @@ export default function TemplesPage() {
     [filtered, user],
   );
 
-  function speakMantra(text: string) {
+  function pickBestVoice(langCode: VoiceLangCode): SpeechSynthesisVoice | null {
+    if (!availableVoices.length) return null;
+    const prefix = langCode.split('-')[0].toLowerCase();
+    const score = (v: SpeechSynthesisVoice) => {
+      const l = v.lang.toLowerCase();
+      let s = 0;
+      if (l === langCode.toLowerCase()) s += 100;
+      else if (l.startsWith(prefix)) s += 60;
+      else if (l === 'en-in') s += 15;
+      if (/natural|neural|google|microsoft/i.test(v.name)) s += 25;
+      if (/female|heera|neerja|swara|shruti|vani|lekha|kalpana/i.test(v.name)) s += 8;
+      return s;
+    };
+    const sorted = [...availableVoices].sort((a, b) => score(b) - score(a));
+    return score(sorted[0]) > 0 ? sorted[0] : null;
+  }
+
+  function stopVoice() {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingId(null);
+  }
+
+  function speakMantra(id: string, text: string, langCode: VoiceLangCode = voiceLang) {
     if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
     window.speechSynthesis.cancel();
+    setSpeakingId(id);
     const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'en-IN';
-    u.rate = 0.85;
+    const best = pickBestVoice(langCode);
+    if (best) {
+      u.voice = best;
+      u.lang = best.lang;
+    } else {
+      u.lang = langCode;
+    }
+    u.rate = voiceRate;
+    u.pitch = 1.0;
+    u.onend = () => setSpeakingId(null);
+    u.onerror = () => setSpeakingId(null);
     window.speechSynthesis.speak(u);
   }
 
@@ -1306,58 +1529,158 @@ export default function TemplesPage() {
         </>
       )}
 
-      {/* TAB 2: HINDU GODS, AVATARS & MANTRAS */}
+            {/* TAB 2: HINDU GODS, AVATARS & MULTI-LANGUAGE VOICE MANTRAS */}
       {activeTab === 'gods' && (
-        <section className="grid gap-5 md:grid-cols-2">
-          {DEITY_GUIDES.map((g) => (
-            <Card key={g.id} className="border border-amber-400/20 bg-white/[0.03] p-5 space-y-3.5">
+        <section className="space-y-5">
+          <Card className="border border-amber-400/25 bg-slate-950/60 p-4 space-y-3">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">{g.title}</p>
-                <h2 className="text-lg font-bold text-white mt-0.5">{g.name}</h2>
+                <h2 className="text-sm font-bold text-amber-300 flex items-center gap-2">
+                  <Volume2 className="h-4 w-4" /> Multi-Language Clear Mantra Voice
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Choose your language — automatically selects the clearest natural voice on your device
+                </p>
               </div>
-              <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 p-3 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <p className="text-sm font-bold text-amber-200">“{g.mantra}”</p>
-                  <button
-                    type="button"
-                    onClick={() => speakMantra(g.mantra)}
-                    className="inline-flex items-center gap-1 rounded-xl bg-amber-400/20 px-2.5 py-1 text-xs font-semibold text-amber-200 hover:bg-amber-400/30 transition"
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setVoiceRate(0.78)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    voiceRate < 0.85 ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-300 hover:bg-white/15'
+                  }`}
+                >
+                  Slow &amp; Clear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setVoiceRate(0.95)}
+                  className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                    voiceRate >= 0.85 ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-300 hover:bg-white/15'
+                  }`}
+                >
+                  Normal
+                </button>
+                {speakingId && (
+                  <Button size="sm" variant="secondary" onClick={stopVoice}>
+                    <Square className="h-3 w-3 text-red-400" /> Stop
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {VOICE_LANGUAGES.map((l) => (
+                <button
+                  key={l.code}
+                  type="button"
+                  onClick={() => {
+                    stopVoice();
+                    setVoiceLang(l.code);
+                  }}
+                  className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
+                    voiceLang === l.code
+                      ? 'bg-amber-400 text-slate-950 shadow-sm'
+                      : 'bg-white/5 text-slate-200 border border-white/10 hover:bg-white/10'
+                  }`}
+                >
+                  {l.native} {l.native !== l.label ? `(${l.label})` : ''}
+                </button>
+              ))}
+            </div>
+          </Card>
+
+          <div className="grid gap-5 md:grid-cols-2">
+            {DEITY_GUIDES.map((g) => {
+              const localized = MANTRA_TRANSLATIONS[g.id]?.[voiceLang] ?? {
+                mantra: g.mantra,
+                meaning: g.meaning,
+              };
+              const isSpeakingMantra = speakingId === `${g.id}-mantra`;
+              const isSpeakingFull = speakingId === `${g.id}-full`;
+              return (
+                <Card key={g.id} className="border border-amber-400/20 bg-white/[0.03] p-5 space-y-3.5">
+                  <div>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">{g.title}</p>
+                    <h2 className="text-lg font-bold text-white mt-0.5">{g.name}</h2>
+                  </div>
+
+                  <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 p-3.5 space-y-2.5">
+                    <div className="space-y-1">
+                      <p className="text-base font-bold text-amber-200">“{localized.mantra}”</p>
+                      {voiceLang !== 'en-IN' && (
+                        <p className="text-[11px] text-amber-300/80">{g.mantra}</p>
+                      )}
+                      <p className="text-xs text-slate-200 leading-relaxed">{localized.meaning}</p>
+                    </div>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          isSpeakingMantra
+                            ? stopVoice()
+                            : speakMantra(`${g.id}-mantra`, localized.mantra, voiceLang)
+                        }
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                          isSpeakingMantra
+                            ? 'bg-red-500/80 text-white'
+                            : 'bg-amber-400/25 text-amber-100 hover:bg-amber-400/35'
+                        }`}
+                      >
+                        {isSpeakingMantra ? <Square className="h-3 w-3" /> : <Volume2 className="h-3.5 w-3.5" />}
+                        {isSpeakingMantra ? 'Stop' : 'Listen Mantra'}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          isSpeakingFull
+                            ? stopVoice()
+                            : speakMantra(`${g.id}-full`, `${localized.mantra}. ${localized.meaning}`, voiceLang)
+                        }
+                        className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                          isSpeakingFull
+                            ? 'bg-red-500/80 text-white'
+                            : 'bg-sky-500/20 text-sky-200 hover:bg-sky-500/30 border border-sky-400/30'
+                        }`}
+                      >
+                        {isSpeakingFull ? <Square className="h-3 w-3" /> : <Volume2 className="h-3.5 w-3.5" />}
+                        {isSpeakingFull ? 'Stop' : 'Mantra + Meaning'}
+                      </button>
+                    </div>
+                  </div>
+
+                  <p className="text-xs text-slate-300">
+                    <span className="text-sky-300 font-semibold">Sacred Symbols:</span> {g.symbols}
+                  </p>
+                  <div className="space-y-1.5">
+                    <p className="text-xs font-semibold text-slate-200">Major Shrines Across India:</p>
+                    <div className="flex flex-wrap gap-2">
+                      {g.famousShrines.map((s) => (
+                        <button
+                          key={s.name}
+                          type="button"
+                          onClick={() => openInMap(s.name, s.lat, s.lon, s.city)}
+                          className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-slate-200 hover:bg-white/10 transition"
+                        >
+                          <MapPin className="h-3 w-3 text-amber-400" /> {s.name} ({s.city})
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => {
+                      setQuery(g.filterKey);
+                      setActiveTab('temples');
+                    }}
                   >
-                    <Volume2 className="h-3.5 w-3.5" /> Listen
-                  </button>
-                </div>
-                <p className="text-xs text-slate-300">{g.meaning}</p>
-              </div>
-              <p className="text-xs text-slate-300">
-                <span className="text-sky-300 font-semibold">Sacred Symbols:</span> {g.symbols}
-              </p>
-              <div className="space-y-1.5">
-                <p className="text-xs font-semibold text-slate-200">Major Shrines Across India:</p>
-                <div className="flex flex-wrap gap-2">
-                  {g.famousShrines.map((s) => (
-                    <button
-                      key={s.name}
-                      type="button"
-                      onClick={() => openInMap(s.name, s.lat, s.lon, s.city)}
-                      className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-slate-200 hover:bg-white/10 transition"
-                    >
-                      <MapPin className="h-3 w-3 text-amber-400" /> {s.name} ({s.city})
-                    </button>
-                  ))}
-                </div>
-              </div>
-              <Button
-                size="sm"
-                variant="secondary"
-                onClick={() => {
-                  setQuery(g.filterKey);
-                  setActiveTab('temples');
-                }}
-              >
-                <Search className="h-3.5 w-3.5" /> Find {g.filterKey} Temples
-              </Button>
-            </Card>
-          ))}
+                    <Search className="h-3.5 w-3.5" /> Find {g.filterKey} Temples
+                  </Button>
+                </Card>
+              );
+            })}
+          </div>
         </section>
       )}
 
@@ -1538,6 +1861,7 @@ export default function TemplesPage() {
     </div>
   );
 }
+
 
 
 
