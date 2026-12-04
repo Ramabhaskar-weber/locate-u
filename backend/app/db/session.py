@@ -1,4 +1,4 @@
-from __future__ import annotations
+﻿from __future__ import annotations
 
 from collections.abc import Iterator
 
@@ -16,6 +16,16 @@ def make_engine(url: str) -> Engine:
     kwargs: dict = {"pool_pre_ping": True, "future": True}
     if url.startswith("sqlite"):
         kwargs["connect_args"] = {"check_same_thread": False}
+    else:
+        # Tuned for Neon serverless PostgreSQL (recycles before 300s idle suspend).
+        kwargs.update(
+            {
+                "pool_recycle": 240,
+                "pool_size": 5,
+                "max_overflow": 10,
+                "pool_timeout": 15,
+            }
+        )
     engine = create_engine(url, **kwargs)
     if url.startswith("sqlite"):
         @event.listens_for(engine, "connect")

@@ -1,3 +1,4 @@
+import { SmartSuggestionsFeed } from '@/components/home/SmartSuggestionsFeed';
 ﻿import { HomeLiveMapCard } from '@/components/map/HomeLiveMapCard';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -286,6 +287,8 @@ export default function HomePage() {
           ))}
         </div>
       </section>
+
+      <SmartSuggestionsFeed />
 
       <Card
         icon={<Navigation className="h-5 w-5" />}
