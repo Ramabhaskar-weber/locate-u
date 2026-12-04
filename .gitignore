@@ -26,3 +26,4 @@ data/raw/*
 !data/raw/.gitkeep
 
 .DS_Store
+.neon
