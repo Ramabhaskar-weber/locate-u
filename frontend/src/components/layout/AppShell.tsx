@@ -27,6 +27,7 @@ import { useAuth } from '@/stores/auth';
 import { useSaved } from '@/stores/saved';
 import { useSettings, type Theme } from '@/stores/settings';
 import { useProfile } from '@/stores/profile';
+import { APP_LANGUAGES, type AppLang, useI18n } from '@/stores/i18n';
 import { cn, Kbd } from '../ui';
 import { CommandPalette } from './CommandPalette';
 import { OfflineBanner, Toaster, UpdatePrompt } from './Feedback';
@@ -34,27 +35,27 @@ import { Logo } from './Logo';
 import { TempleIcon, TripundraBarBg, KodandaRamaWatermark, KodandaRamaSidebarBg } from './TempleVisuals';
 
 const NAV = [
-  { to: '/', label: 'Home', icon: Home, end: true },
-  { to: '/map', label: 'Map', short: 'Map', icon: MapIcon },
-  { to: '/temples', label: 'Temples of India', short: 'Temples', icon: TempleIcon },
-  { to: '/transport', label: 'Transport Hub', short: 'Rides', icon: Car },
-  { to: '/language', label: 'Language Assistant', short: 'Language', icon: Languages },
-  { to: '/discover', label: 'Weather & Discovery', short: 'Discover', icon: CloudSun },
-  { to: '/explore', label: 'Travel Guide & AI', short: 'Guide', icon: Sparkles },
-  { to: '/planner', label: 'Wallet & Trips', short: 'Wallet', icon: Wallet },
-  { to: '/india', label: 'India Explorer', short: 'India', icon: Compass },
-  { to: '/saved', label: 'Saved Places', short: 'Saved', icon: Star },
-  { to: '/settings', label: 'Settings & Profile', short: 'Profile', icon: Settings },
-  { to: '/support', label: 'Help & Support', short: 'Support', icon: LifeBuoy },
-  { to: '/about', label: 'Data & About', short: 'About', icon: Info },
+  { to: '/', key: 'home', label: 'Home', icon: Home, end: true },
+  { to: '/map', key: 'map', label: 'Map', short: 'Map', icon: MapIcon },
+  { to: '/temples', key: 'temples', label: 'Temples of India', short: 'Temples', icon: TempleIcon },
+  { to: '/transport', key: 'transport', label: 'Transport Hub', short: 'Rides', icon: Car },
+  { to: '/language', key: 'language', label: 'Language Assistant', short: 'Language', icon: Languages },
+  { to: '/discover', key: 'discover', label: 'Weather & Discovery', short: 'Discover', icon: CloudSun },
+  { to: '/explore', key: 'explore', label: 'Travel Guide & AI', short: 'Guide', icon: Sparkles },
+  { to: '/planner', key: 'wallet', label: 'Wallet & Trips', short: 'Wallet', icon: Wallet },
+  { to: '/india', key: 'india', label: 'India Explorer', short: 'India', icon: Compass },
+  { to: '/saved', key: 'saved', label: 'Saved Places', short: 'Saved', icon: Star },
+  { to: '/settings', key: 'settings', label: 'Settings & Profile', short: 'Profile', icon: Settings },
+  { to: '/support', key: 'support', label: 'Help & Support', short: 'Support', icon: LifeBuoy },
+  { to: '/about', key: 'about', label: 'Data & About', short: 'About', icon: Info },
 ];
 
 const MOBILE_NAV = [
-  { to: '/', label: 'Home', icon: Home, end: true },
-  { to: '/map', label: 'Map', icon: MapIcon },
-  { to: '/temples', label: 'Temples', icon: TempleIcon },
-  { to: '/explore', label: 'Guide', icon: Sparkles },
-  { to: '/transport', label: 'Rides', icon: Car },
+  { to: '/', key: 'home', label: 'Home', icon: Home, end: true },
+  { to: '/map', key: 'map', label: 'Map', icon: MapIcon },
+  { to: '/temples', key: 'templesShort', label: 'Temples', icon: TempleIcon },
+  { to: '/explore', key: 'guide', label: 'Guide', icon: Sparkles },
+  { to: '/transport', key: 'rides', label: 'Rides', icon: Car },
 ];
 
 export function ThemeToggle({ compact }: { compact?: boolean }) {
@@ -88,6 +89,7 @@ export function AppShell({ children }: { children: ReactNode }) {
   const savedCount = useSaved((s) => s.items.length);
   const user = useAuth((s) => s.user);
   const { profile } = useProfile();
+  const { lang, setLang, t } = useI18n();
 
   useHotkey('k', () => setPaletteOpen(true), { meta: true });
   useHotkey('/', (e) => {
@@ -131,7 +133,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             onClick={() => setPaletteOpen(true)}
             className="relative z-10 mb-3 flex h-10 shrink-0 items-center gap-2 rounded-2xl bg-black/[0.04] px-3 text-left text-sm text-muted transition hover:bg-black/[0.07] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]"
           >
-            <Search className="h-4 w-4" /> <span className="flex-1">Search...</span> <Kbd>Ctrl K</Kbd>
+            <Search className="h-4 w-4" /> <span className="flex-1">{t('search', 'Search...')}</span> <Kbd>Ctrl K</Kbd>
           </button>
           <ul className="space-y-0.5 relative z-10">
             {NAV.map((n) => (
@@ -149,7 +151,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   }
                 >
                   <n.icon className="h-[18px] w-[18px] shrink-0" />
-                  <span className="flex-1 truncate">{n.label}</span>
+                  <span className="flex-1 truncate">{t((n as any).key ?? n.label, n.label)}</span>
                   {n.to === '/saved' && savedCount > 0 && (
                     <span className="rounded-full bg-black/10 px-2 text-[11px] tabular-nums dark:bg-white/15">
                       {savedCount}
@@ -160,6 +162,21 @@ export function AppShell({ children }: { children: ReactNode }) {
             ))}
           </ul>
           <div className="relative z-10 mt-auto space-y-1 border-t hairline pt-3">
+                        <div className="flex items-center justify-between gap-2 rounded-2xl bg-black/[0.04] px-3 py-1.5 dark:bg-white/[0.06]">
+              <span className="text-xs font-medium text-muted truncate">{t('appLanguage', 'Language')}</span>
+              <select
+                aria-label="App Language"
+                value={lang}
+                onChange={(e) => setLang(e.target.value as AppLang)}
+                className="bg-transparent text-xs font-semibold text-foreground outline-none cursor-pointer"
+              >
+                {APP_LANGUAGES.map((l) => (
+                  <option key={l.code} value={l.code} className="bg-slate-900 text-white">
+                    {l.label}
+                  </option>
+                ))}
+              </select>
+            </div>
             <ThemeToggle />
           <a href="tel:112" className="mt-2 flex h-9 w-full items-center justify-center gap-1.5 rounded-2xl bg-red-600/90 text-xs font-bold text-white hover:bg-red-600 transition">SOS 112</a>
             <NavLink
@@ -203,6 +220,18 @@ export function AppShell({ children }: { children: ReactNode }) {
                 >
                   <Search className="h-[18px] w-[18px]" />
                 </button>
+                                <select
+                  aria-label="App Language"
+                  value={lang}
+                  onChange={(e) => setLang(e.target.value as AppLang)}
+                  className="h-8 rounded-full bg-black/[0.06] dark:bg-white/[0.08] px-2 text-[11px] font-bold text-foreground outline-none"
+                >
+                  {APP_LANGUAGES.map((l) => (
+                    <option key={l.code} value={l.code} className="bg-slate-900 text-white">
+                      {l.short}
+                    </option>
+                  ))}
+                </select>
                 <ThemeToggle compact />
                 <NavLink
                   to="/settings"
@@ -291,7 +320,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       }
                     >
                       <n.icon className="h-4 w-4 shrink-0" />
-                      <span className="flex-1 truncate">{n.label}</span>
+                      <span className="flex-1 truncate">{t((n as any).key ?? n.label, n.label)}</span>
                       {n.to === '/saved' && savedCount > 0 && (
                         <span className="rounded-full bg-black/10 px-2 py-0.5 text-[10px] dark:bg-white/15">
                           {savedCount}
@@ -341,7 +370,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                 }
               >
                 <n.icon className="h-4 w-4 shrink-0" />
-                <span className="truncate max-w-[58px] leading-tight mt-0.5">{n.label}</span>
+                <span className="truncate max-w-[58px] leading-tight mt-0.5">{t((n as any).key ?? n.label, n.label)}</span>
               </NavLink>
             </li>
           ))}
@@ -355,7 +384,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               )}
             >
               <Menu className="h-4 w-4 shrink-0" />
-              <span className="truncate max-w-[58px] leading-tight mt-0.5">More</span>
+              <span className="truncate max-w-[58px] leading-tight mt-0.5">{t('more', 'More')}</span>
             </button>
           </li>
         </ul>
@@ -367,6 +396,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
 
 
 

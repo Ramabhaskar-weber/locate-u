@@ -28,6 +28,7 @@ import { api } from '@/lib/api';
 import { formatDistance, haversineKm } from '@/lib/geo';
 import type { GeoPlace } from '@/lib/schemas';
 import { useMap } from '@/stores/map';
+import { useI18nStore } from '@/stores/i18n';
 
 interface TempleItem {
   id: string;
@@ -879,6 +880,13 @@ export default function TemplesPage() {
   const [aiStory, setAiStory] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [voiceLang, setVoiceLang] = useState<VoiceLangCode>('en-IN');
+  const appLang = useI18nStore((s) => s.lang);
+  useEffect(() => {
+    const map: Record<string, VoiceLangCode> = {
+      en: 'en-IN', hi: 'hi-IN', te: 'te-IN', ta: 'ta-IN', kn: 'kn-IN', ml: 'ml-IN',
+    };
+    if (map[appLang]) setVoiceLang(map[appLang]);
+  }, [appLang]);
   const [voiceRate, setVoiceRate] = useState<number>(0.8);
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -1868,6 +1876,7 @@ export default function TemplesPage() {
     </div>
   );
 }
+
 
 
 
