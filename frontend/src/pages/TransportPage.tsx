@@ -111,6 +111,27 @@ export default function TransportPage() {
   const [searchingPlace, setSearchingPlace] = useState(false);
   const [copiedCoords, setCopiedCoords] = useState(false);
   const [tab, setTab] = useState<TransportTab>('rides');
+  const [dynamicPresets, setDynamicPresets] = useState<{ id: string; name: string; lat: number; lon: number }[]>([]);
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    api
+      .nearest(user.lat, user.lon, 5)
+      .then((res) => {
+        if (!active || !Array.isArray(res)) return;
+        const mapped = res.map((p: any, idx: number) => ({
+          id: String(p.id || idx),
+          name: p.state_name ? `${p.name}, ${p.state_name}` : p.name,
+          lat: p.lat,
+          lon: p.lon,
+        }));
+        if (mapped.length > 0) setDynamicPresets(mapped);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [user]);
   const [metroSearch, setMetroSearch] = useState('');
 
   useEffect(() => {
@@ -524,7 +545,7 @@ export default function TransportPage() {
                 Quick-Select Popular Destinations:
               </span>
               <div className="flex flex-wrap gap-1.5">
-                {PRESET_LOCATIONS.map((place) => (
+                {(dynamicPresets.length > 0 ? dynamicPresets : PRESET_LOCATIONS).map((place) => (
                   <button
                     key={place.id}
                     type="button"
@@ -755,3 +776,4 @@ export default function TransportPage() {
     </div>
   );
 }
+
