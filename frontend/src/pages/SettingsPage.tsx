@@ -180,14 +180,14 @@ export default function SettingsPage() {
               <span>Permission Status:</span>
               <Badge
                 tone={
-                  geo.status === 'granted'
+                  (geo.status === 'granted' || !!mapUser)
                     ? 'green'
                     : geo.status === 'denied'
                       ? 'red'
                       : 'amber'
                 }
               >
-                {geo.status.toUpperCase()}
+                {mapUser ? 'GRANTED · ACTIVE' : geo.status.toUpperCase()}
               </Badge>
             </div>
             {mapUser ? (
@@ -304,4 +304,5 @@ export default function SettingsPage() {
     </div>
   );
 }
+
 

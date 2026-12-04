@@ -652,7 +652,7 @@ export default function SmartDiscoveryPage() {
                 <input
                   value={emergencyPhone}
                   onChange={(e) => { setEmergencyPhone(e.target.value); localStorage.setItem(EMERGENCY_KEY, e.target.value); }}
-                  placeholder="e.g. 9493652840"
+                  placeholder="Enter family number"
                   className="w-full rounded-xl border hairline bg-white/10 px-2.5 py-1.5 text-xs outline-none"
                 />
               </div>
@@ -846,5 +846,6 @@ export default function SmartDiscoveryPage() {
     </div>
   );
 }
+
 
 

@@ -182,7 +182,7 @@ export function AutoPageTranslator() {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         runTranslation();
-      }, 150);
+      }, 40);
     });
 
     observer.observe(root, { childList: true, subtree: true });
@@ -196,3 +196,4 @@ export function AutoPageTranslator() {
 
   return null;
 }
+

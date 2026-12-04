@@ -58,13 +58,6 @@ export default function AboutPage() {
             <Mail className="h-3.5 w-3.5" />
             <span>ramachidvilas@gmail.com</span>
           </a>
-          <a
-            href="tel:+919493652840"
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-sky-600 px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110"
-          >
-            <Phone className="h-3.5 w-3.5" />
-            <span>+91 9493652840</span>
-          </a>
         </div>
       </Card>
 
@@ -160,7 +153,7 @@ export default function AboutPage() {
           <li>No satellite imagery: it requires a separately licensed provider.</li>
           <li>Map tiles are not available offline. The app shell, India data you’ve opened and places you’ve viewed are.</li>
           <li>Public Nominatim, Overpass and Open-Meteo instances are shared community services with limits — self-host or use a commercial plan before heavy production use.</li>
-          <li>No hotels booking, reviews, prices, transport schedules or AI planning yet — those are future stages and will never be invented.</li>
+          <li>Curated hotel prices, dishes, and local reviews are sample starter data; live maps, Geoapify/Nominatim search, Transport Hub estimates, Temples of India, and Gemini AI planning are active. — those are future stages and will never be invented.</li>
         </ul>
       </Card>
 
@@ -193,6 +186,7 @@ export default function AboutPage() {
     </div>
   );
 }
+
 
 
 

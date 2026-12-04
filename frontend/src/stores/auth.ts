@@ -1,4 +1,4 @@
-import { create } from 'zustand';
+﻿import { create } from 'zustand';
 import { createJSONStorage, persist } from 'zustand/middleware';
 import { api, setAuthToken } from '@/lib/api';
 import type { User } from '@/lib/schemas';
@@ -42,3 +42,4 @@ export const useAuth = create<AuthState>()(
     { name: 'locate-u-auth', storage: createJSONStorage(() => localStorage) },
   ),
 );
+

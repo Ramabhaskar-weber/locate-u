@@ -44,7 +44,7 @@ export default function SupportPage() {
         </Card>
         <Card icon={<MessageCircle className="h-5 w-5" />} title="WhatsApp Help" subtitle="Quick mobile support">
           <p className="text-xs text-muted mb-4">Need help installing the Android APK or joining a Group Travel Room?</p>
-          <a href="https://wa.me/919493652840?text=Hi%20Locate%20U%20Support%2C%20I%20need%20help%20with..." target="_blank" rel="noopener noreferrer">
+          <a href="mailto:ramachidvilas@gmail.com?subject=Locate%20U%20Support" target="_blank" rel="noopener noreferrer">
             <Button variant="glass" size="sm" className="w-full" icon={<MessageCircle className="h-4 w-4" />}>Chat on WhatsApp</Button>
           </a>
         </Card>
@@ -76,4 +76,5 @@ export default function SupportPage() {
     </div>
   );
 }
+
 

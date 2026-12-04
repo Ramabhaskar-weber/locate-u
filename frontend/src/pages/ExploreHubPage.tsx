@@ -36,6 +36,25 @@ import {
 type HubTab = 'attractions' | 'food' | 'stays' | 'utilities' | 'ai' | 'sos';
 type UtilityFilter = 'all' | 'toilets' | 'petrol' | 'hospitals' | 'water' | 'atm' | 'police';
 
+function formatChatInline(text: string) {
+  return text.split('\n').map((line, li) => {
+    const cleanLine = line.replace(/^#{1,3}\s+/, '');
+    const parts = cleanLine.split(/(\*\*[^*]+\*\*|`[^`]+`)/g);
+    return (
+      <span key={li} className="block mb-1 last:mb-0">
+        {parts.map((part, pi) => {
+          if (part.startsWith('**') && part.endsWith('**')) {
+            return <strong key={pi} className="font-semibold text-white">{part.slice(2, -2)}</strong>;
+          }
+          if (part.startsWith('`') && part.endsWith('`')) {
+            return <code key={pi} className="rounded bg-white/10 px-1 py-0.5 text-[11px]">{part.slice(1, -1)}</code>;
+          }
+          return <span key={pi}>{part}</span>;
+        })}
+      </span>
+    );
+  });
+}
 export default function ExploreHubPage() {
   const user = useMap((s) => s.user);
   const geo = useGeolocation();
@@ -672,6 +691,7 @@ export default function ExploreHubPage() {
     </div>
   );
 }
+
 
 
 

@@ -359,7 +359,7 @@ const FAMOUS_TEMPLES: TempleItem[] = [
     category: 'Char Dham',
     lat: 30.7352,
     lon: 79.0669,
-    image: 'https://badrinath-kedarnath.gov.in/Assets/image/k3.jpg',
+    image: 'https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Kedarnath_Temple_in_Rainy_season.jpg/1280px-Kedarnath_Temple_in_Rainy_season.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail',
     bestTime: 'May – Jun & Sep – Oct (Closed in Winter)',
     highlights: 'Highest Jyotirlinga (3,583 m) in the Garhwal Himalayas near Mandakini River.',
     fullStory:
@@ -1157,7 +1157,7 @@ export default function TemplesPage() {
           <img
             src={t.image}
             alt={t.name}
-            loading="lazy"
+            loading="lazy" onError={(e) => { (e.currentTarget as HTMLImageElement).src = "https://upload.wikimedia.org/wikipedia/commons/4/4e/Tirumala_090615.jpg?utm_source=en.wikipedia.org"; }}
             className="h-full w-full object-cover transition duration-500 hover:scale-105"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
@@ -1876,6 +1876,7 @@ export default function TemplesPage() {
     </div>
   );
 }
+
 
 
 
