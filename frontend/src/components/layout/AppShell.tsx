@@ -32,6 +32,7 @@ import { cn, Kbd } from '../ui';
 import { CommandPalette } from './CommandPalette';
 import { OfflineBanner, Toaster, UpdatePrompt } from './Feedback';
 import { Logo } from './Logo';
+import { AutoPageTranslator } from './AutoPageTranslator';
 import { TempleIcon, TripundraBarBg, KodandaRamaWatermark, KodandaRamaSidebarBg } from './TempleVisuals';
 
 const NAV = [
@@ -343,6 +344,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               : 'px-2.5 pb-24 pt-1.5 sm:px-6 lg:px-8 lg:pb-10 lg:pt-6',
           )}
         >
+          <AutoPageTranslator />
           {children}
         </main>
       </div>
@@ -396,6 +398,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     </div>
   );
 }
+
 
 
 
