@@ -22,7 +22,7 @@ export function Glass({ className, strong, as: As = 'div', ...p }: HTMLAttribute
 
 export function Card({ title, subtitle, action, children, className, icon }: { title?: ReactNode; subtitle?: ReactNode; action?: ReactNode; children?: ReactNode; className?: string; icon?: ReactNode }) {
   return (
-    <Glass as="section" className={cn('p-4 sm:p-5 w-full max-w-full overflow-hidden animate-fade-up', className)}>
+    <Glass as="section" className={cn('p-4 sm:p-5 w-full max-w-full overflow-hidden animate-fade-up transition-[box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-[0_14px_34px_-16px_rgb(15_23_42/.22)]', className)}>
       {(title || action) && (
         <header className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
@@ -66,7 +66,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
       type={type}
       disabled={disabled || loading}
       className={cn(
-        'inline-flex select-none items-center justify-center gap-2 rounded-full [&_svg]:shrink-0 font-medium transition-all duration-150 active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-60',
+        'inline-flex select-none items-center justify-center gap-2 rounded-full [&_svg]:shrink-0 font-medium transition-all duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] active:scale-[.98] disabled:cursor-not-allowed disabled:opacity-60',
         size === 'sm' && 'h-8 px-3 text-[13px]',
         size === 'md' && 'h-10 px-4 text-sm',
         size === 'lg' && 'h-12 px-6 text-[15px]',
