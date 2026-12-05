@@ -74,11 +74,17 @@ def verify_otp_endpoint(body: OtpVerifyIn, db: Session = Depends(get_db)):
     if not verified and phone_target:
         verify_otp_code(db, phone_target, body.otp_code, body.purpose, consume=True)
 
-    user = None
-    if email_target:
-        user = _find_user_by_identifier(db, email_target, body.country_code)
-    if not user and phone_target:
-        user = _find_user_by_identifier(db, phone_target, body.country_code)
+    user_by_email = _find_user_by_identifier(db, email_target, body.country_code) if email_target else None
+    user_by_phone = _find_user_by_identifier(db, phone_target, body.country_code) if phone_target else None
+
+    if body.purpose == "register":
+        if user_by_email:
+            raise HTTPException(409, "An account with this email already exists. Please use Sign In instead.")
+        if user_by_phone:
+            raise HTTPException(409, "This phone number is already linked to another account. Leave phone blank to create a separate email account, or Sign In.")
+        user = None
+    else:
+        user = user_by_email or user_by_phone
 
     if not user:
         display = (body.display_name or (email_target.split("@")[0] if email_target else "Traveler")).strip()
@@ -105,7 +111,7 @@ def verify_otp_endpoint(body: OtpVerifyIn, db: Session = Depends(get_db)):
         elif phone_target and user.phone_number == phone_target:
             user.phone_verified = True
             changed = True
-        if body.display_name and body.display_name.strip():
+        if body.display_name and body.display_name.strip() and (not user.display_name or user.display_name == "Traveler"):
             user.display_name = body.display_name.strip()
             changed = True
         if changed:
