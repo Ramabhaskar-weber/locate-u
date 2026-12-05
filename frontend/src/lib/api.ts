@@ -163,6 +163,10 @@ export const api = {
   register: (body: { email: string; password: string; display_name: string }) =>
     request(S.TokenSchema, '/auth/register', { method: 'POST', body }),
   login: (body: { email: string; password: string }) => request(S.TokenSchema, '/auth/login', { method: 'POST', body }),
+  sendOtp: (body: { email?: string; phone_number?: string; country_code?: string; purpose?: string }) =>
+    request(anyJson, '/auth/otp/send', { method: 'POST', body }),
+  verifyOtp: (body: { email?: string; phone_number?: string; country_code?: string; otp_code: string; purpose?: string; display_name?: string }) =>
+    request(S.TokenSchema, '/auth/otp/verify', { method: 'POST', body }),
   me: () => request(S.UserSchema, '/auth/me', { auth: true }),
   deleteAccount: () => request(anyJson, '/auth/me', { method: 'DELETE', auth: true }),
   syncSaved: (items: unknown[]) => request(S.SavedListSchema, '/saved/sync', { method: 'POST', body: { items }, auth: true }),

@@ -3,12 +3,22 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import { api, setAuthToken } from '@/lib/api';
 import type { User } from '@/lib/schemas';
 
+interface OtpVerifyInput {
+  email?: string;
+  phone_number?: string;
+  country_code?: string;
+  otp_code: string;
+  purpose?: string;
+  display_name?: string;
+}
+
 interface AuthState {
   token: string | null;
   user: User | null;
   expiresAt: number | null;
   login: (email: string, password: string) => Promise<void>;
   register: (email: string, password: string, display_name: string) => Promise<void>;
+  verifyOtpLogin: (body: OtpVerifyInput) => Promise<void>;
   logout: () => void;
   hydrate: () => void;
 }
@@ -29,6 +39,11 @@ export const useAuth = create<AuthState>()(
         setAuthToken(r.access_token);
         set({ token: r.access_token, user: r.user, expiresAt: Date.now() + r.expires_in * 1000 });
       },
+      verifyOtpLogin: async (body) => {
+        const r = await api.verifyOtp(body);
+        setAuthToken(r.access_token);
+        set({ token: r.access_token, user: r.user, expiresAt: Date.now() + r.expires_in * 1000 });
+      },
       logout: () => {
         setAuthToken(null);
         set({ token: null, user: null, expiresAt: null });
@@ -42,4 +57,3 @@ export const useAuth = create<AuthState>()(
     { name: 'locate-u-auth', storage: createJSONStorage(() => localStorage) },
   ),
 );
-
