@@ -1,4 +1,4 @@
-﻿""" Operational commands."""
+﻿"""Operational commands."""
 from __future__ import annotations
 
 import argparse
@@ -18,14 +18,15 @@ def _ensure_user_columns_and_tables() -> None:
     insp = inspect(engine)
     if "users" not in insp.get_table_names():
         return
+    is_pg = engine.dialect.name == "postgresql"
     cols = {c["name"] for c in insp.get_columns("users")}
-    alter_statements = []
+    alter_statements: list[str] = []
     if "phone_number" not in cols:
         alter_statements.append("ALTER TABLE users ADD COLUMN phone_number VARCHAR(24)")
     if "country_code" not in cols:
         alter_statements.append("ALTER TABLE users ADD COLUMN country_code VARCHAR(8) DEFAULT '+91'")
     if "phone_verified" not in cols:
-        alter_statements.append("ALTER TABLE users ADD COLUMN phone_verified BOOLEAN DEFAULT 0 NOT NULL")
+        alter_statements.append("ALTER TABLE users ADD COLUMN phone_verified BOOLEAN DEFAULT FALSE NOT NULL")
     if "avatar_url" not in cols:
         alter_statements.append("ALTER TABLE users ADD COLUMN avatar_url TEXT")
     if "date_of_birth" not in cols:
@@ -41,15 +42,19 @@ def _ensure_user_columns_and_tables() -> None:
     if "food_preference" not in cols:
         alter_statements.append("ALTER TABLE users ADD COLUMN food_preference VARCHAR(40) DEFAULT 'Vegetarian'")
     if "updated_at" not in cols:
-        alter_statements.append("ALTER TABLE users ADD COLUMN updated_at TIMESTAMP")
+        ts_type = "TIMESTAMPTZ DEFAULT NOW()" if is_pg else "TIMESTAMP"
+        alter_statements.append(f"ALTER TABLE users ADD COLUMN updated_at {ts_type}")
 
-    if alter_statements:
-        with engine.begin() as conn:
-            for stmt in alter_statements:
-                try:
-                    conn.execute(text(stmt))
-                except Exception:
-                    pass
+    if is_pg:
+        alter_statements.append("ALTER TABLE users ALTER COLUMN email DROP NOT NULL")
+        alter_statements.append("CREATE UNIQUE INDEX IF NOT EXISTS ix_users_phone_number ON users (phone_number)")
+
+    for stmt in alter_statements:
+        try:
+            with engine.begin() as conn:
+                conn.execute(text(stmt))
+        except Exception:
+            pass
 
 
 def migrate() -> None:
@@ -81,7 +86,7 @@ def ensure_ready() -> None:
     with SessionLocal() as db:
         n = db.execute(select(func.count(State.code))).scalar_one()
     if n == 0 and (get_settings().india_data_path / "states.json").exists():
-        print("Importing India dataset…", import_india())
+        print("Importing India dataset...", import_india())
 
 
 def main(argv: list[str] | None = None) -> int:

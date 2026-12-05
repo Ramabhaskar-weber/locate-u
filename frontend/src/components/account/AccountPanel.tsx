@@ -171,6 +171,7 @@ export function AccountPanel() {
   const [cooldown, setCooldown] = useState(0);
   const [sendingOtp, setSendingOtp] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [showAuthCard, setShowAuthCard] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedOtp, setCopiedOtp] = useState(false);
 
@@ -826,6 +827,17 @@ export function AccountPanel() {
         )}
       </div>
 
+      {user && !showAuthCard ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-3xl border border-black/10 bg-black/[0.02] px-4 py-3 text-xs dark:border-white/10 dark:bg-white/[0.03]">
+          <div className="flex items-center gap-2 font-semibold">
+            <ShieldCheck className="h-4 w-4 text-emerald-600" />
+            <span>Signed in &amp; synced to cloud ({user.email || user.phone_number || user.display_name})</span>
+          </div>
+          <Button type="button" size="sm" variant="secondary" onClick={() => setShowAuthCard(true)}>
+            Switch Account / Recovery
+          </Button>
+        </div>
+      ) : (
       <div className="rounded-3xl border border-black/10 bg-black/[0.02] p-4 sm:p-5 space-y-4 dark:border-white/10 dark:bg-white/[0.03]">
         <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -1093,6 +1105,7 @@ export function AccountPanel() {
           </Button>
         </form>
       </div>
+      )}
 
       {user && (
         <div className="space-y-3">
