@@ -43,14 +43,14 @@ export default defineConfig(({ mode }) => {
           scope: '/',
           categories: ['travel', 'navigation'],
           icons: [
-            { src: '/icons/icon-192.png', sizes: '192x192', type: 'image/png' },
-            { src: '/icons/icon-512.png', sizes: '512x512', type: 'image/png' },
-            { src: '/icons/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+            { src: '/icons/icon-192-v2.png', sizes: '192x192', type: 'image/png' },
+            { src: '/icons/icon-512-v2.png', sizes: '512x512', type: 'image/png' },
+            { src: '/icons/maskable-512-v2.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
           ],
           shortcuts: [
-            { name: 'World map', url: '/map', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
-            { name: 'India explorer', url: '/india', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
-            { name: 'Saved places', url: '/saved', icons: [{ src: '/icons/icon-192.png', sizes: '192x192' }] },
+            { name: 'World map', url: '/map', icons: [{ src: '/icons/icon-192-v2.png', sizes: '192x192' }] },
+            { name: 'India explorer', url: '/india', icons: [{ src: '/icons/icon-192-v2.png', sizes: '192x192' }] },
+            { name: 'Saved places', url: '/saved', icons: [{ src: '/icons/icon-192-v2.png', sizes: '192x192' }] },
           ],
         },
         workbox: {

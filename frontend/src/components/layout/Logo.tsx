@@ -4,7 +4,7 @@ export function Logo({ compact }: { compact?: boolean }) {
   return (
     <Link to="/" className="inline-flex items-center gap-2.5" aria-label="Locate U home">
       <img
-        src="/icons/icon-192.png"
+        src="/icons/icon-192-v2.png"
         alt="Locate U"
         className={
           compact
