@@ -144,9 +144,9 @@ export function AppShell({ children }: { children: ReactNode }) {
                   end={n.end}
                   className={({ isActive }) =>
                     cn(
-                      'flex h-10 items-center gap-3 rounded-2xl px-3 text-sm font-medium transition-colors',
+                      'flex h-9 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-all duration-200 active:scale-[0.98]',
                       isActive
-                        ? 'bg-brand-600 text-white shadow-[0_6px_20px_-8px_rgb(31_95_224/.8)]'
+                        ? 'bg-[#007AFF] text-white shadow-[0_6px_18px_-6px_rgba(0,122,255,0.75)]'
                         : 'surface-hover',
                     )
                   }
@@ -210,7 +210,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <OfflineBanner />
         {!fullBleed && (
           <header className="sticky top-0 z-30 flex items-center justify-between gap-2 px-2.5 pb-1.5 pt-[max(0.5rem,env(safe-area-inset-top))] lg:hidden">
-            <div className="glass flex h-12 flex-1 items-center justify-between rounded-full pl-3 pr-1.5 shadow-sm">
+            <div className="glass-strong flex h-12 flex-1 items-center justify-between rounded-full border border-black/[0.06] pl-3.5 pr-1.5 shadow-[0_8px_28px_-12px_rgba(15,23,42,0.22)] dark:border-white/10">
               <Logo compact />
               <div className="flex items-center gap-0.5">
                 <button
