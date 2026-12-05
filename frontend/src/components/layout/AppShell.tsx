@@ -124,7 +124,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Desktop Sidebar */}
       <aside className="sticky top-0 hidden h-[100dvh] w-[256px] shrink-0 p-3 lg:block">
-        <nav aria-label="Main" className="glass bg-slate-950/90 flex h-full flex-col rounded-4xl p-3 overflow-y-auto scroll-thin relative">
+        <nav aria-label="Main" className="glass bg-[#09090d]/95 flex h-full flex-col rounded-4xl p-3 overflow-y-auto scroll-thin relative">
           <KodandaRamaSidebarBg />
           <div className="relative z-10 px-2 pb-4 pt-2">
             <Logo />
@@ -146,7 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     cn(
                       'flex h-9 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-all duration-200 active:scale-[0.98]',
                       isActive
-                        ? 'bg-[#007AFF] text-white shadow-[0_6px_18px_-6px_rgba(0,122,255,0.75)]'
+                        ? 'bg-gradient-to-r from-[#ff7a00] to-[#ea580c] text-white shadow-[0_6px_20px_-6px_rgba(255,122,0,0.75)]'
                         : 'surface-hover',
                     )
                   }

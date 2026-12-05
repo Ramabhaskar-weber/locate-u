@@ -42,7 +42,7 @@ export function Card({ title, subtitle, action, children, className, icon }: { t
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'glass';
 const variants: Record<Variant, string> = {
-  primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-[0_6px_20px_-8px_rgb(31_95_224/.7)] disabled:bg-brand-600/50',
+  primary: 'bg-brand-600 text-white hover:bg-brand-700 shadow-[0_6px_20px_-8px_rgb(255_122_0/.65)] disabled:bg-brand-600/50',
   secondary: 'bg-black/[0.05] text-[rgb(var(--fg))] hover:bg-black/[0.08] dark:bg-white/[0.08] dark:hover:bg-white/[0.12]',
   ghost: 'text-[rgb(var(--fg))] hover:bg-black/[0.05] dark:hover:bg-white/[0.07]',
   danger: 'bg-red-600 text-white hover:bg-red-700',

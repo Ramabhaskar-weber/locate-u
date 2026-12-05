@@ -202,12 +202,12 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 pb-12 w-full max-w-full overflow-x-hidden">
-      <section className="relative overflow-hidden rounded-4xl border border-black/10 bg-gradient-to-br from-slate-950 via-blue-950 to-teal-950 p-5 sm:p-10 text-white shadow-2xl dark:border-white/10">
+      <section className="relative overflow-hidden rounded-4xl border border-black/10 bg-gradient-to-br from-[#060608] via-[#140b04] to-[#2b1304] p-5 sm:p-10 text-white shadow-2xl dark:border-white/10">
         <div className="relative z-10 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="space-y-5 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold backdrop-blur-md">
-                <Sparkles className="h-3.5 w-3.5 text-cyan-400" />
+                <Sparkles className="h-3.5 w-3.5 text-amber-400" />
                 {greeting()}, {activeUserName}</span><span className="hidden">
               </span>
 
@@ -220,7 +220,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => geo.locate()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-cyan-500/20 border border-cyan-400/30 px-3 py-1 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/30"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-orange-500/20 border border-orange-400/35 px-3 py-1 text-xs font-semibold text-orange-200 hover:bg-orange-500/30"
                 >
                   <Crosshair className="h-3.5 w-3.5" />
                   Detect Current Location
@@ -230,7 +230,7 @@ export default function HomePage() {
 
             <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl leading-[1.12]">
               Discover Places, Stays &{' '}
-              <span className="bg-gradient-to-r from-cyan-300 via-sky-300 to-emerald-300 bg-clip-text text-transparent">
+              <span className="bg-gradient-to-r from-amber-300 via-orange-400 to-amber-200 bg-clip-text text-transparent">
                 Smart Rides Across India
               </span>
             </h1>
@@ -244,7 +244,7 @@ export default function HomePage() {
               className="flex flex-col gap-2 sm:flex-row sm:items-center rounded-3xl sm:rounded-full bg-white/15 p-2 sm:pl-5 backdrop-blur-md ring-1 ring-white/25"
             >
               <div className="flex flex-1 items-center gap-2.5 px-2 sm:px-0">
-                <Search className="h-5 w-5 shrink-0 text-cyan-300" />
+                <Search className="h-5 w-5 shrink-0 text-amber-300" />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}

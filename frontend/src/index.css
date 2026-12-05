@@ -21,15 +21,15 @@
     --glass-border-alpha: 0.65;
     --hairline: 15 23 42;
     --hairline-alpha: 0.08;
-    --ring: 52 120 246;
+    --ring: 255 122 0;
     --safe-bottom: env(safe-area-inset-bottom, 0px);
     color-scheme: light;
   }
   .dark {
-    --bg: 8 11 18;
+    --bg: 7 7 10;
     --fg: 236 239 245;
     --muted: 160 169 188;
-    --glass: 22 27 38;
+    --glass: 16 16 22;
     --glass-alpha: 0.58;
     --glass-strong-alpha: 0.88;
     --glass-border: 255 255 255;
@@ -89,12 +89,12 @@
 .aurora::before, .aurora::after, .aurora span {
   content: ''; position: absolute; border-radius: 9999px; filter: blur(80px); opacity: .55;
 }
-.aurora::before { width: 55vw; height: 55vw; left: -12vw; top: -18vw; background: radial-gradient(circle, #9cc6ff, transparent 65%); animation: float 22s ease-in-out infinite; }
-.aurora::after { width: 50vw; height: 50vw; right: -14vw; top: 10vh; background: radial-gradient(circle, #ffd6b0, transparent 65%); animation: float 26s ease-in-out infinite reverse; }
-.aurora span { width: 45vw; height: 45vw; left: 25vw; bottom: -25vw; background: radial-gradient(circle, #b9f0dc, transparent 65%); animation: float 30s ease-in-out infinite; }
-.dark .aurora::before { background: radial-gradient(circle, #1d3f8a, transparent 65%); opacity: .6; }
-.dark .aurora::after { background: radial-gradient(circle, #4a2a5e, transparent 65%); opacity: .45; }
-.dark .aurora span { background: radial-gradient(circle, #0f4a46, transparent 65%); opacity: .45; }
+.aurora::before { width: 55vw; height: 55vw; left: -12vw; top: -18vw; background: radial-gradient(circle, #fed7aa, transparent 65%); animation: float 22s ease-in-out infinite; }
+.aurora::after { width: 50vw; height: 50vw; right: -14vw; top: 10vh; background: radial-gradient(circle, #fde68a, transparent 65%); animation: float 26s ease-in-out infinite reverse; }
+.aurora span { width: 45vw; height: 45vw; left: 25vw; bottom: -25vw; background: radial-gradient(circle, #ffedd5, transparent 65%); animation: float 30s ease-in-out infinite; }
+.dark .aurora::before { background: radial-gradient(circle, #9a3412, transparent 65%); opacity: .6; }
+.dark .aurora::after { background: radial-gradient(circle, #78350f, transparent 65%); opacity: .45; }
+.dark .aurora span { background: radial-gradient(circle, #431407, transparent 65%); opacity: .45; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
