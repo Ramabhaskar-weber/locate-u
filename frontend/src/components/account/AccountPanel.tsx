@@ -371,6 +371,11 @@ export function AccountPanel() {
 
       toast('Verified & signed in with Gmail and Phone!', { tone: 'success' });
     } catch (err) {
+      const msg = (err as Error)?.message || '';
+      if (msg && (msg.includes('already exists') || msg.includes('already linked') || msg.includes('Invalid OTP'))) {
+        setErrorMsg(msg);
+        return;
+      }
       if (generatedOtp && otpCode.trim() === generatedOtp) {
         const effectiveEmail = cleanEmail || `${cleanPhoneDigits}@phone.locateu.in`;
         const effectivePassword =
