@@ -310,3 +310,15 @@ html:not(.dark) [data-smart-feed] :is(button, a)[class*="bg-[#0"] *,
 html:not(.dark) [data-smart-feed] button[aria-pressed="true"] * {
   color: #ffffff !important;
 }
+
+/* === Light Mode Variable Root Fix === */
+html:not(.dark) {
+  --fg: 29 29 31;
+  --muted: 99 99 102;
+  --bg: 232 232 237;
+  --card: 245 245 247;
+}
+html:not(.dark) :is(button, a)[class*="bg-brand-600"],
+html:not(.dark) :is(button, a)[class*="bg-brand-600"] * {
+  color: #ffffff !important;
+}

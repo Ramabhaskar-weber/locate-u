@@ -1,4 +1,4 @@
-﻿import { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Sparkles,
@@ -52,7 +52,7 @@ const FEED_CATALOG: SuggestionItem[] = [
   },
   {
     id: 'sug-subbayya-gari',
-    title: 'Subbayya Gari Hotel — Iconic Andhra Meals',
+    title: 'Subbayya Gari Hotel ? Iconic Andhra Meals',
     subtitle: 'Famous traditional banana-leaf vegetarian thali loved by travelers.',
     category: 'food',
     lat: 16.9661,
@@ -76,12 +76,12 @@ const FEED_CATALOG: SuggestionItem[] = [
   },
   {
     id: 'sug-partner-yatra-stay',
-    title: 'Coastal Heritage Stays — Up to 20% Off Yatra Bookings',
+    title: 'Coastal Heritage Stays ? Up to 20% Off Yatra Bookings',
     subtitle: 'Verified family-friendly AC rooms near Kakinada & Rajahmundry transit.',
     category: 'partner',
     sponsored: true,
     partnerName: 'Locate U Partner Stays',
-    offerTag: '20% Off • Verified',
+    offerTag: '20% Off ? Verified',
     lat: 16.9891,
     lon: 82.2475,
     region: 'Coastal Andhra',
@@ -216,7 +216,7 @@ export function SmartSuggestionsFeed() {
         const score = proximityScore + timeScore + interestScore + savedBonus + sponsorBoost;
 
         const reason = item.sponsored
-          ? `Relevant near ${item.region} • Verified Partner`
+          ? `Relevant near ${item.region} ? Verified Partner`
           : (affinity[item.category] || 0) > 0
             ? `Because you liked ${item.category} suggestions`
             : inWindow
@@ -250,20 +250,23 @@ export function SmartSuggestionsFeed() {
   };
 
   return (
-    <section data-smart-feed="true"
+    <section
+      data-smart-feed="true"
       aria-label="Personalized Suggestions and Partner Offers"
-      className="rounded-4xl border border-black/10 bg-white/70 p-5 sm:p-6 shadow-sm backdrop-blur-xl transition-all duration-300 dark:border-white/10 dark:bg-slate-900/60"
+      className="rounded-4xl border border-black/10 bg-[#f5f5f7] p-5 sm:p-6 text-slate-900 shadow-sm transition-all duration-300 dark:border-white/10 dark:bg-[#1c1c1e] dark:text-white"
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <div className="flex items-center gap-2">
-            <span className="grid h-8 w-8 place-items-center rounded-2xl bg-gradient-to-br from-brand-500 to-cyan-500 text-white shadow-sm">
+            <span className="grid h-8 w-8 place-items-center rounded-2xl bg-[#1c1c1e] text-white shadow-sm dark:bg-white dark:text-slate-900">
               <Sparkles className="h-4 w-4" />
             </span>
-            <h2 className="text-lg font-extrabold tracking-tight">For You &amp; Smart Offers</h2>
+            <h2 className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
+              For You &amp; Smart Offers
+            </h2>
           </div>
-          <p className="mt-1 text-xs text-muted">
-            Ranked live from your GPS, time of day, and interests — like or hide cards to tune your feed.
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
+            Ranked live from your GPS, time of day, and interests ? like or hide cards to tune your feed.
           </p>
         </div>
 
@@ -283,8 +286,8 @@ export function SmartSuggestionsFeed() {
               onClick={() => setTab(key)}
               className={`rounded-full px-3 py-1.5 text-xs font-semibold transition-all duration-200 ${
                 tab === key
-                  ? 'bg-brand-600 text-white shadow-sm'
-                  : 'bg-black/[0.04] text-muted hover:bg-black/[0.08] dark:bg-white/[0.06] dark:hover:bg-white/[0.12]'
+                  ? 'bg-[#1c1c1e] text-white shadow-sm dark:bg-white dark:text-slate-900'
+                  : 'bg-black/[0.06] text-slate-700 hover:bg-black/[0.11] dark:bg-white/[0.08] dark:text-slate-300 dark:hover:bg-white/[0.14]'
               }`}
             >
               {label}
@@ -294,7 +297,7 @@ export function SmartSuggestionsFeed() {
       </div>
 
       {ranked.length === 0 ? (
-        <div className="mt-5 rounded-3xl border border-dashed border-black/15 p-6 text-center text-xs text-muted dark:border-white/15">
+        <div className="mt-5 rounded-3xl border border-dashed border-black/15 p-6 text-center text-xs text-slate-600 dark:border-white/15 dark:text-slate-400">
           All cards in this filter were hidden.{' '}
           <button
             type="button"
@@ -302,7 +305,7 @@ export function SmartSuggestionsFeed() {
               setHiddenIds([]);
               localStorage.removeItem(HIDDEN_KEY);
             }}
-            className="font-bold text-brand-600 underline"
+            className="font-bold text-slate-900 underline dark:text-white"
           >
             Reset feed
           </button>
@@ -314,22 +317,24 @@ export function SmartSuggestionsFeed() {
             return (
               <div
                 key={item.id}
-                className="group relative flex flex-col justify-between rounded-3xl border border-black/10 bg-white/80 p-4 backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:shadow-lg dark:border-white/10 dark:bg-white/[0.04]"
+                className="group relative flex flex-col justify-between rounded-3xl border border-black/10 bg-white p-4 text-slate-900 transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:shadow-lg dark:border-white/10 dark:bg-[#2c2c2e] dark:text-white"
               >
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">
                       {item.sponsored ? (
                         <Badge tone="amber">
-                          <span className="inline-flex items-center gap-1">
+                          <span className="inline-flex items-center gap-1 text-amber-900 dark:text-amber-200">
                             <Megaphone className="h-3 w-3" /> Sponsored
                           </span>
                         </Badge>
                       ) : (
-                        <Badge tone="blue">{item.category.toUpperCase()}</Badge>
+                        <Badge tone="blue">
+                          <span className="text-sky-900 dark:text-sky-200">{item.category.toUpperCase()}</span>
+                        </Badge>
                       )}
                       {item.offerTag && (
-                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300">
+                        <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-800 dark:text-emerald-300">
                           {item.offerTag}
                         </span>
                       )}
@@ -340,7 +345,7 @@ export function SmartSuggestionsFeed() {
                         type="button"
                         title="Why am I seeing this?"
                         onClick={() => setWhyOpenId(whyOpenId === item.id ? null : item.id)}
-                        className="grid h-7 w-7 place-items-center rounded-full text-muted hover:bg-black/5 dark:hover:bg-white/10"
+                        className="grid h-7 w-7 place-items-center rounded-full text-slate-600 hover:bg-black/5 dark:text-slate-300 dark:hover:bg-white/10"
                       >
                         <Info className="h-3.5 w-3.5" />
                       </button>
@@ -348,7 +353,7 @@ export function SmartSuggestionsFeed() {
                         type="button"
                         title="Hide suggestion"
                         onClick={() => hideItem(item.id)}
-                        className="grid h-7 w-7 place-items-center rounded-full text-muted hover:bg-black/5 dark:hover:bg-white/10"
+                        className="grid h-7 w-7 place-items-center rounded-full text-slate-600 hover:bg-black/5 dark:text-slate-300 dark:hover:bg-white/10"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -356,18 +361,22 @@ export function SmartSuggestionsFeed() {
                   </div>
 
                   {whyOpenId === item.id && (
-                    <div className="mt-2 rounded-2xl bg-brand-500/10 px-3 py-2 text-[11px] text-brand-700 dark:text-brand-200">
+                    <div className="mt-2 rounded-2xl bg-black/[0.05] px-3 py-2 text-[11px] text-slate-700 dark:bg-white/10 dark:text-slate-200">
                       {item.reason}
                     </div>
                   )}
 
-                  <h3 className="mt-2.5 text-sm font-bold leading-snug">{item.title}</h3>
-                  <p className="mt-1.5 text-xs text-muted line-clamp-2">{item.subtitle}</p>
+                  <h3 className="mt-2.5 text-sm font-bold leading-snug text-slate-900 dark:text-white">
+                    {item.title}
+                  </h3>
+                  <p className="mt-1.5 text-xs text-slate-600 line-clamp-2 dark:text-slate-300">
+                    {item.subtitle}
+                  </p>
                 </div>
 
                 <div className="mt-4 pt-3 border-t hairline">
-                  <div className="mb-2.5 flex items-center justify-between text-[11px] text-muted">
-                    <span className="font-semibold text-foreground">
+                  <div className="mb-2.5 flex items-center justify-between text-[11px] text-slate-600 dark:text-slate-400">
+                    <span className="font-semibold text-slate-900 dark:text-white">
                       {formatDistance(item.distKm, units)} away
                     </span>
                     <span className="truncate max-w-[140px]">{item.region}</span>
@@ -377,7 +386,7 @@ export function SmartSuggestionsFeed() {
                     <button
                       type="button"
                       onClick={() => handleAction(item)}
-                      className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-brand-600 px-3 text-xs font-bold text-slate-900 dark:text-white transition hover:bg-brand-500 active:scale-[0.98]"
+                      className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-[#1c1c1e] px-3 text-xs font-bold text-white transition hover:bg-black active:scale-[0.98] dark:bg-white dark:text-slate-900 dark:hover:bg-slate-200"
                     >
                       {item.ctaType === 'ride' ? (
                         <Car className="h-3.5 w-3.5" />
@@ -396,7 +405,7 @@ export function SmartSuggestionsFeed() {
                       className={`flex h-8 items-center gap-1 rounded-2xl border px-2.5 text-xs font-semibold transition ${
                         isLiked
                           ? 'border-rose-500/40 bg-rose-500/10 text-rose-600 dark:text-rose-300'
-                          : 'border-black/10 bg-black/[0.03] text-muted hover:bg-black/[0.07] dark:border-white/10 dark:bg-white/[0.05]'
+                          : 'border-black/10 bg-black/[0.04] text-slate-700 hover:bg-black/[0.08] dark:border-white/10 dark:bg-white/[0.08] dark:text-slate-200'
                       }`}
                     >
                       {isLiked ? <Check className="h-3.5 w-3.5" /> : <Heart className="h-3.5 w-3.5" />}
