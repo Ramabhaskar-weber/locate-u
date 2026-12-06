@@ -1,6 +1,7 @@
-from app.api.routes.security import router as security_router
-﻿"""FastAPI application factory for the Locate U backend."""
+"""FastAPI application factory for the Locate U backend."""
 from __future__ import annotations
+
+from app.api.routes.security import router as security_router
 
 import logging
 from contextlib import asynccontextmanager
@@ -82,7 +83,7 @@ def create_app() -> FastAPI:
 
     for r in (system.router, geocode.router, india.router, account.auth, account.saved, extras.router, tts.router):
         app.include_router(r, prefix=API_PREFIX)
-app.include_router(security_router, prefix="/api/v1")
+        app.include_router(security_router, prefix="/api/v1")
 
     @app.get("/.well-known/assetlinks.json", include_in_schema=False)
     async def assetlinks():

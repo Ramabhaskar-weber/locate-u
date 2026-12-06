@@ -1,4 +1,4 @@
-﻿"""SQLAlchemy ORM models."""
+"""SQLAlchemy ORM models."""
 from __future__ import annotations
 
 import uuid

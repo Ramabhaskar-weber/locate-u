@@ -1,4 +1,4 @@
-﻿"""Preview features beyond Stage 1, all using free key-less providers."""
+"""Preview features beyond Stage 1, all using free key-less providers."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone

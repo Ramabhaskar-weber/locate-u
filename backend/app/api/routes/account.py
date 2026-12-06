@@ -1,4 +1,4 @@
-﻿"""Accounts, Phone/Email Authentication, SMS/Email OTP Verification, Profile Management, and Saved Locations Sync."""
+"""Accounts, Phone/Email Authentication, SMS/Email OTP Verification, Profile Management, and Saved Locations Sync."""
 from __future__ import annotations
 
 from datetime import datetime, timezone

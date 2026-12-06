@@ -1,4 +1,4 @@
-﻿"""Application settings, loaded from environment variables / .env files.
+"""Application settings, loaded from environment variables / .env files.
 
 Nothing secret is hard-coded here; defaults are safe for local development
 only. ``APP_ENV=production`` enables stricter validation (see ``validate``).

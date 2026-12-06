@@ -1,4 +1,4 @@
-﻿"""World search and reverse geocoding (Nominatim, cached + throttled)."""
+"""World search and reverse geocoding (Nominatim, cached + throttled)."""
 from __future__ import annotations
 
 from datetime import datetime, timedelta, timezone

@@ -1,4 +1,4 @@
-﻿"""SMS & Email OTP Verification Service."""
+"""SMS & Email OTP Verification Service."""
 from __future__ import annotations
 
 import logging

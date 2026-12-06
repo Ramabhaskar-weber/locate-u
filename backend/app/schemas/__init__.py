@@ -1,4 +1,4 @@
-﻿"""Pydantic request/response models (the typed API contract)."""
+"""Pydantic request/response models (the typed API contract)."""
 from __future__ import annotations
 
 import re
