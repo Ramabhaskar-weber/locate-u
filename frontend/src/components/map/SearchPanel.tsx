@@ -120,7 +120,7 @@ export function SearchPanel() {
           className="h-full min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-[rgb(var(--muted))]"
         />
         {q && <IconButton type="button" label="Clear search" variant="ghost" size="sm" onClick={clear}><X className="h-4 w-4" /></IconButton>}
-        <button type="submit" aria-label="Search" disabled={searchMut.isPending || q.trim().length < 2} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-600 text-white transition hover:bg-brand-700 disabled:opacity-50">
+        <button type="submit" aria-label="Search" disabled={searchMut.isPending || q.trim().length < 2} className="grid h-11 w-11 shrink-0 place-items-center rounded-full bg-brand-600 text-slate-900 dark:text-white transition hover:bg-brand-700 disabled:opacity-50">
           {searchMut.isPending ? <Loader2 className="h-5 w-5 animate-spin" /> : <ArrowRight className="h-5 w-5" />}
         </button>
       </form>

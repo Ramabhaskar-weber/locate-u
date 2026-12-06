@@ -95,7 +95,7 @@ export const IconButton = forwardRef<HTMLButtonElement, ButtonProps & { label: s
       size={size}
       className={cn(
         size === 'sm' ? 'h-8 w-8 !px-0' : size === 'lg' ? 'h-12 w-12 !px-0' : 'h-10 w-10 !px-0',
-        active && '!bg-brand-600 !text-white',
+        active && '!bg-brand-600 !text-slate-900 dark:text-white',
         className,
       )}
       {...p}

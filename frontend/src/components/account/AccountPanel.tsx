@@ -537,7 +537,7 @@ export function AccountPanel() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-bold text-white shadow-sm"
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-1.5 text-xs font-bold text-slate-900 dark:text-white shadow-sm"
                 >
                   <Upload className="h-3.5 w-3.5" />
                   <span>{activeAvatar ? 'Change Photo' : 'Add Profile Photo'}</span>
@@ -931,7 +931,7 @@ export function AccountPanel() {
                     href="https://mail.google.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="shrink-0 rounded-xl bg-brand-600 px-2.5 py-1.5 font-bold text-white"
+                    className="shrink-0 rounded-xl bg-brand-600 px-2.5 py-1.5 font-bold text-slate-900 dark:text-white"
                   >
                     Open Gmail
                   </a>

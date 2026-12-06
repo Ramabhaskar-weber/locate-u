@@ -550,7 +550,7 @@ export default function LanguagePage() {
                       <button
                         type="button"
                         onClick={() => speakPhrase(phrase.teluguScript, 'te-IN')}
-                        className="flex h-9 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700"
+                        className="flex h-9 items-center justify-center gap-1.5 rounded-xl bg-brand-600 px-3 text-xs font-bold text-slate-900 dark:text-white shadow-sm transition hover:bg-brand-700"
                       >
                         <Volume2 className="h-3.5 w-3.5" />
                         <span>Speak Telugu</span>
@@ -712,7 +712,7 @@ export default function LanguagePage() {
                     <button
                       type="button"
                       onClick={() => speakPhrase(translationResult.text, targetLangMeta.bcp47)}
-                      className="inline-flex h-8 items-center gap-1 rounded-xl bg-brand-600 px-2.5 text-xs font-bold text-white"
+                      className="inline-flex h-8 items-center gap-1 rounded-xl bg-brand-600 px-2.5 text-xs font-bold text-slate-900 dark:text-white"
                     >
                       <Volume2 className="h-3.5 w-3.5" /> Speak
                     </button>
@@ -757,7 +757,7 @@ export default function LanguagePage() {
                   <button
                     type="button"
                     onClick={() => speakPhrase(fp.teluguScript, 'te-IN')}
-                    className="shrink-0 rounded-xl bg-brand-600 px-2.5 py-1.5 font-bold text-white"
+                    className="shrink-0 rounded-xl bg-brand-600 px-2.5 py-1.5 font-bold text-slate-900 dark:text-white"
                   >
                     🔊 TE
                   </button>

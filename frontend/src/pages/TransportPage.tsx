@@ -366,7 +366,7 @@ export default function TransportPage() {
                   geo.locate();
                 }}
                 disabled={geo.status === 'locating'}
-                className="flex items-center gap-2 rounded-2xl bg-brand-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-brand-700"
+                className="flex items-center gap-2 rounded-2xl bg-brand-600 px-4 py-2.5 text-xs font-bold text-slate-900 dark:text-white shadow-sm transition hover:bg-brand-700"
               >
                 <Crosshair className={`h-4 w-4 ${geo.status === 'locating' ? 'animate-spin' : ''}`} />
                 <span>{geo.status === 'locating' ? 'Acquiring GPS...' : 'Use Live GPS Pickup'}</span>
@@ -515,7 +515,7 @@ export default function TransportPage() {
                     type="button"
                     onClick={handleLookupDestination}
                     disabled={searchingPlace}
-                    className="rounded-2xl bg-brand-600 px-3.5 text-xs font-bold text-white hover:bg-brand-700"
+                    className="rounded-2xl bg-brand-600 px-3.5 text-xs font-bold text-slate-900 dark:text-white hover:bg-brand-700"
                   >
                     {searchingPlace ? '...' : 'Locate'}
                   </button>
@@ -642,7 +642,7 @@ export default function TransportPage() {
                 href={links.gmapsUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="shrink-0 inline-flex h-10 items-center gap-2 rounded-xl bg-brand-600 px-4 text-xs font-bold text-white hover:bg-brand-700"
+                className="shrink-0 inline-flex h-10 items-center gap-2 rounded-xl bg-brand-600 px-4 text-xs font-bold text-slate-900 dark:text-white hover:bg-brand-700"
               >
                 <MapIcon className="h-4 w-4" />
                 <span>Open in Google Maps</span>
@@ -670,7 +670,7 @@ export default function TransportPage() {
                     href={a.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="mt-4 flex h-9 items-center justify-center gap-1.5 rounded-xl bg-brand-600 text-xs font-semibold text-white"
+                    className="mt-4 flex h-9 items-center justify-center gap-1.5 rounded-xl bg-brand-600 text-xs font-semibold text-slate-900 dark:text-white"
                   >
                     <span>Search Flights</span>
                     <ExternalLink className="h-3 w-3" />
@@ -708,7 +708,7 @@ export default function TransportPage() {
                   href={m.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-3 flex h-8 items-center justify-center gap-1 rounded-xl bg-brand-600 text-xs font-semibold text-white"
+                  className="mt-3 flex h-8 items-center justify-center gap-1 rounded-xl bg-brand-600 text-xs font-semibold text-slate-900 dark:text-white"
                 >
                   <span>Official Metro Portal</span>
                   <ExternalLink className="h-3 w-3" />
@@ -735,7 +735,7 @@ export default function TransportPage() {
                   href={r.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-3 flex h-9 items-center justify-center gap-1 rounded-xl bg-brand-600 text-xs font-semibold text-white"
+                  className="mt-3 flex h-9 items-center justify-center gap-1 rounded-xl bg-brand-600 text-xs font-semibold text-slate-900 dark:text-white"
                 >
                   <span>Open Service</span>
                   <ExternalLink className="h-3 w-3" />
@@ -763,7 +763,7 @@ export default function TransportPage() {
                   href={b.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="mt-3 flex h-8 items-center justify-center gap-1 rounded-xl bg-brand-600 text-xs font-semibold text-white"
+                  className="mt-3 flex h-8 items-center justify-center gap-1 rounded-xl bg-brand-600 text-xs font-semibold text-slate-900 dark:text-white"
                 >
                   <span>Book Bus Tickets</span>
                   <ExternalLink className="h-3 w-3" />

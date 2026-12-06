@@ -101,7 +101,7 @@ export function LocationCard({ sel, config, onClose, onNearby }: { sel: Selectio
   return (
     <article className="flex h-full flex-col" aria-label={`Details for ${title}`}>
       <header className="flex items-start gap-3 px-5 pb-3 pt-4">
-        <div className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-600 text-white shadow-lift">
+        <div className="mt-0.5 grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-brand-600 text-slate-900 dark:text-white shadow-lift">
           <MapPin className="h-5 w-5" />
         </div>
         <div className="min-w-0 flex-1">
@@ -233,7 +233,7 @@ export function LocationCard({ sel, config, onClose, onNearby }: { sel: Selectio
 
 function ActionBtn({ icon, label, onClick, active }: { icon: React.ReactNode; label: string; onClick: () => void; active?: boolean }) {
   return (
-    <button onClick={onClick} aria-pressed={active} className={cn('flex flex-col items-center gap-1 rounded-2xl py-2.5 text-[12px] font-medium transition active:scale-95', active ? 'bg-brand-600 text-white' : 'bg-black/[0.04] hover:bg-black/[0.07] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]')}>
+    <button onClick={onClick} aria-pressed={active} className={cn('flex flex-col items-center gap-1 rounded-2xl py-2.5 text-[12px] font-medium transition active:scale-95', active ? 'bg-brand-600 text-slate-900 dark:text-white' : 'bg-black/[0.04] hover:bg-black/[0.07] dark:bg-white/[0.06] dark:hover:bg-white/[0.1]')}>
       {icon}
       {label}
     </button>

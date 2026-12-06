@@ -250,7 +250,7 @@ export default function GroupPlannerPage() {
                 className="h-9 w-9 rounded-full object-cover ring-2 ring-brand-500/40"
               />
             ) : (
-              <div className="h-9 w-9 rounded-full bg-brand-600 text-white font-bold grid place-items-center">
+              <div className="h-9 w-9 rounded-full bg-brand-600 text-slate-900 dark:text-white font-bold grid place-items-center">
                 {(profile.name || 'T').charAt(0).toUpperCase()}
               </div>
             )}
@@ -314,7 +314,7 @@ export default function GroupPlannerPage() {
                   <button
                     type="button"
                     onClick={handleCopyInvite}
-                    className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-brand-600 text-xs font-bold text-white shadow-sm hover:bg-brand-700 transition"
+                    className="flex items-center gap-1.5 px-3.5 py-2.5 rounded-2xl bg-brand-600 text-xs font-bold text-slate-900 dark:text-white shadow-sm hover:bg-brand-700 transition"
                   >
                     {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                     <span>{copied ? 'Copied Link!' : 'Copy Invite Link'}</span>
@@ -380,7 +380,7 @@ export default function GroupPlannerPage() {
                   />
                   <button
                     type="submit"
-                    className="sm:col-span-2 h-10 flex items-center justify-center gap-1 rounded-2xl bg-brand-600 px-4 text-xs font-bold text-white shadow-sm hover:bg-brand-700 active:scale-95 transition"
+                    className="sm:col-span-2 h-10 flex items-center justify-center gap-1 rounded-2xl bg-brand-600 px-4 text-xs font-bold text-slate-900 dark:text-white shadow-sm hover:bg-brand-700 active:scale-95 transition"
                   >
                     <Plus className="h-4 w-4" />
                     <span>Add Member</span>
@@ -400,7 +400,7 @@ export default function GroupPlannerPage() {
                       className="flex items-center justify-between gap-2 rounded-2xl border border-black/10 bg-black/[0.02] p-3 dark:border-white/10 dark:bg-white/[0.04]"
                     >
                       <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-bold text-slate-900 dark:text-white">
                           {m.name.slice(0, 1).toUpperCase()}
                         </span>
                         <div className="min-w-0">
@@ -481,7 +481,7 @@ export default function GroupPlannerPage() {
                   />
                   <button
                     type="submit"
-                    className="px-4 h-10 rounded-2xl bg-brand-600 text-xs font-bold text-white hover:bg-brand-700"
+                    className="px-4 h-10 rounded-2xl bg-brand-600 text-xs font-bold text-slate-900 dark:text-white hover:bg-brand-700"
                   >
                     Add Note
                   </button>
@@ -520,7 +520,7 @@ export default function GroupPlannerPage() {
                   </div>
                   <button
                     type="submit"
-                    className="w-full flex items-center justify-center gap-1.5 rounded-2xl bg-brand-600 py-3 text-xs font-bold text-white hover:bg-brand-700 transition"
+                    className="w-full flex items-center justify-center gap-1.5 rounded-2xl bg-brand-600 py-3 text-xs font-bold text-slate-900 dark:text-white hover:bg-brand-700 transition"
                   >
                     <Users className="h-4 w-4" /> Create Group Trip Room
                   </button>
@@ -639,7 +639,7 @@ export default function GroupPlannerPage() {
               </select>
               <button
                 type="submit"
-                className="sm:col-span-5 flex items-center justify-center gap-1.5 rounded-2xl bg-brand-600 py-2.5 text-xs font-bold text-white hover:bg-brand-700 transition"
+                className="sm:col-span-5 flex items-center justify-center gap-1.5 rounded-2xl bg-brand-600 py-2.5 text-xs font-bold text-slate-900 dark:text-white hover:bg-brand-700 transition"
               >
                 <Plus className="h-4 w-4" /> Add Expense
               </button>
@@ -756,7 +756,7 @@ export default function GroupPlannerPage() {
 
             <button
               type="submit"
-              className="flex items-center justify-center gap-1.5 w-full rounded-2xl bg-brand-600 py-2.5 text-xs font-bold text-white hover:bg-brand-700 transition"
+              className="flex items-center justify-center gap-1.5 w-full rounded-2xl bg-brand-600 py-2.5 text-xs font-bold text-slate-900 dark:text-white hover:bg-brand-700 transition"
             >
               <Save className="h-4 w-4" /> Save Profile Preferences
             </button>

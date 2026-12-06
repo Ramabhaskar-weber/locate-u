@@ -35,7 +35,7 @@ export default function AboutPage() {
             href="https://www.linkedin.com/in/devarabotla-chidvilas-44b67138a"
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex h-9 items-center gap-2 rounded-full bg-[#0A66C2] px-4 text-xs font-bold text-white shadow-sm transition hover:brightness-110"
+            className="inline-flex h-9 items-center gap-2 rounded-full bg-[#0A66C2] px-4 text-xs font-bold text-slate-900 dark:text-white shadow-sm transition hover:brightness-110"
           >
             <Linkedin className="h-3.5 w-3.5" />
             <span>LinkedIn</span>

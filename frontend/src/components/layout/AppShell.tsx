@@ -1,3 +1,4 @@
+import { SurfaceToggle } from "../ui/SurfaceToggle";
 ﻿import {
   Car,
   Compass,
@@ -146,7 +147,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     cn(
                       'flex h-9 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-all duration-200 active:scale-[0.98]',
                       isActive
-                        ? 'bg-[#2c2c2e] text-white ring-1 ring-white/15 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.6)]'
+                        ? 'bg-[#2c2c2e] text-slate-900 dark:text-white ring-1 ring-white/15 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.6)]'
                         : 'surface-hover',
                     )
                   }
@@ -191,7 +192,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                   className="h-7 w-7 shrink-0 rounded-full object-cover ring-2 ring-brand-500/40"
                 />
               ) : (
-                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-bold text-slate-900 dark:text-white">
                   {displayName.slice(0, 1).toUpperCase()}
                 </span>
               )}
@@ -260,7 +261,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                 </button>
               </div>
             </div>
-          </header>
+            <SurfaceToggle />
+        </header>
         )}
 
         {mobileMenuOpen && (
@@ -286,7 +288,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       className="h-9 w-9 shrink-0 rounded-full object-cover ring-2 ring-brand-500/40"
                     />
                   ) : (
-                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-bold text-white">
+                    <span className="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-brand-600 text-xs font-bold text-slate-900 dark:text-white">
                       {displayName.slice(0, 1).toUpperCase()}
                     </span>
                   )}
@@ -316,7 +318,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                       className={({ isActive }) =>
                         cn(
                           'flex h-10 items-center gap-3 rounded-2xl px-3 text-xs font-semibold transition-colors',
-                          isActive ? 'bg-brand-600 text-white shadow-sm' : 'surface-hover',
+                          isActive ? 'bg-brand-600 text-slate-900 dark:text-white shadow-sm' : 'surface-hover',
                         )
                       }
                     >
@@ -366,8 +368,8 @@ export function AppShell({ children }: { children: ReactNode }) {
                   cn(
                     'flex h-12 flex-col items-center justify-center rounded-full text-[11px] font-semibold transition-colors px-1',
                     isActive
-                      ? 'bg-brand-600/95 text-white shadow-sm'
-                      : 'text-slate-200 hover:text-white',
+                      ? 'bg-brand-600/95 text-slate-900 dark:text-white shadow-sm'
+                      : 'text-slate-800 dark:text-slate-200 hover:text-white',
                   )
                 }
               >
@@ -382,7 +384,7 @@ export function AppShell({ children }: { children: ReactNode }) {
               onClick={() => setMobileMenuOpen((v) => !v)}
               className={cn(
                 'flex h-12 w-full flex-col items-center justify-center rounded-full text-[11px] font-semibold transition-colors px-1',
-                mobileMenuOpen ? 'bg-brand-600/95 text-white shadow-sm' : 'text-slate-200 hover:text-white',
+                mobileMenuOpen ? 'bg-brand-600/95 text-slate-900 dark:text-white shadow-sm' : 'text-slate-800 dark:text-slate-200 hover:text-white',
               )}
             >
               <Menu className="h-4 w-4 shrink-0" />

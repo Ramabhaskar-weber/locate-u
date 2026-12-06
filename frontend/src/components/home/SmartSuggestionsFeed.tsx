@@ -377,7 +377,7 @@ export function SmartSuggestionsFeed() {
                     <button
                       type="button"
                       onClick={() => handleAction(item)}
-                      className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-brand-600 px-3 text-xs font-bold text-white transition hover:bg-brand-500 active:scale-[0.98]"
+                      className="flex h-8 flex-1 items-center justify-center gap-1.5 rounded-2xl bg-brand-600 px-3 text-xs font-bold text-slate-900 dark:text-white transition hover:bg-brand-500 active:scale-[0.98]"
                     >
                       {item.ctaType === 'ride' ? (
                         <Car className="h-3.5 w-3.5" />

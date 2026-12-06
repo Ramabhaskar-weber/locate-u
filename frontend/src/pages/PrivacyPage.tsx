@@ -21,7 +21,7 @@ export default function PrivacyPage() {
       <Card title="Third-Party Services &amp; Data Deletion">
         <p className="text-sm leading-relaxed text-muted">
           Map tiles and geocoding rely on OpenStreetMap / Nominatim. Contact{' '}
-          <a href="mailto:ramachidvilas@gmail.com" className="text-sky-400 underline">ramachidvilas@gmail.com</a>{' '}
+          <a href="mailto:ramachidvilas@gmail.com" className="text-sky-700 dark:text-sky-400 underline">ramachidvilas@gmail.com</a>{' '}
           anytime for data removal.
         </p>
       </Card>

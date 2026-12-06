@@ -25,7 +25,7 @@ export default function SupportPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 pb-12 w-full overflow-x-hidden">
       <header className="pt-2">
-        <div className="inline-flex items-center gap-2 rounded-full bg-sky-500/10 border border-sky-400/25 px-3 py-1 text-xs font-semibold text-sky-400 mb-3">
+        <div className="inline-flex items-center gap-2 rounded-full bg-sky-500/10 border border-sky-400/25 px-3 py-1 text-xs font-semibold text-sky-700 dark:text-sky-400 mb-3">
           <LifeBuoy className="h-3.5 w-3.5" />
           Locate U Help &amp; Support
         </div>
@@ -70,7 +70,7 @@ export default function SupportPage() {
       <Card icon={<ShieldCheck className="h-5 w-5" />} title="Privacy &amp; Legal">
         <p className="text-xs sm:text-sm text-muted">
           Review how Locate U handles GPS coordinates, OTP verification, and local storage on our{' '}
-          <Link to="/privacy" className="text-sky-400 underline font-medium">Privacy Policy</Link> page.
+          <Link to="/privacy" className="text-sky-700 dark:text-sky-400 underline font-medium">Privacy Policy</Link> page.
         </p>
       </Card>
     </div>

@@ -206,13 +206,13 @@ export default function HomePage() {
         <div className="relative z-10 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="space-y-5 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3.5 py-1 text-xs font-semibold backdrop-blur-md">
-                <Sparkles className="h-3.5 w-3.5 text-zinc-300" />
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.06] dark:bg-white/10 px-3.5 py-1 text-xs font-semibold backdrop-blur-md">
+                <Sparkles className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
                 {greeting()}, {activeUserName}</span><span className="hidden">
               </span>
 
               {mapUser ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-xs font-semibold text-emerald-300">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   Live GPS Active ({mapUser.lat.toFixed(3)}°N, {mapUser.lon.toFixed(3)}°E)
                 </span>
@@ -220,7 +220,7 @@ export default function HomePage() {
                 <button
                   type="button"
                   onClick={() => geo.locate()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-white/10 border border-white/15 px-3 py-1 text-xs font-semibold text-zinc-200 hover:bg-white/15"
+                  className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.06] dark:bg-white/10 border border-black/10 dark:border-white/15 px-3 py-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:bg-white/15"
                 >
                   <Crosshair className="h-3.5 w-3.5" />
                   Detect Current Location
@@ -235,7 +235,7 @@ export default function HomePage() {
               </span>
             </h1>
 
-            <p className="max-w-xl text-sm text-slate-300 sm:text-base">
+            <p className="max-w-xl text-sm text-slate-700 dark:text-slate-300 sm:text-base">
               Search destinations, iconic restaurants, hotels, and nearby essentials—then pre-fill your ride on Rapido, Ola, or Uber or translate live with local drivers.
             </p>
 
@@ -244,19 +244,19 @@ export default function HomePage() {
               className="flex flex-col gap-2 sm:flex-row sm:items-center rounded-3xl sm:rounded-full bg-white/15 p-2 sm:pl-5 backdrop-blur-md ring-1 ring-white/25"
             >
               <div className="flex flex-1 items-center gap-2.5 px-2 sm:px-0">
-                <Search className="h-5 w-5 shrink-0 text-zinc-300" />
+                <Search className="h-5 w-5 shrink-0 text-zinc-700 dark:text-zinc-300" />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search places, restaurants, hotels, or coordinates..."
-                  className="h-10 min-w-0 flex-1 bg-transparent text-sm sm:text-base text-white placeholder:text-slate-300/80 outline-none"
+                  className="h-10 min-w-0 flex-1 bg-transparent text-sm sm:text-base text-slate-900 dark:text-white placeholder:text-slate-300/80 outline-none"
                 />
               </div>
               <Button
                 type="submit"
                 variant="primary"
                 size="md"
-                className="rounded-full bg-brand-600 hover:bg-brand-500 text-white px-5"
+                className="rounded-full bg-brand-600 hover:bg-brand-500 text-slate-900 dark:text-white px-5"
                 icon={<ArrowRight className="h-4 w-4" />}
               >
                 Explore
@@ -351,7 +351,7 @@ export default function HomePage() {
                   onClick={() =>
                     navigate(`/transport?dest=${encodeURIComponent(item.name)}&lat=${item.lat}&lon=${item.lon}`)
                   }
-                  className="flex h-8 items-center justify-center gap-1 rounded-xl bg-brand-600 text-xs font-bold text-white"
+                  className="flex h-8 items-center justify-center gap-1 rounded-xl bg-brand-600 text-xs font-bold text-slate-900 dark:text-white"
                 >
                   <Car className="h-3.5 w-3.5" /> Book Ride
                 </button>

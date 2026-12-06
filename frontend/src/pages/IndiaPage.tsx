@@ -91,7 +91,7 @@ export default function IndiaPage() {
                   <span><b className="tabular-nums">{s.place_count}</b> <span className="text-muted">places</span></span>
                 </div>
                 <div className="mt-auto flex gap-2 pt-4">
-                  <Link to={`/india/${s.code}`} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand-600 text-[13px] font-medium text-white transition hover:bg-brand-700">
+                  <Link to={`/india/${s.code}`} className="inline-flex h-9 flex-1 items-center justify-center gap-1.5 rounded-full bg-brand-600 text-[13px] font-medium text-slate-900 dark:text-white transition hover:bg-brand-700">
                     Explore <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                   <button

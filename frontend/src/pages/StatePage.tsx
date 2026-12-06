@@ -106,16 +106,16 @@ export default function StatePage() {
             {detail.isPending && <SkeletonList rows={6} />}
             {!detail.isPending && (
               <li>
-                <button onClick={() => pickDistrict('')} className={cn('flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm', !districtId ? 'bg-brand-600 text-white' : 'surface-hover')}>
+                <button onClick={() => pickDistrict('')} className={cn('flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-sm', !districtId ? 'bg-brand-600 text-slate-900 dark:text-white' : 'surface-hover')}>
                   <span>All districts</span>
                 </button>
               </li>
             )}
             {shownDistricts.map((d) => (
               <li key={d.id}>
-                <button onClick={() => pickDistrict(d.id)} className={cn('flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm', d.id === districtId ? 'bg-brand-600 text-white' : 'surface-hover')}>
+                <button onClick={() => pickDistrict(d.id)} className={cn('flex w-full items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-sm', d.id === districtId ? 'bg-brand-600 text-slate-900 dark:text-white' : 'surface-hover')}>
                   <span className="truncate">{d.name}</span>
-                  <span className={cn('shrink-0 text-[12px] tabular-nums', d.id === districtId ? 'text-white/80' : 'text-muted')}>{d.place_count}</span>
+                  <span className={cn('shrink-0 text-[12px] tabular-nums', d.id === districtId ? 'text-slate-800 dark:text-white/90' : 'text-muted')}>{d.place_count}</span>
                 </button>
               </li>
             ))}

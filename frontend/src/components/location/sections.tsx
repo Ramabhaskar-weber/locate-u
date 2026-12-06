@@ -149,7 +149,7 @@ export function NearbySection({ p, config, onShow }: { p: LatLon; config?: AppCo
             key={c.id}
             onClick={() => { setCat(cat === c.id ? null : c.id); if (cat === c.id) onShow([]); }}
             aria-pressed={cat === c.id}
-            className={cn('chip border transition', cat === c.id ? 'border-brand-600 bg-brand-600 text-white' : 'hairline surface-hover')}
+            className={cn('chip border transition', cat === c.id ? 'border-brand-600 bg-brand-600 text-slate-900 dark:text-white' : 'hairline surface-hover')}
           >
             {NEARBY_ICONS[c.id]} {c.label}
           </button>

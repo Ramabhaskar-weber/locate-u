@@ -44,10 +44,10 @@ function formatChatInline(text: string) {
       <span key={li} className="block mb-1 last:mb-0">
         {parts.map((part, pi) => {
           if (part.startsWith('**') && part.endsWith('**')) {
-            return <strong key={pi} className="font-semibold text-white">{part.slice(2, -2)}</strong>;
+            return <strong key={pi} className="font-semibold text-slate-900 dark:text-white">{part.slice(2, -2)}</strong>;
           }
           if (part.startsWith('`') && part.endsWith('`')) {
-            return <code key={pi} className="rounded bg-white/10 px-1 py-0.5 text-[11px]">{part.slice(1, -1)}</code>;
+            return <code key={pi} className="rounded bg-black/[0.06] dark:bg-white/10 px-1 py-0.5 text-[11px]">{part.slice(1, -1)}</code>;
           }
           return <span key={pi}>{part}</span>;
         })}
@@ -439,13 +439,13 @@ export default function ExploreHubPage() {
       {tab === 'utilities' && (
         <Card title="Public Utility Finder" subtitle="Clean public restrooms, fuel/EV stations, 24/7 hospitals, ATMs and clean water points." icon={<Droplet className="h-5 w-5" />}>
           <div className="mb-4 flex flex-wrap gap-2">
-            <button onClick={() => setUtilityFilter('all')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'all' ? 'bg-brand-600 text-white' : 'bg-black/5 dark:bg-white/10'}`}>All Facilities</button>
-            <button onClick={() => setUtilityFilter('toilets')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'toilets' ? 'bg-brand-600 text-white' : 'bg-black/5 dark:bg-white/10'}`}>🚻 Clean Toilets</button>
-            <button onClick={() => setUtilityFilter('petrol')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'petrol' ? 'bg-brand-600 text-white' : 'bg-black/5 dark:bg-white/10'}`}>⛽ Fuel & EV</button>
-            <button onClick={() => setUtilityFilter('hospitals')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'hospitals' ? 'bg-brand-600 text-white' : 'bg-black/5 dark:bg-white/10'}`}>🏥 24/7 Hospitals</button>
-            <button onClick={() => setUtilityFilter('water')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'water' ? 'bg-brand-600 text-white' : 'bg-black/5 dark:bg-white/10'}`}>💧 RO Water ATMs</button>
-            <button onClick={() => setUtilityFilter('atm')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'atm' ? 'bg-brand-600 text-white' : 'bg-black/5 dark:bg-white/10'}`}>🏧 ATMs</button>
-            <button onClick={() => setUtilityFilter('police')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'police' ? 'bg-brand-600 text-white' : 'bg-black/5 dark:bg-white/10'}`}>🚓 Police Assistance</button>
+            <button onClick={() => setUtilityFilter('all')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'all' ? 'bg-brand-600 text-slate-900 dark:text-white' : 'bg-black/5 dark:bg-white/10'}`}>All Facilities</button>
+            <button onClick={() => setUtilityFilter('toilets')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'toilets' ? 'bg-brand-600 text-slate-900 dark:text-white' : 'bg-black/5 dark:bg-white/10'}`}>🚻 Clean Toilets</button>
+            <button onClick={() => setUtilityFilter('petrol')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'petrol' ? 'bg-brand-600 text-slate-900 dark:text-white' : 'bg-black/5 dark:bg-white/10'}`}>⛽ Fuel & EV</button>
+            <button onClick={() => setUtilityFilter('hospitals')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'hospitals' ? 'bg-brand-600 text-slate-900 dark:text-white' : 'bg-black/5 dark:bg-white/10'}`}>🏥 24/7 Hospitals</button>
+            <button onClick={() => setUtilityFilter('water')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'water' ? 'bg-brand-600 text-slate-900 dark:text-white' : 'bg-black/5 dark:bg-white/10'}`}>💧 RO Water ATMs</button>
+            <button onClick={() => setUtilityFilter('atm')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'atm' ? 'bg-brand-600 text-slate-900 dark:text-white' : 'bg-black/5 dark:bg-white/10'}`}>🏧 ATMs</button>
+            <button onClick={() => setUtilityFilter('police')} className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition ${utilityFilter === 'police' ? 'bg-brand-600 text-slate-900 dark:text-white' : 'bg-black/5 dark:bg-white/10'}`}>🚓 Police Assistance</button>
           </div>
 
           <div className="mb-4">
@@ -496,7 +496,7 @@ export default function ExploreHubPage() {
                 <div className="mt-4 pt-3 border-t hairline flex gap-2">
                   <a
                     href={`/transport?dest=${encodeURIComponent(u.name + ', ' + u.address)}`}
-                    className="flex-1 flex h-8 items-center justify-center gap-1 rounded-xl bg-brand-600 text-[11px] font-semibold text-white hover:bg-brand-700 transition"
+                    className="flex-1 flex h-8 items-center justify-center gap-1 rounded-xl bg-brand-600 text-[11px] font-semibold text-slate-900 dark:text-white hover:bg-brand-700 transition"
                   >
                     <Car className="h-3 w-3" /> <span>Ride Here</span>
                   </a>
@@ -525,9 +525,9 @@ export default function ExploreHubPage() {
         <div className="space-y-6">
           <Card title="AI Travel Itinerary Generator" subtitle="Generate personalized schedules based on your travel length." icon={<Bot className="h-5 w-5" />}>
             <div className="flex flex-wrap gap-2 mb-4">
-              <button onClick={() => setAiDays('1')} className={`px-4 py-2 rounded-2xl text-xs font-semibold ${aiDays === '1' ? 'bg-brand-600 text-white' : 'bg-black/5 dark:bg-white/10'}`}>1-Day Express</button>
-              <button onClick={() => setAiDays('3')} className={`px-4 py-2 rounded-2xl text-xs font-semibold ${aiDays === '3' ? 'bg-brand-600 text-white' : 'bg-black/5 dark:bg-white/10'}`}>3-Day Deep Dive</button>
-              <button onClick={() => setAiDays('weekend')} className={`px-4 py-2 rounded-2xl text-xs font-semibold ${aiDays === 'weekend' ? 'bg-brand-600 text-white' : 'bg-black/5 dark:bg-white/10'}`}>Weekend Getaway</button>
+              <button onClick={() => setAiDays('1')} className={`px-4 py-2 rounded-2xl text-xs font-semibold ${aiDays === '1' ? 'bg-brand-600 text-slate-900 dark:text-white' : 'bg-black/5 dark:bg-white/10'}`}>1-Day Express</button>
+              <button onClick={() => setAiDays('3')} className={`px-4 py-2 rounded-2xl text-xs font-semibold ${aiDays === '3' ? 'bg-brand-600 text-slate-900 dark:text-white' : 'bg-black/5 dark:bg-white/10'}`}>3-Day Deep Dive</button>
+              <button onClick={() => setAiDays('weekend')} className={`px-4 py-2 rounded-2xl text-xs font-semibold ${aiDays === 'weekend' ? 'bg-brand-600 text-slate-900 dark:text-white' : 'bg-black/5 dark:bg-white/10'}`}>Weekend Getaway</button>
             </div>
             
             <div className="rounded-2xl border border-black/10 bg-black/[0.02] p-5 dark:border-white/10 dark:bg-white/[0.04] space-y-3">
@@ -556,13 +556,13 @@ export default function ExploreHubPage() {
                   : 'Open Feature';
                 return (
                   <div key={i} className={`flex flex-col ${m.sender === 'user' ? 'items-end' : 'items-start'}`}>
-                    <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${m.sender === 'user' ? 'bg-brand-600 text-white shadow-md' : 'bg-black/5 dark:bg-white/10 whitespace-pre-wrap border border-white/10'}`}>
+                    <div className={`max-w-[88%] rounded-2xl px-4 py-2.5 text-xs leading-relaxed ${m.sender === 'user' ? 'bg-brand-600 text-slate-900 dark:text-white shadow-md' : 'bg-black/5 dark:bg-white/10 whitespace-pre-wrap border border-black/10 dark:border-white/10'}`}>
                       {cleanText}
                     </div>
                     {m.sender === 'ai' && (
                       <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
                         {openMatches.map((route, idx) => (
-                          <button key={idx} type="button" onClick={() => navigate(route)} className="rounded-xl bg-cyan-500/20 border border-cyan-400/30 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/30 transition">
+                          <button key={idx} type="button" onClick={() => navigate(route)} className="rounded-xl bg-cyan-500/20 border border-cyan-400/30 px-2.5 py-1 text-[11px] font-semibold text-cyan-900 dark:text-cyan-200 hover:bg-cyan-500/30 transition">
                             {labelFor(route)}
                           </button>
                         ))}
@@ -575,12 +575,12 @@ export default function ExploreHubPage() {
                               addExpense({ title: em[1].trim(), amount: Number(em[2]) || 0, category: cat, paidBy: 'Self' });
                               toast(`Added ₹${em[2]} (${em[1].trim()}) to Travel Wallet!`, { tone: 'success' });
                             }}
-                            className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 hover:bg-emerald-500/30 transition"
+                            className="inline-flex items-center gap-1 rounded-xl bg-emerald-500/20 border border-emerald-400/30 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 dark:text-emerald-200 hover:bg-emerald-500/30 transition"
                           >
                             <Wallet className="h-3 w-3" /> Add ₹{em[2]} to Wallet
                           </button>
                         ))}
-                        <button type="button" onClick={() => speakPhrase(cleanText.slice(0, 300), 'en-IN')} className="inline-flex items-center gap-1 rounded-xl bg-white/10 px-2 py-1 text-[10px] text-muted hover:text-white transition" title="Read aloud">
+                        <button type="button" onClick={() => speakPhrase(cleanText.slice(0, 300), 'en-IN')} className="inline-flex items-center gap-1 rounded-xl bg-black/[0.06] dark:bg-white/10 px-2 py-1 text-[10px] text-muted hover:text-white transition" title="Read aloud">
                           <Volume2 className="h-3 w-3" /> Speak
                         </button>
                       </div>
@@ -590,7 +590,7 @@ export default function ExploreHubPage() {
               })}
               {chatLoading && (
                 <div className="flex justify-start">
-                  <div className="inline-flex items-center gap-3 rounded-2xl border border-cyan-400/25 bg-cyan-500/10 px-4 py-3 text-xs text-cyan-200 shadow-sm">
+                  <div className="inline-flex items-center gap-3 rounded-2xl border border-cyan-400/25 bg-cyan-500/10 px-4 py-3 text-xs text-cyan-900 dark:text-cyan-200 shadow-sm">
                     <Sparkles className="h-4 w-4 text-cyan-400 animate-spin" />
                     <span className="font-medium">Locate U AI is analyzing</span>
                     <span className="flex items-center gap-1">
@@ -608,9 +608,9 @@ export default function ExploreHubPage() {
                 {chatAttachment.mime.startsWith('image/') ? (
                   <img src={chatAttachment.dataUrl} alt="Upload preview" className="h-7 w-7 rounded-lg object-cover" />
                 ) : (
-                  <FileText className="h-4 w-4 text-cyan-300" />
+                  <FileText className="h-4 w-4 text-cyan-800 dark:text-cyan-300" />
                 )}
-                <span className="max-w-[200px] truncate font-medium text-cyan-200">{chatAttachment.name}</span>
+                <span className="max-w-[200px] truncate font-medium text-cyan-900 dark:text-cyan-200">{chatAttachment.name}</span>
                 <button type="button" onClick={() => setChatAttachment(null)} className="rounded-full p-0.5 hover:bg-white/10" aria-label="Remove attachment">
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -619,7 +619,7 @@ export default function ExploreHubPage() {
 
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               {['Plan 2-day trip near me', 'Best food spots nearby', 'Check weather & alerts', 'Telugu phrases for auto'].map((chip) => (
-                <button key={chip} type="button" onClick={() => setChatInput(chip)} className="rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-slate-200 hover:bg-white/20 transition">
+                <button key={chip} type="button" onClick={() => setChatInput(chip)} className="rounded-full bg-black/[0.06] dark:bg-white/10 px-2.5 py-1 text-[11px] text-slate-800 dark:text-slate-200 hover:bg-white/20 transition">
                   {chip}
                 </button>
               ))}
@@ -629,7 +629,7 @@ export default function ExploreHubPage() {
                   const init = [{ sender: 'ai' as const, text: 'Started a fresh chat! Ask me anything or upload a ticket, bill, or photo.' }];
                   setChatMessages(saveChat(init));
                 }}
-                className="ml-auto inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-1 text-[11px] text-amber-300 hover:bg-white/20 transition"
+                className="ml-auto inline-flex items-center gap-1 rounded-full bg-black/[0.06] dark:bg-white/10 px-2.5 py-1 text-[11px] text-amber-800 dark:text-amber-300 hover:bg-white/20 transition"
               >
                 <RotateCcw className="h-3 w-3" /> New Chat
               </button>
@@ -639,7 +639,7 @@ export default function ExploreHubPage() {
                 type="button"
                 onClick={startVoiceInput}
                 title="Voice input"
-                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border transition ${listeningMic ? 'border-red-400 bg-red-500/20 text-red-300 animate-pulse' : 'border-white/15 bg-white/10 text-cyan-300 hover:bg-white/20'}`}
+                className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border transition ${listeningMic ? 'border-red-400 bg-red-500/20 text-red-300 animate-pulse' : 'border-black/10 dark:border-white/15 bg-black/[0.06] dark:bg-white/10 text-cyan-800 dark:text-cyan-300 hover:bg-white/20'}`}
               >
                 <Mic className="h-4 w-4" />
               </button>

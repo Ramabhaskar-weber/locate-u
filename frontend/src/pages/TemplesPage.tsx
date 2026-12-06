@@ -1152,7 +1152,7 @@ export default function TemplesPage() {
   function renderTempleCard(t: TempleItem & { distanceKm: number | null }) {
     const isShort = t.distanceKm !== null && t.distanceKm < SHORT_DISTANCE_KM;
     return (
-      <Card key={t.id} className="overflow-hidden border border-white/10 bg-white/[0.03] p-0 flex flex-col">
+      <Card key={t.id} className="overflow-hidden border border-black/10 dark:border-white/10 bg-white/[0.03] p-0 flex flex-col">
         <div className="relative h-48 w-full overflow-hidden bg-slate-900">
           <img
             src={t.image}
@@ -1163,7 +1163,7 @@ export default function TemplesPage() {
           <div className="absolute inset-0 bg-gradient-to-t from-slate-950/90 via-slate-950/25 to-transparent" />
           <div className="absolute left-3 top-3 flex flex-wrap gap-1.5">
             <Badge className="bg-amber-500/90 text-slate-950 font-semibold border-0">{t.category}</Badge>
-            <Badge className="bg-slate-900/85 text-amber-200 border border-amber-400/30">{t.era}</Badge>
+            <Badge className="bg-slate-900/85 text-amber-900 dark:text-amber-200 border border-amber-400/30">{t.era}</Badge>
             {t.distanceKm !== null && (
               <Badge className={isShort ? 'bg-emerald-500/90 text-slate-950 font-semibold border-0' : 'bg-sky-500/90 text-slate-950 font-semibold border-0'}>
                 {formatDistance(t.distanceKm)} away
@@ -1171,20 +1171,20 @@ export default function TemplesPage() {
             )}
           </div>
           <div className="absolute bottom-3 left-3 right-3">
-            <h3 className="text-base font-bold text-white leading-snug">{t.name}</h3>
-            <p className="text-xs text-slate-200 flex items-center gap-1 mt-0.5">
-              <MapPin className="h-3.5 w-3.5 text-amber-400 shrink-0" />
+            <h3 className="text-base font-bold text-slate-900 dark:text-white leading-snug">{t.name}</h3>
+            <p className="text-xs text-slate-800 dark:text-slate-200 flex items-center gap-1 mt-0.5">
+              <MapPin className="h-3.5 w-3.5 text-amber-700 dark:text-amber-400 shrink-0" />
               {t.city}, {t.state}
             </p>
           </div>
         </div>
 
         <div className="flex flex-1 flex-col gap-3 p-4">
-          <div className="space-y-1.5 text-xs text-slate-300">
-            <p><span className="text-amber-300 font-medium">Deity:</span> {t.deity}</p>
-            <p><span className="text-emerald-300 font-medium">Great Saint:</span> {t.saintName}</p>
-            <p><span className="text-sky-300 font-medium">Darshan:</span> {t.bestTime}</p>
-            <p className="text-slate-400 leading-relaxed line-clamp-2">{t.highlights}</p>
+          <div className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300">
+            <p><span className="text-amber-800 dark:text-amber-300 font-medium">Deity:</span> {t.deity}</p>
+            <p><span className="text-emerald-800 dark:text-emerald-300 font-medium">Great Saint:</span> {t.saintName}</p>
+            <p><span className="text-sky-800 dark:text-sky-300 font-medium">Darshan:</span> {t.bestTime}</p>
+            <p className="text-slate-600 dark:text-slate-400 leading-relaxed line-clamp-2">{t.highlights}</p>
           </div>
 
           <button
@@ -1193,51 +1193,51 @@ export default function TemplesPage() {
               setSelectedTemple(t);
               setAiStory(null);
             }}
-            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 transition"
+            className="inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-500/25 transition"
           >
             <History className="h-3.5 w-3.5" /> Full Temple &amp; Saint Story
           </button>
 
           {isShort ? (
             <div className="mt-auto rounded-2xl border border-emerald-400/20 bg-emerald-500/10 p-3 space-y-2">
-              <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-300">
+              <p className="text-[11px] font-semibold uppercase tracking-wider text-emerald-800 dark:text-emerald-300">
                 Short-Distance Ride Options ({formatDistance(t.distanceKm!)})
               </p>
               <div className="grid grid-cols-3 gap-2">
                 <button
                   type="button"
                   onClick={() => openLocalRide('bike', t.name, t.lat, t.lon)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-emerald-500/30 transition"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-black/[0.06] dark:bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-emerald-500/30 transition"
                 >
-                  <Bike className="h-3.5 w-3.5 text-emerald-300" /> Bike
+                  <Bike className="h-3.5 w-3.5 text-emerald-800 dark:text-emerald-300" /> Bike
                 </button>
                 <button
                   type="button"
                   onClick={() => openLocalRide('auto', t.name, t.lat, t.lon)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-emerald-500/30 transition"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-black/[0.06] dark:bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-emerald-500/30 transition"
                 >
-                  <Navigation className="h-3.5 w-3.5 text-amber-300" /> Auto
+                  <Navigation className="h-3.5 w-3.5 text-amber-800 dark:text-amber-300" /> Auto
                 </button>
                 <button
                   type="button"
                   onClick={() => openLocalRide('car', t.name, t.lat, t.lon)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-emerald-500/30 transition"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-black/[0.06] dark:bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-emerald-500/30 transition"
                 >
-                  <Car className="h-3.5 w-3.5 text-sky-300" /> Car
+                  <Car className="h-3.5 w-3.5 text-sky-800 dark:text-sky-300" /> Car
                 </button>
               </div>
             </div>
           ) : (
             <div className="mt-auto rounded-2xl border border-sky-400/20 bg-sky-500/10 p-3 space-y-2.5">
               <div>
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-300">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-sky-800 dark:text-sky-300">
                   Long-Distance Travel {t.distanceKm !== null ? `(${formatDistance(t.distanceKm)})` : ''}
                 </p>
-                <p className="text-[11px] text-slate-300 mt-0.5">
+                <p className="text-[11px] text-slate-700 dark:text-slate-300 mt-0.5">
                   {t.hasDirectAirport ? (
-                    <>Direct Airport: <span className="text-emerald-300 font-semibold">{t.airportName} ({t.airportCode})</span> · {t.airportDistanceKm} km</>
+                    <>Direct Airport: <span className="text-emerald-800 dark:text-emerald-300 font-semibold">{t.airportName} ({t.airportCode})</span> · {t.airportDistanceKm} km</>
                   ) : (
-                    <>No Direct Flight · Nearest Airport: <span className="text-amber-300 font-semibold">{t.airportName} ({t.airportCode})</span> · ~{t.airportDistanceKm} km from temple</>
+                    <>No Direct Flight · Nearest Airport: <span className="text-amber-800 dark:text-amber-300 font-semibold">{t.airportName} ({t.airportCode})</span> · ~{t.airportDistanceKm} km from temple</>
                   )}
                 </p>
               </div>
@@ -1246,25 +1246,25 @@ export default function TemplesPage() {
                   href={trainSearchUrl(t.city)}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-sky-500/30 transition"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-black/[0.06] dark:bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-sky-500/30 transition"
                 >
-                  <TrainFront className="h-3.5 w-3.5 text-sky-300" /> Trains
+                  <TrainFront className="h-3.5 w-3.5 text-sky-800 dark:text-sky-300" /> Trains
                 </a>
                 <a
                   href={busSearchUrl(t.city)}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-sky-500/30 transition"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-black/[0.06] dark:bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-sky-500/30 transition"
                 >
-                  <Bus className="h-3.5 w-3.5 text-amber-300" /> Bus
+                  <Bus className="h-3.5 w-3.5 text-amber-800 dark:text-amber-300" /> Bus
                 </a>
                 <a
                   href={flightSearchUrl(t.airportCity, t.airportCode)}
                   target="_blank"
                   rel="noreferrer"
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-sky-500/30 transition"
+                  className="flex items-center justify-center gap-1.5 rounded-xl bg-black/[0.06] dark:bg-white/10 px-2 py-2 text-xs font-medium text-white hover:bg-sky-500/30 transition"
                 >
-                  <Plane className="h-3.5 w-3.5 text-emerald-300" /> {t.hasDirectAirport ? 'Flights' : `Fly ${t.airportCode}`}
+                  <Plane className="h-3.5 w-3.5 text-emerald-800 dark:text-emerald-300" /> {t.hasDirectAirport ? 'Flights' : `Fly ${t.airportCode}`}
                 </a>
               </div>
             </div>
@@ -1283,7 +1283,7 @@ export default function TemplesPage() {
               href={googleMapsRouteUrl(t.lat, t.lon, isShort ? 'driving' : 'transit')}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-white/15 bg-white/5 px-3 text-xs font-medium text-slate-200 hover:bg-white/10 transition"
+              className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-black/10 dark:border-white/15 bg-black/[0.04] dark:bg-white/5 px-3 text-xs font-medium text-slate-800 dark:text-slate-200 hover:bg-white/10 transition"
             >
               Directions <ExternalLink className="h-3 w-3" />
             </a>
@@ -1299,20 +1299,20 @@ export default function TemplesPage() {
       <Card className="border border-amber-400/20 bg-gradient-to-br from-amber-500/10 via-slate-900/70 to-indigo-950/60 p-4 sm:p-6">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-200">
+            <div className="inline-flex items-center gap-2 rounded-full border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-xs font-semibold text-amber-900 dark:text-amber-200">
               <Landmark className="h-3.5 w-3.5" /> Sanatana Dharma · Ancient &amp; Modern Sacred India
             </div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-white tracking-tight">
+            <h1 className="text-2xl sm:text-3xl font-bold text-slate-900 dark:text-white tracking-tight">
               Temples of India
             </h1>
-            <p className="text-sm text-slate-300 max-w-2xl">
+            <p className="text-sm text-slate-700 dark:text-slate-300 max-w-2xl">
               Explore every ancient and modern temple across India—complete with presiding deities, great saints who lived there, mantras, and live GPS routes from where you stand.
             </p>
           </div>
 
-          <div className="rounded-2xl border border-white/10 bg-slate-950/60 p-3.5 w-full lg:w-auto lg:min-w-[260px] space-y-2">
+          <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-slate-950/60 p-3.5 w-full lg:w-auto lg:min-w-[260px] space-y-2">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-semibold text-sky-300 flex items-center gap-1.5">
+              <span className="text-xs font-semibold text-sky-800 dark:text-sky-300 flex items-center gap-1.5">
                 <LocateFixed className="h-3.5 w-3.5" />
                 {user ? 'Your Live Location' : geoStatus === 'locating' ? 'Detecting Live GPS...' : 'GPS Not Detected'}
               </span>
@@ -1320,7 +1320,7 @@ export default function TemplesPage() {
                 {geoStatus === 'locating' ? 'Locating...' : 'Refresh GPS'}
               </Button>
             </div>
-            <p className="text-xs text-slate-300 line-clamp-2">
+            <p className="text-xs text-slate-700 dark:text-slate-300 line-clamp-2">
               {user
                 ? standingAddress || `${user.lat.toFixed(4)}, ${user.lon.toFixed(4)}`
                 : geoError || 'Tap Refresh GPS to sort temples by distance from you.'}
@@ -1334,7 +1334,7 @@ export default function TemplesPage() {
             type="button"
             onClick={() => setActiveTab('temples')}
             className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs sm:text-sm font-semibold transition ${
-              activeTab === 'temples' ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-200 hover:bg-white/15'
+              activeTab === 'temples' ? 'bg-amber-400 text-slate-950' : 'bg-black/[0.06] dark:bg-white/10 text-slate-800 dark:text-slate-200 hover:bg-white/15'
             }`}
           >
             <Landmark className="h-4 w-4" /> Sacred Temples &amp; Saints
@@ -1343,7 +1343,7 @@ export default function TemplesPage() {
             type="button"
             onClick={() => setActiveTab('gods')}
             className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs sm:text-sm font-semibold transition ${
-              activeTab === 'gods' ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-200 hover:bg-white/15'
+              activeTab === 'gods' ? 'bg-amber-400 text-slate-950' : 'bg-black/[0.06] dark:bg-white/10 text-slate-800 dark:text-slate-200 hover:bg-white/15'
             }`}
           >
             <Flame className="h-4 w-4" /> Hindu Gods &amp; Mantras
@@ -1352,7 +1352,7 @@ export default function TemplesPage() {
             type="button"
             onClick={() => setActiveTab('dharma')}
             className={`inline-flex items-center gap-2 rounded-2xl px-4 py-2 text-xs sm:text-sm font-semibold transition ${
-              activeTab === 'dharma' ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-200 hover:bg-white/15'
+              activeTab === 'dharma' ? 'bg-amber-400 text-slate-950' : 'bg-black/[0.06] dark:bg-white/10 text-slate-800 dark:text-slate-200 hover:bg-white/15'
             }`}
           >
             <BookOpen className="h-4 w-4" /> 12 Jyotirlingas &amp; Yatra Guide
@@ -1362,7 +1362,7 @@ export default function TemplesPage() {
         {/* Search Bar for EVERY Temple in India */}
         <div className="mt-4 flex flex-col gap-3 sm:flex-row">
           <div className="relative flex-1">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-600 dark:text-slate-400" />
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
@@ -1397,7 +1397,7 @@ export default function TemplesPage() {
                 className={`rounded-full px-3 py-1.5 text-xs font-medium transition ${
                   category === cat
                     ? 'bg-amber-400 text-slate-950 font-semibold'
-                    : 'bg-white/5 text-slate-300 hover:bg-white/10 border border-white/10'
+                    : 'bg-black/[0.04] dark:bg-white/5 text-slate-700 dark:text-slate-300 hover:bg-white/10 border border-black/10 dark:border-white/10'
                 }`}
               >
                 {cat}
@@ -1408,8 +1408,8 @@ export default function TemplesPage() {
           {(liveResults.length > 0 || liveMsg) && (
             <section className="space-y-3">
               <div className="flex items-center justify-between">
-                <h2 className="text-lg font-bold text-white flex items-center gap-2">
-                  <Search className="h-4 w-4 text-amber-300" /> Live All-India Temple Results
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Search className="h-4 w-4 text-amber-800 dark:text-amber-300" /> Live All-India Temple Results
                 </h2>
                 <button
                   type="button"
@@ -1417,33 +1417,33 @@ export default function TemplesPage() {
                     setLiveResults([]);
                     setLiveMsg(null);
                   }}
-                  className="text-xs text-slate-400 hover:text-white"
+                  className="text-xs text-slate-600 dark:text-slate-400 hover:text-white"
                 >
                   Clear results
                 </button>
               </div>
-              {liveMsg && <p className="text-sm text-amber-200">{liveMsg}</p>}
+              {liveMsg && <p className="text-sm text-amber-900 dark:text-amber-200">{liveMsg}</p>}
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {liveResults.map((p, idx) => {
                   const dist = user ? haversineKm({ lat: user.lat, lon: user.lon }, { lat: p.lat, lon: p.lon }) : null;
                   const isShort = dist !== null && dist < SHORT_DISTANCE_KM;
                   return (
-                    <Card key={`${p.id ?? idx}-${p.lat}`} className="border border-white/10 bg-white/[0.04] p-4 space-y-3">
+                    <Card key={`${p.id ?? idx}-${p.lat}`} className="border border-black/10 dark:border-white/10 bg-white/[0.04] p-4 space-y-3">
                       <div>
                         <div className="flex items-center justify-between gap-2">
-                          <h3 className="font-semibold text-white text-sm line-clamp-1">{p.name}</h3>
+                          <h3 className="font-semibold text-slate-900 dark:text-white text-sm line-clamp-1">{p.name}</h3>
                           {dist !== null && (
-                            <Badge className={isShort ? 'bg-emerald-500/20 text-emerald-300' : 'bg-sky-500/20 text-sky-300'}>
+                            <Badge className={isShort ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300' : 'bg-sky-500/20 text-sky-800 dark:text-sky-300'}>
                               {formatDistance(dist)}
                             </Badge>
                           )}
                         </div>
-                        <p className="text-xs text-slate-400 line-clamp-2 mt-1">{p.display_name}</p>
+                        <p className="text-xs text-slate-600 dark:text-slate-400 line-clamp-2 mt-1">{p.display_name}</p>
                       </div>
                       <button
                         type="button"
                         onClick={() => askAiTempleHistory(p.name, p.display_name)}
-                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25 transition"
+                        className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-amber-400/30 bg-amber-500/15 px-3 py-1.5 text-xs font-semibold text-amber-900 dark:text-amber-200 hover:bg-amber-500/25 transition"
                       >
                         <History className="h-3.5 w-3.5" /> Full History &amp; Saint Info
                       </button>
@@ -1469,7 +1469,7 @@ export default function TemplesPage() {
                               href={trainSearchUrl(p.name)}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex h-8 items-center gap-1 rounded-xl bg-white/10 px-2.5 text-xs text-white hover:bg-sky-500/30"
+                              className="inline-flex h-8 items-center gap-1 rounded-xl bg-black/[0.06] dark:bg-white/10 px-2.5 text-xs text-white hover:bg-sky-500/30"
                             >
                               <TrainFront className="h-3.5 w-3.5" /> Trains
                             </a>
@@ -1477,7 +1477,7 @@ export default function TemplesPage() {
                               href={busSearchUrl(p.name)}
                               target="_blank"
                               rel="noreferrer"
-                              className="inline-flex h-8 items-center gap-1 rounded-xl bg-white/10 px-2.5 text-xs text-white hover:bg-sky-500/30"
+                              className="inline-flex h-8 items-center gap-1 rounded-xl bg-black/[0.06] dark:bg-white/10 px-2.5 text-xs text-white hover:bg-sky-500/30"
                             >
                               <Bus className="h-3.5 w-3.5" /> Bus
                             </a>
@@ -1495,12 +1495,12 @@ export default function TemplesPage() {
             <section className="space-y-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                    <Bike className="h-5 w-5 text-emerald-400" /> Nearby &amp; Short-Distance Temples (&lt; {SHORT_DISTANCE_KM} km)
+                  <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                    <Bike className="h-5 w-5 text-emerald-700 dark:text-emerald-400" /> Nearby &amp; Short-Distance Temples (&lt; {SHORT_DISTANCE_KM} km)
                   </h2>
-                  <p className="text-xs text-slate-400">Quick Bike, Auto &amp; Car ride options from your current location</p>
+                  <p className="text-xs text-slate-600 dark:text-slate-400">Quick Bike, Auto &amp; Car ride options from your current location</p>
                 </div>
-                <Badge className="bg-emerald-500/20 text-emerald-300 border-emerald-400/30">
+                <Badge className="bg-emerald-500/20 text-emerald-800 dark:text-emerald-300 border-emerald-400/30">
                   {nearbyTemples.length} nearby
                 </Badge>
               </div>
@@ -1511,20 +1511,20 @@ export default function TemplesPage() {
           <section className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h2 className="text-xl font-bold text-white flex items-center gap-2">
-                  <Plane className="h-5 w-5 text-sky-400" />
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white flex items-center gap-2">
+                  <Plane className="h-5 w-5 text-sky-700 dark:text-sky-400" />
                   {user ? `Long-Distance Sacred Temples (≥ ${SHORT_DISTANCE_KM} km)` : 'Famous Ancient & Modern Temples Across India'}
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Trains, Bus &amp; Direct Flights — plus Nearest Airport info &amp; full Saint biographies
                 </p>
               </div>
-              <Badge className="bg-sky-500/20 text-sky-300 border-sky-400/30">
+              <Badge className="bg-sky-500/20 text-sky-800 dark:text-sky-300 border-sky-400/30">
                 {longDistanceTemples.length} temples
               </Badge>
             </div>
             {filtered.length === 0 ? (
-              <Card className="p-8 text-center space-y-3 text-sm text-slate-400">
+              <Card className="p-8 text-center space-y-3 text-sm text-slate-600 dark:text-slate-400">
                 <p>No curated temple matched “{query}”. Tap below to locate &amp; read the history of any temple in India:</p>
                 <div className="flex flex-wrap justify-center gap-2">
                   <Button onClick={() => searchAnyTempleInIndia()}>
@@ -1550,10 +1550,10 @@ export default function TemplesPage() {
           <Card className="border border-amber-400/25 bg-slate-950/60 p-4 space-y-3">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-sm font-bold text-amber-300 flex items-center gap-2">
+                <h2 className="text-sm font-bold text-amber-800 dark:text-amber-300 flex items-center gap-2">
                   <Volume2 className="h-4 w-4" /> Multi-Language Clear Mantra Voice
                 </h2>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Choose your language — automatically selects the clearest natural voice on your device
                 </p>
               </div>
@@ -1562,7 +1562,7 @@ export default function TemplesPage() {
                   type="button"
                   onClick={() => setVoiceRate(0.78)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                    voiceRate < 0.85 ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-300 hover:bg-white/15'
+                    voiceRate < 0.85 ? 'bg-amber-400 text-slate-950' : 'bg-black/[0.06] dark:bg-white/10 text-slate-700 dark:text-slate-300 hover:bg-white/15'
                   }`}
                 >
                   Slow &amp; Clear
@@ -1571,7 +1571,7 @@ export default function TemplesPage() {
                   type="button"
                   onClick={() => setVoiceRate(0.95)}
                   className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                    voiceRate >= 0.85 ? 'bg-amber-400 text-slate-950' : 'bg-white/10 text-slate-300 hover:bg-white/15'
+                    voiceRate >= 0.85 ? 'bg-amber-400 text-slate-950' : 'bg-black/[0.06] dark:bg-white/10 text-slate-700 dark:text-slate-300 hover:bg-white/15'
                   }`}
                 >
                   Normal
@@ -1596,7 +1596,7 @@ export default function TemplesPage() {
                   className={`rounded-full px-3 py-1.5 text-xs font-semibold transition ${
                     voiceLang === l.code
                       ? 'bg-amber-400 text-slate-950 shadow-sm'
-                      : 'bg-white/5 text-slate-200 border border-white/10 hover:bg-white/10'
+                      : 'bg-black/[0.04] dark:bg-white/5 text-slate-800 dark:text-slate-200 border border-black/10 dark:border-white/10 hover:bg-white/10'
                   }`}
                 >
                   {l.native} {l.native !== l.label ? `(${l.label})` : ''}
@@ -1616,17 +1616,17 @@ export default function TemplesPage() {
               return (
                 <Card key={g.id} className="border border-amber-400/20 bg-white/[0.03] p-5 space-y-3.5">
                   <div>
-                    <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">{g.title}</p>
-                    <h2 className="text-lg font-bold text-white mt-0.5">{g.name}</h2>
+                    <p className="text-xs font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">{g.title}</p>
+                    <h2 className="text-lg font-bold text-slate-900 dark:text-white mt-0.5">{g.name}</h2>
                   </div>
 
                   <div className="rounded-2xl border border-amber-400/25 bg-amber-500/10 p-3.5 space-y-2.5">
                     <div className="space-y-1">
-                      <p className="text-base font-bold text-amber-200">“{localized.mantra}”</p>
+                      <p className="text-base font-bold text-amber-900 dark:text-amber-200">“{localized.mantra}”</p>
                       {voiceLang !== 'en-IN' && (
                         <p className="text-[11px] text-amber-300/80">{g.mantra}</p>
                       )}
-                      <p className="text-xs text-slate-200 leading-relaxed">{localized.meaning}</p>
+                      <p className="text-xs text-slate-800 dark:text-slate-200 leading-relaxed">{localized.meaning}</p>
                     </div>
                     <div className="flex flex-wrap gap-2 pt-1">
                       <button
@@ -1639,7 +1639,7 @@ export default function TemplesPage() {
                         className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                           isSpeakingMantra
                             ? 'bg-red-500/80 text-white'
-                            : 'bg-amber-400/25 text-amber-100 hover:bg-amber-400/35'
+                            : 'bg-amber-400/25 text-amber-950 dark:text-amber-100 hover:bg-amber-400/35'
                         }`}
                       >
                         {isSpeakingMantra ? <Square className="h-3 w-3" /> : <Volume2 className="h-3.5 w-3.5" />}
@@ -1655,7 +1655,7 @@ export default function TemplesPage() {
                         className={`inline-flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                           isSpeakingFull
                             ? 'bg-red-500/80 text-white'
-                            : 'bg-sky-500/20 text-sky-200 hover:bg-sky-500/30 border border-sky-400/30'
+                            : 'bg-sky-500/20 text-sky-900 dark:text-sky-200 hover:bg-sky-500/30 border border-sky-400/30'
                         }`}
                       >
                         {isSpeakingFull ? <Square className="h-3 w-3" /> : <Volume2 className="h-3.5 w-3.5" />}
@@ -1664,20 +1664,20 @@ export default function TemplesPage() {
                     </div>
                   </div>
 
-                  <p className="text-xs text-slate-300">
-                    <span className="text-sky-300 font-semibold">Sacred Symbols:</span> {g.symbols}
+                  <p className="text-xs text-slate-700 dark:text-slate-300">
+                    <span className="text-sky-800 dark:text-sky-300 font-semibold">Sacred Symbols:</span> {g.symbols}
                   </p>
                   <div className="space-y-1.5">
-                    <p className="text-xs font-semibold text-slate-200">Major Shrines Across India:</p>
+                    <p className="text-xs font-semibold text-slate-800 dark:text-slate-200">Major Shrines Across India:</p>
                     <div className="flex flex-wrap gap-2">
                       {g.famousShrines.map((s) => (
                         <button
                           key={s.name}
                           type="button"
                           onClick={() => openInMap(s.name, s.lat, s.lon, s.city)}
-                          className="inline-flex items-center gap-1 rounded-xl border border-white/10 bg-white/5 px-2.5 py-1.5 text-xs text-slate-200 hover:bg-white/10 transition"
+                          className="inline-flex items-center gap-1 rounded-xl border border-black/10 dark:border-white/10 bg-black/[0.04] dark:bg-white/5 px-2.5 py-1.5 text-xs text-slate-800 dark:text-slate-200 hover:bg-white/10 transition"
                         >
-                          <MapPin className="h-3 w-3 text-amber-400" /> {s.name} ({s.city})
+                          <MapPin className="h-3 w-3 text-amber-700 dark:text-amber-400" /> {s.name} ({s.city})
                         </button>
                       ))}
                     </div>
@@ -1704,8 +1704,8 @@ export default function TemplesPage() {
         <div className="space-y-6">
           <Card className="border border-amber-400/20 bg-white/[0.03] p-5 space-y-4">
             <div>
-              <h2 className="text-xl font-bold text-white">Dwadasha Jyotirlingas (12 Sacred Pillars of Light)</h2>
-              <p className="text-xs text-slate-400 mt-1">
+              <h2 className="text-xl font-bold text-slate-900 dark:text-white">Dwadasha Jyotirlingas (12 Sacred Pillars of Light)</h2>
+              <p className="text-xs text-slate-600 dark:text-slate-400 mt-1">
                 Tap any Jyotirlinga to locate it on the map or read its full history &amp; saints.
               </p>
             </div>
@@ -1715,14 +1715,14 @@ export default function TemplesPage() {
                 return (
                   <div
                     key={j.name}
-                    className="flex items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-950/50 p-3"
+                    className="flex items-center justify-between gap-2 rounded-2xl border border-black/10 dark:border-white/10 bg-slate-950/50 p-3"
                   >
                     <div className="min-w-0">
-                      <p className="text-sm font-semibold text-white truncate">
+                      <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
                         {i + 1}. {j.name}
                       </p>
-                      <p className="text-xs text-slate-400 truncate">{j.place}</p>
-                      {dist !== null && <p className="text-[11px] text-sky-300 mt-0.5">{formatDistance(dist)} away</p>}
+                      <p className="text-xs text-slate-600 dark:text-slate-400 truncate">{j.place}</p>
+                      {dist !== null && <p className="text-[11px] text-sky-800 dark:text-sky-300 mt-0.5">{formatDistance(dist)} away</p>}
                     </div>
                     <div className="flex gap-1.5">
                       <Button size="sm" variant="secondary" onClick={() => askAiTempleHistory(`${j.name} Jyotirlinga`, j.place)}>
@@ -1739,18 +1739,18 @@ export default function TemplesPage() {
           </Card>
 
           <div className="grid gap-5 md:grid-cols-2">
-            <Card className="border border-white/10 bg-white/[0.03] p-5 space-y-2.5">
-              <h3 className="text-base font-bold text-amber-300">Temple Etiquette &amp; Yatra Tips</h3>
-              <ul className="space-y-1.5 text-xs text-slate-300 list-disc pl-4">
+            <Card className="border border-black/10 dark:border-white/10 bg-white/[0.03] p-5 space-y-2.5">
+              <h3 className="text-base font-bold text-amber-800 dark:text-amber-300">Temple Etiquette &amp; Yatra Tips</h3>
+              <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 list-disc pl-4">
                 <li>Wear modest traditional attire (dhoti/kurta or saree/salwar) — mandatory for inner darshan at Tirumala, Rameswaram, and Padmanabhaswamy.</li>
                 <li>Remove footwear at the designated shoe stand before entering the temple prakaram.</li>
                 <li>Perform <strong>Pradakshina</strong> clockwise around the sanctum sanctorum.</li>
-                <li>Book official darshan slots in advance on TTD (<code className="text-amber-200">ttdevasthanams.ap.gov.in</code>) or Shrine Board portals.</li>
+                <li>Book official darshan slots in advance on TTD (<code className="text-amber-900 dark:text-amber-200">ttdevasthanams.ap.gov.in</code>) or Shrine Board portals.</li>
               </ul>
             </Card>
-            <Card className="border border-white/10 bg-white/[0.03] p-5 space-y-2.5">
-              <h3 className="text-base font-bold text-sky-300">Major Sacred Circuits of India</h3>
-              <ul className="space-y-1.5 text-xs text-slate-300 list-disc pl-4">
+            <Card className="border border-black/10 dark:border-white/10 bg-white/[0.03] p-5 space-y-2.5">
+              <h3 className="text-base font-bold text-sky-800 dark:text-sky-300">Major Sacred Circuits of India</h3>
+              <ul className="space-y-1.5 text-xs text-slate-700 dark:text-slate-300 list-disc pl-4">
                 <li><strong>Char Dham (All-India):</strong> Badrinath (North), Jagannath Puri (East), Rameswaram (South), Dwarka (West).</li>
                 <li><strong>Chota Char Dham (Uttarakhand):</strong> Yamunotri, Gangotri, Kedarnath, Badrinath.</li>
                 <li><strong>Pancha Bhoota Stalams:</strong> Kanchipuram (Earth), Thiruvanaikaval (Water), Tiruvannamalai (Fire), Kalahasti (Air), Chidambaram (Space).</li>
@@ -1775,17 +1775,17 @@ export default function TemplesPage() {
               <div>
                 <div className="flex flex-wrap gap-1.5 mb-1.5">
                   <Badge className="bg-amber-500 text-slate-950 font-semibold">{selectedTemple.category}</Badge>
-                  <Badge className="bg-white/10 text-amber-200">{selectedTemple.era} Temple</Badge>
+                  <Badge className="bg-black/[0.06] dark:bg-white/10 text-amber-900 dark:text-amber-200">{selectedTemple.era} Temple</Badge>
                 </div>
-                <h2 className="text-xl font-bold text-white">{selectedTemple.name}</h2>
-                <p className="text-xs text-slate-400">
+                <h2 className="text-xl font-bold text-slate-900 dark:text-white">{selectedTemple.name}</h2>
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   {selectedTemple.city}, {selectedTemple.state} · {selectedTemple.deity}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedTemple(null)}
-                className="rounded-full bg-white/10 p-2 text-slate-300 hover:bg-white/20 hover:text-white"
+                className="rounded-full bg-black/[0.06] dark:bg-white/10 p-2 text-slate-700 dark:text-slate-300 hover:bg-white/20 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
@@ -1794,21 +1794,21 @@ export default function TemplesPage() {
             <img
               src={selectedTemple.image}
               alt={selectedTemple.name}
-              className="h-52 w-full rounded-2xl object-cover border border-white/10"
+              className="h-52 w-full rounded-2xl object-cover border border-black/10 dark:border-white/10"
             />
 
             <div className="space-y-2">
-              <h3 className="text-sm font-bold text-sky-300 flex items-center gap-1.5">
+              <h3 className="text-sm font-bold text-sky-800 dark:text-sky-300 flex items-center gap-1.5">
                 <History className="h-4 w-4" /> Sacred History &amp; Temple Architecture
               </h3>
-              <p className="text-sm text-slate-200 leading-relaxed">{selectedTemple.fullStory}</p>
+              <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">{selectedTemple.fullStory}</p>
             </div>
 
             <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-4 space-y-1.5">
-              <h3 className="text-sm font-bold text-amber-300 flex items-center gap-1.5">
+              <h3 className="text-sm font-bold text-amber-800 dark:text-amber-300 flex items-center gap-1.5">
                 <UserCheck className="h-4 w-4" /> Great Saint: {selectedTemple.saintName}
               </h3>
-              <p className="text-sm text-slate-200 leading-relaxed">{selectedTemple.saintStory}</p>
+              <p className="text-sm text-slate-800 dark:text-slate-200 leading-relaxed">{selectedTemple.saintStory}</p>
             </div>
 
             <div className="flex flex-wrap gap-2 pt-1">
@@ -1848,25 +1848,25 @@ export default function TemplesPage() {
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-amber-300">All-India Temple &amp; Saint Guide</p>
-                <h2 className="text-lg font-bold text-white">{aiTitle}</h2>
+                <p className="text-xs font-semibold uppercase tracking-wider text-amber-800 dark:text-amber-300">All-India Temple &amp; Saint Guide</p>
+                <h2 className="text-lg font-bold text-slate-900 dark:text-white">{aiTitle}</h2>
               </div>
               <button
                 type="button"
                 onClick={() => setAiTitle(null)}
-                className="rounded-full bg-white/10 p-2 text-slate-300 hover:bg-white/20 hover:text-white"
+                className="rounded-full bg-black/[0.06] dark:bg-white/10 p-2 text-slate-700 dark:text-slate-300 hover:bg-white/20 hover:text-white"
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
 
             {aiLoading ? (
-              <div className="flex flex-col items-center justify-center py-10 gap-3 text-sm text-slate-300">
+              <div className="flex flex-col items-center justify-center py-10 gap-3 text-sm text-slate-700 dark:text-slate-300">
                 <Spinner />
                 <p>Gathering sacred temple history, presiding deity &amp; saint stories...</p>
               </div>
             ) : (
-              <div className="whitespace-pre-wrap text-sm text-slate-200 leading-relaxed rounded-2xl border border-white/10 bg-white/[0.03] p-4">
+              <div className="whitespace-pre-wrap text-sm text-slate-800 dark:text-slate-200 leading-relaxed rounded-2xl border border-black/10 dark:border-white/10 bg-white/[0.03] p-4">
                 {aiStory}
               </div>
             )}

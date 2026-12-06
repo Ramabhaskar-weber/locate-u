@@ -142,12 +142,12 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                       aria-selected={idx === active}
                       onMouseEnter={() => setActive(idx)}
                       onClick={it.run}
-                      className={cn('flex cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5', idx === active && 'bg-brand-600 text-white')}
+                      className={cn('flex cursor-pointer items-center gap-3 rounded-2xl px-3 py-2.5', idx === active && 'bg-brand-600 text-slate-900 dark:text-white')}
                     >
                       <span className={cn('grid h-8 w-8 shrink-0 place-items-center rounded-xl', idx === active ? 'bg-white/20' : 'bg-black/[0.05] dark:bg-white/[0.07]')}>{it.icon}</span>
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium">{it.label}</span>
-                        {it.sub && <span className={cn('block truncate text-[12px]', idx === active ? 'text-white/80' : 'text-muted')}>{it.sub}</span>}
+                        {it.sub && <span className={cn('block truncate text-[12px]', idx === active ? 'text-slate-800 dark:text-white/90' : 'text-muted')}>{it.sub}</span>}
                       </span>
                     </li>
                   ),

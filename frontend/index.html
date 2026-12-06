@@ -81,6 +81,7 @@
         document.documentElement.classList.toggle('dark', dark);
       } catch (e) {}
     </script>
+    <script>try{document.documentElement.setAttribute("data-surface",localStorage.getItem("locateu_surface_style")==="glass"?"glass":"normal")}catch{document.documentElement.setAttribute("data-surface","normal")}</script>
   </head>
   <body>
     <noscript>

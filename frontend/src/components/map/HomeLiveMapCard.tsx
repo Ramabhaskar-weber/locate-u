@@ -38,17 +38,17 @@ export function HomeLiveMapCard() {
   }, [mapUser?.lat, mapUser?.lon]);
 
   return (
-    <div className="rounded-3xl border border-white/15 bg-white/10 p-4 sm:p-5 backdrop-blur-xl shadow-xl space-y-3.5">
+    <div className="rounded-3xl border border-black/10 dark:border-white/15 bg-black/[0.06] dark:bg-white/10 p-4 sm:p-5 backdrop-blur-xl shadow-xl space-y-3.5">
       <div className="flex items-center justify-between">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-300">
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-cyan-800 dark:text-cyan-300">
           <Navigation className="h-4 w-4" /> Your Live Location Map
         </span>
-        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${mapUser ? 'bg-emerald-500/20 text-emerald-300' : 'bg-amber-500/20 text-amber-300'}`}>
+        <span className={`rounded-full px-2.5 py-0.5 text-[11px] font-bold ${mapUser ? 'bg-emerald-500/20 text-emerald-800 dark:text-emerald-300' : 'bg-amber-500/20 text-amber-800 dark:text-amber-300'}`}>
           {mapUser ? `● GPS ±${Math.round(mapUser.accuracy || 20)}m` : 'Tap Detect GPS'}
         </span>
       </div>
 
-      <div className="relative h-52 w-full overflow-hidden rounded-2xl border border-white/15 bg-slate-900">
+      <div className="relative h-52 w-full overflow-hidden rounded-2xl border border-black/10 dark:border-white/15 bg-slate-900">
         <MapContainer center={[lat, lon]} zoom={zoom} zoomControl={false} attributionControl={false} className="h-full w-full z-0">
           <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
           <RecenterMiniMap lat={lat} lon={lon} zoom={zoom} />
@@ -57,7 +57,7 @@ export function HomeLiveMapCard() {
           )}
           <CircleMarker center={[lat, lon]} radius={8} pathOptions={{ color: '#ffffff', fillColor: '#2563eb', fillOpacity: 1, weight: 3 }} />
         </MapContainer>
-        <div className="pointer-events-none absolute bottom-2 left-2 right-2 rounded-xl bg-slate-950/80 px-2.5 py-1.5 text-[11px] text-white backdrop-blur-md border border-white/10 truncate">
+        <div className="pointer-events-none absolute bottom-2 left-2 right-2 rounded-xl bg-slate-950/80 px-2.5 py-1.5 text-[11px] text-white backdrop-blur-md border border-black/10 dark:border-white/10 truncate">
           {mapUser ? (liveAddress || `${lat.toFixed(5)}°N, ${lon.toFixed(5)}°E`) : 'Showing default area — tap Detect GPS for your exact pin'}
         </div>
       </div>
@@ -75,7 +75,7 @@ export function HomeLiveMapCard() {
         <button
           type="button"
           onClick={() => navigate('/map')}
-          className="flex h-9 items-center justify-center gap-1.5 rounded-xl bg-brand-600 text-white text-xs font-bold hover:bg-brand-500 transition"
+          className="flex h-9 items-center justify-center gap-1.5 rounded-xl bg-brand-600 text-slate-900 dark:text-white text-xs font-bold hover:bg-brand-500 transition"
         >
           <MapIcon className="h-3.5 w-3.5" /> Open Full Map
         </button>
