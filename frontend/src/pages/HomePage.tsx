@@ -252,11 +252,11 @@ export default function HomePage() {
                   className="h-10 min-w-0 flex-1 bg-transparent text-sm sm:text-base text-slate-900 dark:text-white placeholder:text-slate-300/80 outline-none"
                 />
               </div>
-              <Button
+              <Button style={{ color: "#111827" }}
                 type="submit"
                 variant="primary"
                 size="md"
-                className="rounded-full bg-brand-600 hover:bg-brand-500 text-slate-900 dark:text-white px-5"
+                className="rounded-full bg-brand-600 hover:bg-brand-500 text-slate-900 dark:text-slate-900 px-5"
                 icon={<ArrowRight className="h-4 w-4 !text-slate-900" />}
               >
                 Explore
