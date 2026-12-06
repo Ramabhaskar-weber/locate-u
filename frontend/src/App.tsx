@@ -1,3 +1,4 @@
+import { SecurityLockOverlay } from "./components/security/SecurityLockOverlay";
 import { SurfaceToggle } from "./components/ui/SurfaceToggle";
 ﻿import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect } from 'react';
@@ -87,6 +88,7 @@ export default function App() {
           </ErrorBoundary>
         </AppShell>
         <SurfaceToggle />
+      <SecurityLockOverlay />
     </BrowserRouter>
     </QueryClientProvider>
   );

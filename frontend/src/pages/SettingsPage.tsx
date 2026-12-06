@@ -1,3 +1,4 @@
+import { SecurityVaultCard } from "@/components/security/SecurityVaultCard";
 ﻿import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   Bell,
@@ -301,6 +302,7 @@ export default function SettingsPage() {
           </li>
         </ul>
       </Card>
+      <SecurityVaultCard />
     </div>
   );
 }
