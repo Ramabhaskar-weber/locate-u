@@ -186,6 +186,13 @@ button, a, [role="button"] {
 }
 
 /* === Surface Style: Normal (Default) vs Glass === */
+/* Apple Soft Light Grey base in Light Mode */
+html:not(.dark) body {
+  background-color: #e8e8ed !important;
+  color: #1d1d1f;
+}
+
+/* Normal (Default): Crisp Apple Light Grey (#F5F5F7) / Dark Graphite (#1C1C1E), no blur */
 html:not([data-surface="glass"]) [class*="backdrop-blur"],
 html:not([data-surface="glass"]) .glass,
 html:not([data-surface="glass"]) .glass-card,
@@ -194,12 +201,13 @@ html:not([data-surface="glass"]) .glass-panel {
   backdrop-filter: none !important;
 }
 
-html:not([data-surface="glass"]) .glass,
-html:not([data-surface="glass"]) .glass-card,
-html:not([data-surface="glass"]) .glass-panel {
-  background-color: #ffffff !important;
+html:not(.dark):not([data-surface="glass"]) .glass,
+html:not(.dark):not([data-surface="glass"]) .glass-card,
+html:not(.dark):not([data-surface="glass"]) .glass-panel,
+html:not(.dark):not([data-surface="glass"]) .bg-white {
+  background-color: #f5f5f7 !important;
   border-color: rgba(0, 0, 0, 0.08) !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06) !important;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06) !important;
 }
 
 html.dark:not([data-surface="glass"]) .glass,
@@ -207,21 +215,36 @@ html.dark:not([data-surface="glass"]) .glass-card,
 html.dark:not([data-surface="glass"]) .glass-panel {
   background-color: #1c1c1e !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
-  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.38) !important;
 }
 
-html[data-surface="glass"] .glass,
-html[data-surface="glass"] .glass-card,
-html[data-surface="glass"] .glass-panel {
-  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
-  backdrop-filter: blur(20px) saturate(180%) !important;
-  background-color: rgba(255, 255, 255, 0.72) !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
+/* Glass Mode: Rich Apple Liquid Glass look */
+html:not(.dark)[data-surface="glass"] .glass,
+html:not(.dark)[data-surface="glass"] .glass-card,
+html:not(.dark)[data-surface="glass"] .glass-panel {
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  backdrop-filter: blur(24px) saturate(190%) !important;
+  background-color: rgba(245, 245, 247, 0.68) !important;
+  border-color: rgba(255, 255, 255, 0.65) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
 }
 
 html.dark[data-surface="glass"] .glass,
 html.dark[data-surface="glass"] .glass-card,
 html.dark[data-surface="glass"] .glass-panel {
-  background-color: rgba(28, 28, 30, 0.72) !important;
-  border-color: rgba(255, 255, 255, 0.12) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  backdrop-filter: blur(24px) saturate(190%) !important;
+  background-color: rgba(28, 28, 30, 0.66) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+
+/* Keep text crisp white over dark hero banners & temple photo overlays in Light Mode */
+html:not(.dark) [class*="from-black"] :is(h1, h2, h3, h4, p, span, svg),
+html:not(.dark) [class*="via-black"] :is(h1, h2, h3, h4, p, span, svg),
+html:not(.dark) [class*="from-slate-9"] :is(h1, h2, h3, h4, p, button:not([class*="bg-amber-4"]):not([class*="bg-amber-5"]):not([class*="bg-white"])),
+html:not(.dark) [class*="from-zinc-9"] :is(h1, h2, h3, h4, p, button:not([class*="bg-amber-4"]):not([class*="bg-amber-5"]):not([class*="bg-white"])),
+html:not(.dark) [class*="bg-slate-9"] :is(h1, h2, h3, h4, p, span, button:not([class*="bg-amber-4"]):not([class*="bg-amber-5"]):not([class*="bg-white"])),
+html:not(.dark) [class*="bg-zinc-9"] :is(h1, h2, h3, h4, p, span, button:not([class*="bg-amber-4"]):not([class*="bg-amber-5"]):not([class*="bg-white"])) {
+  color: #ffffff !important;
 }
