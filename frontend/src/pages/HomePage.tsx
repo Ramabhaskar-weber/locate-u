@@ -257,7 +257,7 @@ export default function HomePage() {
                 variant="primary"
                 size="md"
                 className="rounded-full bg-brand-600 hover:bg-brand-500 text-slate-900 dark:text-slate-900 px-5"
-                icon={<ArrowRight className="h-4 w-4 !text-slate-900" / style={{ backgroundColor: "#ffffff", color: "#111827" }}>}
+                icon={<ArrowRight className="h-4 w-4 !text-slate-900" />}
               >
                 Explore
               </Button>
