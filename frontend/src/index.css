@@ -252,9 +252,11 @@ html:not(.dark) [class*="bg-zinc-9"] :is(h1, h2, h3, h4, p, span, button:not([cl
 /* === Light Mode Contrast & Sidebar Polish === */
 /* Apple Soft Grey Sidebar in Light Mode */
 html:not(.dark) aside,
+html:not(.dark) aside.glass,
+html:not(.dark) aside.glass-panel,
 html:not(.dark) [data-sidebar] {
-  background-color: #e2e2e8 !important;
-  border-color: rgba(0, 0, 0, 0.08) !important;
+  background-color: #dcdce2 !important;
+  border-color: rgba(0, 0, 0, 0.09) !important;
 }
 
 /* Selected Sidebar Nav Item: Black Box + Crisp White Text & Icon */
@@ -268,34 +270,4 @@ html:not(.dark) aside a[aria-current="page"] *,
 html:not(.dark) nav a[aria-current="page"] *,
 html:not(.dark) aside button[aria-current="page"] * {
   color: #ffffff !important;
-}
-
-/* Any Dark-Background Button (Speak Telugu, Refresh GPS, Open Full Map, etc.): Always White Text */
-html:not(.dark) :is(button, a)[class*="bg-black"],
-html:not(.dark) :is(button, a)[class*="bg-slate-9"],
-html:not(.dark) :is(button, a)[class*="bg-zinc-9"],
-html:not(.dark) :is(button, a)[class*="bg-neutral-9"],
-html:not(.dark) :is(button, a)[class*="bg-gray-9"],
-html:not(.dark) :is(button, a)[class*="bg-[#0"],
-html:not(.dark) :is(button, a)[class*="bg-[#1"],
-html:not(.dark) :is(button, a)[class*="bg-[#2"] {
-  color: #ffffff !important;
-}
-html:not(.dark) :is(button, a)[class*="bg-black"] *,
-html:not(.dark) :is(button, a)[class*="bg-slate-9"] *,
-html:not(.dark) :is(button, a)[class*="bg-zinc-9"] *,
-html:not(.dark) :is(button, a)[class*="bg-neutral-9"] *,
-html:not(.dark) :is(button, a)[class*="bg-gray-9"] *,
-html:not(.dark) :is(button, a)[class*="bg-[#0"] *,
-html:not(.dark) :is(button, a)[class*="bg-[#1"] *,
-html:not(.dark) :is(button, a)[class*="bg-[#2"] * {
-  color: #ffffff !important;
-}
-
-/* Fallback for any remaining white/near-white text inside light cards (e.g. For You & Smart Offers) */
-html:not(.dark) .text-white:not([class*="bg-"]):not([class*="from-"]):not(aside a[aria-current="page"] *):not(button *),
-html:not(.dark) .text-slate-50,
-html:not(.dark) .text-zinc-50,
-html:not(.dark) .text-neutral-50 {
-  color: #1d1d1f;
 }
