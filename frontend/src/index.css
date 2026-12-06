@@ -271,3 +271,9 @@ html:not(.dark) nav a[aria-current="page"] *,
 html:not(.dark) aside button[aria-current="page"] * {
   color: #ffffff !important;
 }
+
+/* === Solid White Button Dark Text === */
+:is(button, a).bg-white:not([class*="dark:bg-"]),
+:is(button, a).bg-white:not([class*="dark:bg-"]) * {
+  color: #111827 !important;
+}
