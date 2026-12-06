@@ -116,7 +116,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         aria-hidden
         className="omkaram-bg pointer-events-none fixed inset-0 z-[-1] grid place-items-center overflow-hidden select-none"
       >
-        <span className="text-[340px] sm:text-[500px] leading-none font-serif text-amber-400/[0.15] dark:text-amber-300/[0.14] drop-shadow-[0_0_70px_rgba(251,191,36,0.28)]">
+        <span className="text-[340px] sm:text-[500px] leading-none font-serif text-zinc-400/[0.06] dark:text-white/[0.04]">
           ॐ
         </span>
         <span />
@@ -124,7 +124,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {/* Desktop Sidebar */}
       <aside className="sticky top-0 hidden h-[100dvh] w-[256px] shrink-0 p-3 lg:block">
-        <nav aria-label="Main" className="glass bg-[#09090d]/95 flex h-full flex-col rounded-4xl p-3 overflow-y-auto scroll-thin relative">
+        <nav aria-label="Main" className="glass bg-[#111113]/92 flex h-full flex-col rounded-4xl p-3 overflow-y-auto scroll-thin relative">
           <KodandaRamaSidebarBg />
           <div className="relative z-10 px-2 pb-4 pt-2">
             <Logo />
@@ -146,7 +146,7 @@ export function AppShell({ children }: { children: ReactNode }) {
                     cn(
                       'flex h-9 items-center gap-3 rounded-xl px-3 text-[13px] font-medium transition-all duration-200 active:scale-[0.98]',
                       isActive
-                        ? 'bg-gradient-to-r from-[#ff7a00] to-[#ea580c] text-white shadow-[0_6px_20px_-6px_rgba(255,122,0,0.75)]'
+                        ? 'bg-[#2c2c2e] text-white ring-1 ring-white/15 shadow-[0_4px_16px_-6px_rgba(0,0,0,0.6)]'
                         : 'surface-hover',
                     )
                   }
