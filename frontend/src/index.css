@@ -273,7 +273,7 @@ html:not(.dark) aside button[aria-current="page"] * {
 }
 
 /* === Solid White Button Dark Text === */
-:is(button, a).bg-white:not([class*="dark:bg-"]),
-:is(button, a).bg-white:not([class*="dark:bg-"]) * {
+:is(button, a):is(.bg-white, .bg-slate-50, .bg-slate-100, .bg-zinc-50, .bg-zinc-100, [class*="bg-[#f5f5f7]"], [class*="bg-[#fff"]):not([class*="dark:bg-"]),
+:is(button, a):is(.bg-white, .bg-slate-50, .bg-slate-100, .bg-zinc-50, .bg-zinc-100, [class*="bg-[#f5f5f7]"], [class*="bg-[#fff"]):not([class*="dark:bg-"]) * {
   color: #111827 !important;
 }
