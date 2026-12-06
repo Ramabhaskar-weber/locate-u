@@ -250,7 +250,7 @@ export function SmartSuggestionsFeed() {
   };
 
   return (
-    <section
+    <section data-smart-feed="true"
       aria-label="Personalized Suggestions and Partner Offers"
       className="rounded-4xl border border-black/10 bg-white/70 p-5 sm:p-6 shadow-sm backdrop-blur-xl transition-all duration-300 dark:border-white/10 dark:bg-slate-900/60"
     >

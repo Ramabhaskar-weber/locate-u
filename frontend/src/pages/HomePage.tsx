@@ -235,7 +235,7 @@ export default function HomePage() {
               </span>
             </h1>
 
-            <p className="max-w-xl text-sm text-slate-700 dark:text-slate-300 sm:text-base">
+            <p className="max-w-xl text-sm text-slate-300 sm:text-base">
               Search destinations, iconic restaurants, hotels, and nearby essentials—then pre-fill your ride on Rapido, Ola, or Uber or translate live with local drivers.
             </p>
 
@@ -252,12 +252,12 @@ export default function HomePage() {
                   className="h-10 min-w-0 flex-1 bg-transparent text-sm sm:text-base text-slate-900 dark:text-white placeholder:text-slate-300/80 outline-none"
                 />
               </div>
-              <Button style={{ color: "#111827" }}
+              <Button
                 type="submit"
                 variant="primary"
                 size="md"
                 className="rounded-full bg-brand-600 hover:bg-brand-500 text-slate-900 dark:text-slate-900 px-5"
-                icon={<ArrowRight className="h-4 w-4 !text-slate-900" />}
+                icon={<ArrowRight className="h-4 w-4 !text-slate-900" / style={{ backgroundColor: "#ffffff", color: "#111827" }}>}
               >
                 Explore
               </Button>
