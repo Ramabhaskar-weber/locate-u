@@ -53,7 +53,7 @@ def _ensure_audit_table() -> None:
 def security_status(request: Request):
     proto = request.headers.get("x-forwarded-proto", request.url.scheme)
     return {
-        "shield": "Apple + Knox Grade",
+        "shield": "Locate U Kavach",
         "tls_active": proto == "https" or request.url.hostname in ("localhost", "127.0.0.1"),
         "hsts": True,
         "csp_frame_guard": True,

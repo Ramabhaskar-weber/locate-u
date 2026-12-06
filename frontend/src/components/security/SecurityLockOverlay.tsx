@@ -68,9 +68,9 @@ export function SecurityLockOverlay() {
         <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-white text-slate-900">
           <Lock className="h-6 w-6" />
         </div>
-        <h2 className="mt-3 text-lg font-bold">Locate U Vault Locked</h2>
+        <h2 className="mt-3 text-lg font-bold">Locate U Kavach Locked</h2>
         <p className="mt-1 text-xs text-slate-400">
-          Protected by Apple WebAuthn &amp; Knox Privacy Lock
+          Protected by Locate U Kavach Hardware &amp; PIN Shield
         </p>
 
         {hasBio && (

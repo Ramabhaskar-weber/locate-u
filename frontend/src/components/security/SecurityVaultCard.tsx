@@ -27,7 +27,7 @@ export function SecurityVaultCard() {
   const setupBiometric = async () => {
     setStatusMsg(null);
     if (!window.PublicKeyCredential) {
-      setStatusMsg("Biometrics not supported on this browser ? set a 4-digit Privacy PIN below.");
+      setStatusMsg("Biometrics not supported on this browser - set a 4-digit Privacy PIN below.");
       return;
     }
     try {
@@ -36,8 +36,8 @@ export function SecurityVaultCard() {
       const cred = (await navigator.credentials.create({
         publicKey: {
           challenge,
-          rp: { name: "Locate U Security Vault" },
-          user: { id: userId, name: "locateu-user", displayName: "Locate U Vault" },
+          rp: { name: "Locate U Kavach" },
+          user: { id: userId, name: "locateu-user", displayName: "Locate U Kavach" },
           pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
           authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
           timeout: 60000,
@@ -57,7 +57,7 @@ export function SecurityVaultCard() {
         }).catch(() => {});
       }
     } catch {
-      setStatusMsg("Biometric setup cancelled or unavailable ? you can still use a 4-digit Privacy PIN.");
+      setStatusMsg("Biometric setup cancelled or unavailable - you can still use a 4-digit Privacy PIN.");
     }
   };
 
@@ -93,7 +93,7 @@ export function SecurityVaultCard() {
             <ShieldCheck className="h-5 w-5" />
           </span>
           <div>
-            <h3 className="text-base font-bold">Apple + Knox Security Vault</h3>
+            <h3 className="text-base font-bold">Locate U Kavach</h3>
             <p className="text-xs text-slate-600 dark:text-slate-400">
               Hardware biometrics, SHA-256 PIN lock, CSP frame shield &amp; brute-force guard
             </p>
