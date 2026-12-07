@@ -166,17 +166,26 @@ export function Switch({ checked, onChange, label, description }: { checked: boo
   return (
     <div className="flex items-center justify-between gap-4 py-2">
       <div className="min-w-0">
-        <label htmlFor={id} className="text-sm font-medium">{label}</label>
+        <label htmlFor={id} className="text-sm font-medium cursor-pointer">{label}</label>
         {description && <p className="text-[13px] text-muted">{description}</p>}
       </div>
       <button
         id={id}
+        type="button"
         role="switch"
         aria-checked={checked}
         onClick={() => onChange(!checked)}
-        className={cn('relative h-7 w-12 shrink-0 rounded-full transition-colors', checked ? 'bg-brand-600' : 'bg-black/15 dark:bg-white/20')}
+        className={cn(
+          'relative inline-flex h-[28px] w-[48px] shrink-0 cursor-pointer items-center rounded-full p-[2px] transition-colors duration-200 ease-out focus:outline-none focus-visible:ring-2 focus-visible:ring-sky-500/60',
+          checked ? 'bg-[#34c759]' : 'bg-black/15 dark:bg-white/20'
+        )}
       >
-        <span className={cn('absolute top-0.5 h-6 w-6 rounded-full bg-white shadow transition-transform', checked ? 'translate-x-[22px]' : 'translate-x-0.5')} />
+        <span
+          className={cn(
+            'pointer-events-none block h-[24px] w-[24px] rounded-full bg-white shadow-md ring-0 transition-transform duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
+            checked ? 'translate-x-[20px]' : 'translate-x-0'
+          )}
+        />
       </button>
     </div>
   );
