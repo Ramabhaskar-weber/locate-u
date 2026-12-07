@@ -1,3 +1,4 @@
+import { FareScamGuardCard } from "@/components/security/FareScamGuardCard";
 ﻿import { useState, useMemo, useEffect } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
@@ -773,6 +774,7 @@ export default function TransportPage() {
           </div>
         </Card>
       )}
+      <FareScamGuardCard />
     </div>
   );
 }

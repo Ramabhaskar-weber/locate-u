@@ -45,6 +45,18 @@ export const useAuth = create<AuthState>()(
         set({ token: r.access_token, user: r.user, expiresAt: Date.now() + r.expires_in * 1000 });
       },
       logout: () => {
+  // kavach_logout_wipe: clear cached profile & location traces while preserving theme
+  try {
+    const keep = new Set(["locateu_surface_style", "theme", "locate-u-theme", "locate_u:settings"]);
+    const toDrop: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && !keep.has(k)) toDrop.push(k);
+    }
+    toDrop.forEach((k) => localStorage.removeItem(k));
+    sessionStorage.clear();
+  } catch {}
+
         setAuthToken(null);
         set({ token: null, user: null, expiresAt: null });
       },
