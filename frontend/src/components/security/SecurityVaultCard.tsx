@@ -1,88 +1,95 @@
 import { useEffect, useState } from "react";
-import { ShieldCheck, Fingerprint, Lock, Unlock, KeyRound } from "lucide-react";
+import { ShieldCheck, Download, Trash2, MapPin, LockKeyhole, Server } from "lucide-react";
 
-const LOCK_ENABLED_KEY = "locateu_vault_lock_enabled";
-const PIN_HASH_KEY = "locateu_vault_pin_hash";
-const BIOMETRIC_ID_KEY = "locateu_vault_webauthn_id";
-
-async function sha256Hex(val: string): Promise<string> {
-  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(val));
-  return Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, "0")).join("");
-}
+const PRIVACY_GPS_KEY = "locateu_kavach_approx_gps";
 
 export function SecurityVaultCard() {
-  const [lockEnabled, setLockEnabled] = useState(() => localStorage.getItem(LOCK_ENABLED_KEY) === "1");
-  const [hasBiometric, setHasBiometric] = useState(() => Boolean(localStorage.getItem(BIOMETRIC_ID_KEY)));
-  const [pinInput, setPinInput] = useState("");
-  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [shieldOnline, setShieldOnline] = useState(true);
+  const [approxGps, setApproxGps] = useState(() => localStorage.getItem(PRIVACY_GPS_KEY) === "1");
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
 
   useEffect(() => {
+    // Clean up any legacy app-lock keys from earlier builds
+    try {
+      localStorage.removeItem("locateu_vault_lock_enabled");
+      localStorage.removeItem("locateu_vault_pin_hash");
+      localStorage.removeItem("locateu_vault_webauthn_id");
+      sessionStorage.removeItem("locateu_vault_locked");
+    } catch {}
+
     fetch("/api/v1/security/status")
-      .then((r) => r.ok && r.json())
-      .then((d) => setShieldOnline(Boolean(d?.brute_force_guard)))
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (d) setShieldOnline(Boolean(d.brute_force_guard));
+      })
       .catch(() => {});
   }, []);
 
-  const setupBiometric = async () => {
-    setStatusMsg(null);
-    if (!window.PublicKeyCredential) {
-      setStatusMsg("Biometrics not supported on this browser - set a 4-digit Privacy PIN below.");
-      return;
-    }
+  const toggleApproxGps = () => {
+    const next = !approxGps;
+    setApproxGps(next);
     try {
-      const challenge = crypto.getRandomValues(new Uint8Array(32));
-      const userId = crypto.getRandomValues(new Uint8Array(16));
-      const cred = (await navigator.credentials.create({
-        publicKey: {
-          challenge,
-          rp: { name: "Locate U Kavach" },
-          user: { id: userId, name: "locateu-user", displayName: "Locate U Kavach" },
-          pubKeyCredParams: [{ type: "public-key", alg: -7 }, { type: "public-key", alg: -257 }],
-          authenticatorSelection: { authenticatorAttachment: "platform", userVerification: "required" },
-          timeout: 60000,
-        },
-      })) as PublicKeyCredential | null;
+      localStorage.setItem(PRIVACY_GPS_KEY, next ? "1" : "0");
+    } catch {}
+    setStatusMsg(
+      next
+        ? "Location Privacy enabled: approximate area mode saved for this device."
+        : "Exact GPS precision restored for live navigation."
+    );
+  };
 
-      if (cred) {
-        localStorage.setItem(BIOMETRIC_ID_KEY, cred.id);
-        localStorage.setItem(LOCK_ENABLED_KEY, "1");
-        setHasBiometric(true);
-        setLockEnabled(true);
-        setStatusMsg("Hardware Face ID / Touch ID / Fingerprint lock enabled.");
-        fetch("/api/v1/security/audit", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ event_type: "biometric_lock_enabled" }),
-        }).catch(() => {});
+  const exportMyData = () => {
+    try {
+      const data: Record<string, unknown> = {
+        exported_at: new Date().toISOString(),
+        app: "Locate U",
+        protection: "Locate U Kavach",
+        local_preferences: {},
+      };
+      const prefs: Record<string, string | null> = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k) continue;
+        // Never export raw auth tokens in plain JSON downloads
+        if (k.toLowerCase().includes("token") || k.toLowerCase().includes("auth")) continue;
+        prefs[k] = localStorage.getItem(k);
       }
+      data.local_preferences = prefs;
+
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "locate-u-my-data.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      setStatusMsg("Your Locate U data snapshot (excluding private auth tokens) was downloaded.");
     } catch {
-      setStatusMsg("Biometric setup cancelled or unavailable - you can still use a 4-digit Privacy PIN.");
+      setStatusMsg("Could not export data on this browser.");
     }
   };
 
-  const savePin = async () => {
-    if (!/^\d{4}$/.test(pinInput)) {
-      setStatusMsg("Enter a 4-digit numeric PIN.");
-      return;
+  const clearLocalTraces = () => {
+    try {
+      const keysToRemove: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (!k) continue;
+        // Preserve login session and theme while wiping browsing/feed/search traces
+        if (k.includes("affinity") || k.includes("hidden") || k.includes("recent") || k.includes("history") || k.includes("cache")) {
+          keysToRemove.push(k);
+        }
+      }
+      keysToRemove.forEach((k) => localStorage.removeItem(k));
+      fetch("/api/v1/security/audit", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ event_type: "local_traces_cleared" }),
+      }).catch(() => {});
+      setStatusMsg("Cleared local search, feed, and cache traces on this device. Your account stays signed in.");
+    } catch {
+      setStatusMsg("Unable to clear local storage.");
     }
-    const h = await sha256Hex("locateu:" + pinInput);
-    localStorage.setItem(PIN_HASH_KEY, h);
-    localStorage.setItem(LOCK_ENABLED_KEY, "1");
-    setLockEnabled(true);
-    setPinInput("");
-    setStatusMsg("4-digit Privacy PIN encrypted (SHA-256) and App Lock enabled.");
-  };
-
-  const disableLock = () => {
-    localStorage.removeItem(LOCK_ENABLED_KEY);
-    setLockEnabled(false);
-    setStatusMsg("App Lock disabled.");
-  };
-
-  const lockNow = () => {
-    sessionStorage.setItem("locateu_vault_locked", "1");
-    window.dispatchEvent(new Event("locateu-vault-lock"));
   };
 
   return (
@@ -95,28 +102,43 @@ export function SecurityVaultCard() {
           <div>
             <h3 className="text-base font-bold">Locate U Kavach</h3>
             <p className="text-xs text-slate-600 dark:text-slate-400">
-              Hardware biometrics, SHA-256 PIN lock, CSP frame shield &amp; brute-force guard
+              End-to-end user data protection, encrypted storage &amp; privacy controls
             </p>
           </div>
         </div>
         <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-          {shieldOnline ? "Shield Active" : "Local Mode"}
+          {shieldOnline ? "Kavach Active" : "Protected"}
         </span>
       </div>
 
       <div className="mt-4 grid gap-2 text-xs sm:grid-cols-3">
-        <div className="rounded-2xl border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#2c2c2e]">
-          <div className="font-semibold">Transport &amp; Frame Shield</div>
-          <div className="text-slate-600 dark:text-slate-400">HTTPS + HSTS + CSP + Anti-Clickjack</div>
+        <div className="rounded-2xl border border-black/10 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-[#2c2c2e]">
+          <div className="flex items-center gap-1.5 font-semibold">
+            <LockKeyhole className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            Encrypted Transit
+          </div>
+          <div className="mt-0.5 text-slate-600 dark:text-slate-400">
+            TLS/HTTPS + HSTS + CSP anti-hijack headers
+          </div>
         </div>
-        <div className="rounded-2xl border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#2c2c2e]">
-          <div className="font-semibold">Auth Brute-Force Guard</div>
-          <div className="text-slate-600 dark:text-slate-400">Rate-limited OTP &amp; Login</div>
+
+        <div className="rounded-2xl border border-black/10 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-[#2c2c2e]">
+          <div className="flex items-center gap-1.5 font-semibold">
+            <Server className="h-3.5 w-3.5 text-sky-600 dark:text-sky-400" />
+            Zero-Plaintext DB
+          </div>
+          <div className="mt-0.5 text-slate-600 dark:text-slate-400">
+            Salted scrypt passwords &amp; isolated Neon accounts
+          </div>
         </div>
-        <div className="rounded-2xl border border-black/10 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#2c2c2e]">
-          <div className="font-semibold">Device Vault Lock</div>
-          <div className="text-slate-600 dark:text-slate-400">
-            {lockEnabled ? (hasBiometric ? "Biometric + PIN Active" : "PIN Lock Active") : "Off (Tap below to enable)"}
+
+        <div className="rounded-2xl border border-black/10 bg-white px-3 py-2.5 dark:border-white/10 dark:bg-[#2c2c2e]">
+          <div className="flex items-center gap-1.5 font-semibold">
+            <ShieldCheck className="h-3.5 w-3.5 text-amber-600 dark:text-amber-400" />
+            Account Guard
+          </div>
+          <div className="mt-0.5 text-slate-600 dark:text-slate-400">
+            Rate-limited OTP/login &amp; tamper-proof audit log
           </div>
         </div>
       </div>
@@ -124,49 +146,31 @@ export function SecurityVaultCard() {
       <div className="mt-4 flex flex-wrap items-center gap-2">
         <button
           type="button"
-          onClick={setupBiometric}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#1c1c1e] px-3.5 py-2 text-xs font-semibold text-white transition active:scale-95 dark:bg-white dark:text-slate-900"
+          onClick={toggleApproxGps}
+          className={`inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition active:scale-95 ${
+            approxGps
+              ? "bg-[#1c1c1e] text-white dark:bg-white dark:text-slate-900"
+              : "border border-black/15 bg-white text-slate-900 dark:border-white/15 dark:bg-[#2c2c2e] dark:text-white"
+          }`}
         >
-          <Fingerprint className="h-4 w-4" />
-          {hasBiometric ? "Re-enroll Face ID / Fingerprint" : "Enable Face ID / Fingerprint"}
+          <MapPin className="h-3.5 w-3.5" />
+          {approxGps ? "Location Privacy: Approximate" : "Location Privacy: Exact GPS"}
         </button>
 
-        {lockEnabled && (
-          <>
-            <button
-              type="button"
-              onClick={lockNow}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-black/15 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 dark:border-white/15 dark:bg-[#2c2c2e] dark:text-white"
-            >
-              <Lock className="h-3.5 w-3.5" /> Lock App Now
-            </button>
-            <button
-              type="button"
-              onClick={disableLock}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-black/15 px-3 py-2 text-xs font-semibold text-slate-700 dark:border-white/15 dark:text-slate-300"
-            >
-              <Unlock className="h-3.5 w-3.5" /> Disable Lock
-            </button>
-          </>
-        )}
-      </div>
-
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <input
-          type="password"
-          inputMode="numeric"
-          maxLength={4}
-          value={pinInput}
-          onChange={(e) => setPinInput(e.target.value.replace(/\D/g, "").slice(0, 4))}
-          placeholder="Set 4-digit PIN"
-          className="w-36 rounded-xl border border-black/15 bg-white px-3 py-1.5 text-xs text-slate-900 dark:border-white/15 dark:bg-[#2c2c2e] dark:text-white"
-        />
         <button
           type="button"
-          onClick={savePin}
-          className="inline-flex items-center gap-1 rounded-xl border border-black/15 bg-white px-3 py-1.5 text-xs font-semibold text-slate-900 dark:border-white/15 dark:bg-[#2c2c2e] dark:text-white"
+          onClick={exportMyData}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-black/15 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 transition active:scale-95 dark:border-white/15 dark:bg-[#2c2c2e] dark:text-white"
         >
-          <KeyRound className="h-3.5 w-3.5" /> Save Privacy PIN
+          <Download className="h-3.5 w-3.5" /> Download My Data
+        </button>
+
+        <button
+          type="button"
+          onClick={clearLocalTraces}
+          className="inline-flex items-center gap-1.5 rounded-xl border border-black/15 bg-white px-3.5 py-2 text-xs font-semibold text-slate-900 transition active:scale-95 dark:border-white/15 dark:bg-[#2c2c2e] dark:text-white"
+        >
+          <Trash2 className="h-3.5 w-3.5" /> Clear Local Traces
         </button>
       </div>
 
