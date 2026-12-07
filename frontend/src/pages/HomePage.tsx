@@ -1,3 +1,4 @@
+import { KavachStatusBar } from "@/components/security/KavachSafetyHub";
 import { SmartSuggestionsFeed } from '@/components/home/SmartSuggestionsFeed';
 ﻿import { HomeLiveMapCard } from '@/components/map/HomeLiveMapCard';
 import { useQuery } from '@tanstack/react-query';
@@ -202,6 +203,7 @@ export default function HomePage() {
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 pb-12 w-full max-w-full overflow-x-hidden">
+      <KavachStatusBar />
       <section className="relative overflow-hidden rounded-4xl border border-black/10 bg-gradient-to-br from-[#09090b] via-[#141416] to-[#1c1c1e] p-5 sm:p-10 text-white shadow-2xl dark:border-white/10">
         <div className="relative z-10 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="space-y-5 lg:col-span-7">
