@@ -4,7 +4,15 @@ from __future__ import annotations
 import statistics
 import uuid
 from datetime import datetime, timezone
-from typing import Literal
+import asyncio
+import json
+import math
+import os
+import time
+import urllib.parse
+import urllib.request
+from typing import Any, Literal
+from app.core.config import get_settings
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
@@ -337,3 +345,314 @@ def report_street_fare(body: StreetFareIn, db: Session = Depends(get_db)):
     summary = _compute_summary(db, "", area_clean, city_clean, state_clean, body.vehicle_type, body.distance_km)
     summary["recorded_id"] = rid
     return summary
+
+
+# ==============================================================================
+# GPS-PROXIMITY LOCAL-FIRST PLACE SEARCH (Geoapify Primary + Bounded OSM Backup)
+# ==============================================================================
+_PLACE_USER_AGENT = "LocateU-Transport-Places/2.2 (ramachidvilas@gmail.com)"
+_PLACE_CACHE: dict[str, tuple[float, Any]] = {}
+_PLACE_CACHE_TTL = 900.0
+_PLACE_CACHE_MAX = 256
+
+
+def _gpy_key() -> str:
+    try:
+        key = (get_settings().GEOAPIFY_API_KEY or "").strip()
+        if key:
+            return key
+    except Exception:
+        pass
+    return (os.getenv("GEOAPIFY_API_KEY") or "").strip()
+
+
+def _pcache_get(key: str) -> Any | None:
+    item = _PLACE_CACHE.get(key)
+    if not item:
+        return None
+    ts, val = item
+    if time.time() - ts > _PLACE_CACHE_TTL:
+        _PLACE_CACHE.pop(key, None)
+        return None
+    return val
+
+
+def _pcache_set(key: str, val: Any) -> None:
+    if len(_PLACE_CACHE) >= _PLACE_CACHE_MAX:
+        oldest = min(_PLACE_CACHE.items(), key=lambda kv: kv[1][0])[0]
+        _PLACE_CACHE.pop(oldest, None)
+    _PLACE_CACHE[key] = (time.time(), val)
+
+
+def _dist_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    r = 6371.0
+    p1 = math.radians(lat1)
+    p2 = math.radians(lat2)
+    dp = math.radians(lat2 - lat1)
+    dl = math.radians(lon2 - lon1)
+    a = math.sin(dp / 2) ** 2 + math.cos(p1) * math.cos(p2) * math.sin(dl / 2) ** 2
+    return round(2 * r * math.asin(min(1.0, math.sqrt(a))), 2)
+
+
+def _fetch_json(url: str, timeout: float = 8.0) -> Any:
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": _PLACE_USER_AGENT, "Accept": "application/json"},
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8", errors="replace"))
+
+
+def _geoapify_search(
+    q: str,
+    lat: float | None,
+    lon: float | None,
+    radius_km: float | None,
+    limit: int = 8,
+) -> list[dict[str, Any]]:
+    api_key = _gpy_key()
+    if not api_key:
+        return []
+    params: dict[str, str] = {
+        "text": q,
+        "limit": str(limit),
+        "apiKey": api_key,
+    }
+    if lat is not None and lon is not None:
+        params["bias"] = f"proximity:{lon:.6f},{lat:.6f}"
+        if radius_km is not None:
+            params["filter"] = f"circle:{lon:.6f},{lat:.6f},{int(radius_km * 1000)}"
+        else:
+            params["filter"] = "countrycode:in"
+    else:
+        params["filter"] = "countrycode:in"
+
+    url = f"https://api.geoapify.com/v1/geocode/autocomplete?{urllib.parse.urlencode(params)}"
+    try:
+        data = _fetch_json(url, timeout=8.0)
+    except Exception:
+        return []
+
+    out: list[dict[str, Any]] = []
+    for f in data.get("features") or []:
+        props = f.get("properties") or {}
+        coords = (f.get("geometry") or {}).get("coordinates") or []
+        plat = props.get("lat") if props.get("lat") is not None else (coords[1] if len(coords) >= 2 else None)
+        plon = props.get("lon") if props.get("lon") is not None else (coords[0] if len(coords) >= 2 else None)
+        if plat is None or plon is None:
+            continue
+        plat_f, plon_f = float(plat), float(plon)
+        name = _clean_text(props.get("name") or props.get("address_line1") or "", 100)
+        area = _clean_text(
+            props.get("suburb") or props.get("neighbourhood") or props.get("district") or props.get("street") or name,
+            100,
+        )
+        city = _clean_text(
+            props.get("city") or props.get("town") or props.get("village") or props.get("county") or "",
+            80,
+        )
+        state = _clean_text(props.get("state") or "", 80)
+
+        parts: list[str] = []
+        for p in (name, area, city):
+            if p and all(p.lower() != x.lower() for x in parts):
+                parts.append(p)
+        if not parts and props.get("formatted"):
+            parts = [_clean_text(x, 80) for x in str(props["formatted"]).split(",")[:3] if _clean_text(x, 80)]
+        label = ", ".join(parts[:3])
+        if not label:
+            continue
+
+        dist = _dist_km(lat, lon, plat_f, plon_f) if (lat is not None and lon is not None) else None
+        out.append(
+            {
+                "label": label,
+                "area": area or name,
+                "city": city,
+                "state": state,
+                "lat": round(plat_f, 6),
+                "lon": round(plon_f, 6),
+                "distance_km": dist,
+            }
+        )
+    return out
+
+
+def _nominatim_search(
+    q: str,
+    lat: float | None,
+    lon: float | None,
+    radius_km: float | None,
+    limit: int = 8,
+) -> list[dict[str, Any]]:
+    params: dict[str, str] = {
+        "q": q,
+        "format": "jsonv2",
+        "countrycodes": "in",
+        "limit": str(limit),
+        "addressdetails": "1",
+    }
+    if lat is not None and lon is not None and radius_km is not None:
+        delta_lat = radius_km / 111.0
+        delta_lon = radius_km / max(111.0 * math.cos(math.radians(lat)), 30.0)
+        params["viewbox"] = f"{lon - delta_lon:.5f},{lat + delta_lat:.5f},{lon + delta_lon:.5f},{lat - delta_lat:.5f}"
+        params["bounded"] = "1"
+
+    url = f"https://nominatim.openstreetmap.org/search?{urllib.parse.urlencode(params)}"
+    try:
+        rows = _fetch_json(url, timeout=8.0)
+    except Exception:
+        return []
+
+    out: list[dict[str, Any]] = []
+    for r in rows or []:
+        try:
+            plat_f, plon_f = float(r["lat"]), float(r["lon"])
+        except Exception:
+            continue
+        addr = r.get("address") or {}
+        name = _clean_text(r.get("name") or (r.get("display_name") or "").split(",")[0], 100)
+        area = _clean_text(
+            addr.get("suburb") or addr.get("neighbourhood") or addr.get("hamlet") or addr.get("road") or name,
+            100,
+        )
+        city = _clean_text(
+            addr.get("city") or addr.get("town") or addr.get("village") or addr.get("state_district") or "",
+            80,
+        )
+        state = _clean_text(addr.get("state") or "", 80)
+
+        parts: list[str] = []
+        for p in (name, area, city):
+            if p and all(p.lower() != x.lower() for x in parts):
+                parts.append(p)
+        label = ", ".join(parts[:3]) or _clean_text(r.get("display_name") or q, 120)
+        dist = _dist_km(lat, lon, plat_f, plon_f) if (lat is not None and lon is not None) else None
+        out.append(
+            {
+                "label": label,
+                "area": area or name,
+                "city": city,
+                "state": state,
+                "lat": round(plat_f, 6),
+                "lon": round(plon_f, 6),
+                "distance_km": dist,
+            }
+        )
+    return out
+
+
+def _dedupe_places(items: list[dict[str, Any]], max_km: float | None = None) -> list[dict[str, Any]]:
+    filtered = items
+    if max_km is not None:
+        filtered = [x for x in items if x["distance_km"] is None or x["distance_km"] <= max_km]
+    filtered.sort(key=lambda x: x["distance_km"] if x["distance_km"] is not None else 999999.0)
+
+    kept: list[dict[str, Any]] = []
+    for item in filtered:
+        is_dup = False
+        for prev in kept:
+            if _dist_km(item["lat"], item["lon"], prev["lat"], prev["lon"]) < 0.12:
+                is_dup = True
+                break
+        if not is_dup:
+            kept.append(item)
+    return kept
+
+
+def _search_places_sync(
+    q: str,
+    lat: float | None,
+    lon: float | None,
+    radius_km: float,
+    limit: int,
+) -> dict[str, Any]:
+    clean_q = _clean_text(q, 120)
+    ck = f"pl:{clean_q.lower()}:{round(lat, 2) if lat is not None else 'x'}:{round(lon, 2) if lon is not None else 'x'}:{int(radius_km)}"
+    cached = _pcache_get(ck)
+    if cached is not None:
+        return cached
+
+    results: list[dict[str, Any]] = []
+    scope = "india"
+
+    # PASS 1: Strict local search around live GPS (default 50 km) so local shops/areas win
+    if lat is not None and lon is not None:
+        local_items = _geoapify_search(clean_q, lat, lon, radius_km, limit=10)
+        if len(local_items) < 3:
+            local_items.extend(_nominatim_search(clean_q, lat, lon, radius_km, limit=10))
+        local_clean = _dedupe_places(local_items, max_km=radius_km + 5.0)
+        if local_clean:
+            results = local_clean[:limit]
+            scope = "nearby"
+
+    # PASS 2: All-India proximity-biased fallback (for intercity/other-state queries)
+    if not results:
+        india_items = _geoapify_search(clean_q, lat, lon, None, limit=10)
+        if not india_items:
+            india_items = _nominatim_search(clean_q, lat, lon, None, limit=10)
+        results = _dedupe_places(india_items)[:limit]
+        scope = "india"
+
+    payload = {"ok": True, "scope": scope, "results": results}
+    _pcache_set(ck, payload)
+    return payload
+
+
+def _reverse_city_sync(lat: float, lon: float) -> dict[str, Any]:
+    ck = f"rc:{lat:.3f},{lon:.3f}"
+    cached = _pcache_get(ck)
+    if cached is not None:
+        return cached
+
+    area = ""
+    city = ""
+    state = ""
+    api_key = _gpy_key()
+    if api_key:
+        try:
+            qs = urllib.parse.urlencode({"lat": f"{lat:.6f}", "lon": f"{lon:.6f}", "apiKey": api_key})
+            data = _fetch_json(f"https://api.geoapify.com/v1/geocode/reverse?{qs}", timeout=7.0)
+            feats = data.get("features") or []
+            if feats:
+                p = feats[0].get("properties") or {}
+                area = _clean_text(p.get("suburb") or p.get("neighbourhood") or p.get("village") or "", 80)
+                city = _clean_text(p.get("city") or p.get("town") or p.get("village") or p.get("county") or "", 80)
+                state = _clean_text(p.get("state") or "", 80)
+        except Exception:
+            pass
+
+    if not city:
+        try:
+            qs = urllib.parse.urlencode({"lat": f"{lat:.6f}", "lon": f"{lon:.6f}", "format": "jsonv2", "zoom": "14"})
+            data = _fetch_json(f"https://nominatim.openstreetmap.org/reverse?{qs}", timeout=7.0)
+            a = data.get("address") or {}
+            area = area or _clean_text(a.get("suburb") or a.get("neighbourhood") or a.get("village") or "", 80)
+            city = _clean_text(a.get("city") or a.get("town") or a.get("village") or a.get("state_district") or "", 80)
+            state = state or _clean_text(a.get("state") or "", 80)
+        except Exception:
+            pass
+
+    label = ", ".join(dict.fromkeys(x for x in (area, city) if x)) or city or state
+    res = {"ok": True, "area": area, "city": city, "state": state, "label": label}
+    _pcache_set(ck, res)
+    return res
+
+
+@router.get("/places")
+async def search_transport_places(
+    q: str = Query(..., min_length=2, max_length=120),
+    lat: float | None = Query(None, ge=5.0, le=38.5),
+    lon: float | None = Query(None, ge=67.0, le=98.5),
+    radius_km: float = Query(50.0, ge=5.0, le=150.0),
+    limit: int = Query(6, ge=1, le=12),
+):
+    return await asyncio.to_thread(_search_places_sync, q, lat, lon, radius_km, limit)
+
+
+@router.get("/reverse-city")
+async def reverse_transport_city(
+    lat: float = Query(..., ge=5.0, le=38.5),
+    lon: float = Query(..., ge=67.0, le=98.5),
+):
+    return await asyncio.to_thread(_reverse_city_sync, lat, lon)

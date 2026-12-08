@@ -1,6 +1,6 @@
 import { FareScamGuardCard } from '@/components/security/FareScamGuardCard';
 import { LiveRideCoPilot } from '@/components/transport/LiveRideCoPilot';
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useRef } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import {
   Car,
@@ -40,6 +40,16 @@ import {
 } from '@/lib/transport';
 
 type TransportTab = 'rides' | 'flights' | 'metro' | 'trains' | 'buses';
+
+interface PlaceMatch {
+  label: string;
+  area: string;
+  city: string;
+  state: string;
+  lat: number;
+  lon: number;
+  distance_km: number | null;
+}
 
 function resolveKnownPlaceCoords(query: string): { lat: number; lon: number } | null {
   const q = query.trim().toLowerCase();
@@ -122,9 +132,14 @@ export default function TransportPage() {
   );
   const [searchingPlace, setSearchingPlace] = useState(false);
   const [searchingPickup, setSearchingPickup] = useState(false);
-  const [destSuggestions, setDestSuggestions] = useState<{ label: string; lat: number; lon: number }[]>([]);
-  const [pickupSuggestions, setPickupSuggestions] = useState<{ label: string; lat: number; lon: number }[]>([]);
+  const [destSuggestions, setDestSuggestions] = useState<PlaceMatch[]>([]);
+  const [destScope, setDestScope] = useState<'nearby' | 'india'>('nearby');
+  const [pickupSuggestions, setPickupSuggestions] = useState<PlaceMatch[]>([]);
+  const [destAreaHint, setDestAreaHint] = useState<string>('');
+  const [destCityHint, setDestCityHint] = useState<string>('');
   const [destStateHint, setDestStateHint] = useState<string>('');
+  const [gpsPlace, setGpsPlace] = useState<{ area: string; city: string; state: string; label: string } | null>(null);
+  const destTypedRef = useRef(false);
   const [copiedCoords, setCopiedCoords] = useState(false);
   const [tab, setTab] = useState<TransportTab>('rides');
   const [dynamicPresets, setDynamicPresets] = useState<{ id: string; name: string; lat: number; lon: number }[]>([]);
@@ -172,15 +187,36 @@ export default function TransportPage() {
     }
   }, [searchParams]);
 
+  useEffect(() => {
+    if (!user) return;
+    let active = true;
+    const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') + '/api/v1';
+    fetch(`${apiBase}/fares/reverse-city?lat=${user.lat.toFixed(6)}&lon=${user.lon.toFixed(6)}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!active || !d || !d.ok) return;
+        setGpsPlace({
+          area: d.area || '',
+          city: d.city || '',
+          state: d.state || '',
+          label: d.label || d.city || '',
+        });
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [user]);
+
   const activeOrigin = useMemo(() => {
     if (!useCustomPickup && user) {
-      return { lat: user.lat, lon: user.lon, name: 'My Live GPS Location' };
+      return { lat: user.lat, lon: user.lon, name: gpsPlace?.label ? `My Live GPS (${gpsPlace.label})` : 'My Live GPS Location' };
     }
     if (useCustomPickup) {
       return { lat: pickupCoords.lat, lon: pickupCoords.lon, name: pickupInput || 'Custom Pickup' };
     }
     return { lat: 16.9602, lon: 82.241, name: 'Kakinada Town Station (City-Center Fallback)' };
-  }, [useCustomPickup, user, pickupCoords, pickupInput]);
+  }, [useCustomPickup, user, pickupCoords, pickupInput, gpsPlace]);
 
   const activeDest = useMemo(() => {
     if (destCoords) return destCoords;
@@ -189,40 +225,80 @@ export default function TransportPage() {
     return { lat: 16.9891, lon: 82.2475 };
   }, [destCoords, destInput]);
 
-  const lookupIndiaArea = async (rawQuery: string) => {
+  const lookupIndiaArea = async (rawQuery: string, biasLat?: number, biasLon?: number) => {
     const clean = rawQuery.trim();
-    if (!clean) return [] as { label: string; lat: number; lon: number; state?: string }[];
-    const matches: { label: string; lat: number; lon: number; state?: string }[] = [];
+    if (clean.length < 2) return { scope: 'nearby' as const, results: [] as PlaceMatch[] };
 
-    // 1. Live India area / landmark / colony / village / town / city / state search
+    const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') + '/api/v1';
+    const refLat = biasLat ?? activeOrigin.lat;
+    const refLon = biasLon ?? activeOrigin.lon;
+
     try {
-      const liveRes = await api.search(clean, { country: 'in', limit: 5 });
-      for (const r of liveRes.data.results ?? []) {
-        const extra = r as unknown as { display_name?: string; address?: string; state?: string };
-        const label = (extra.display_name || r.name || clean).split(',').slice(0, 3).map((x) => x.trim()).join(', ');
-        matches.push({ label, lat: r.lat, lon: r.lon, state: extra.state || '' });
+      const qs = new URLSearchParams({
+        q: clean,
+        lat: refLat.toFixed(6),
+        lon: refLon.toFixed(6),
+        radius_km: '50',
+        limit: '6',
+      });
+      const res = await fetch(`${apiBase}/fares/places?${qs.toString()}`);
+      if (res.ok) {
+        const data = await res.json();
+        if (Array.isArray(data?.results) && data.results.length > 0) {
+          return {
+            scope: (data.scope === 'nearby' ? 'nearby' : 'india') as 'nearby' | 'india',
+            results: data.results as PlaceMatch[],
+          };
+        }
       }
     } catch {
-      // continue to fallback
+      // fallback below
     }
 
-    // 2. Fallback to India cities/districts dataset if live search had no hits
-    if (matches.length === 0) {
-      try {
-        const indiaRes = await api.indiaSearch(clean, 5);
-        for (const r of indiaRes) {
-          matches.push({
-            label: r.state_name ? `${r.name}, ${r.state_name}` : r.name,
-            lat: r.lat,
-            lon: r.lon,
-            state: r.state_name || '',
-          });
-        }
-      } catch {
-        // ignore
-      }
+    // Fallback to built-in India dataset if backend search fails
+    try {
+      const indiaRes = await api.indiaSearch(clean, 5);
+      const mapped: PlaceMatch[] = indiaRes.map((r) => ({
+        label: r.state_name ? `${r.name}, ${r.state_name}` : r.name,
+        area: r.name,
+        city: r.name,
+        state: r.state_name || '',
+        lat: r.lat,
+        lon: r.lon,
+        distance_km: parseFloat(haversineKm({ lat: refLat, lon: refLon }, { lat: r.lat, lon: r.lon }).toFixed(1)),
+      }));
+      mapped.sort((a, b) => (a.distance_km ?? 99999) - (b.distance_km ?? 99999));
+      return { scope: 'india' as const, results: mapped };
+    } catch {
+      return { scope: 'india' as const, results: [] as PlaceMatch[] };
     }
-    return matches;
+  };
+
+  // Debounced live nearby auto-suggest while typing destination
+  useEffect(() => {
+    if (!destTypedRef.current) return;
+    const clean = destInput.trim();
+    if (clean.length < 3) {
+      setDestSuggestions([]);
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      const { scope, results } = await lookupIndiaArea(clean);
+      setDestScope(scope);
+      setDestSuggestions(results);
+    }, 550);
+    return () => window.clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [destInput, activeOrigin.lat, activeOrigin.lon]);
+
+  const applyDestMatch = (m: PlaceMatch) => {
+    destTypedRef.current = false;
+    setDestInput(m.label);
+    setDestCoords({ lat: m.lat, lon: m.lon });
+    setDestAreaHint(m.area || m.label.split(',')[0].trim());
+    setDestCityHint(m.city || gpsPlace?.city || '');
+    setDestStateHint(m.state || gpsPlace?.state || '');
+    setDestSuggestions([]);
   };
 
   const handleLookupPickup = async () => {
@@ -230,12 +306,12 @@ export default function TransportPage() {
     if (!clean) return;
     setSearchingPickup(true);
     try {
-      const matches = await lookupIndiaArea(clean);
-      if (matches.length > 0) {
-        setPickupCoords({ lat: matches[0].lat, lon: matches[0].lon });
-        setPickupInput(matches[0].label);
-        setPickupSuggestions(matches.slice(0, 5));
-        toast(`Pickup locked: ${matches[0].label}`, { tone: 'success' });
+      const { results } = await lookupIndiaArea(clean, user?.lat ?? activeOrigin.lat, user?.lon ?? activeOrigin.lon);
+      if (results.length > 0) {
+        setPickupCoords({ lat: results[0].lat, lon: results[0].lon });
+        setPickupInput(results[0].label);
+        setPickupSuggestions(results.slice(0, 5));
+        toast(`Pickup locked: ${results[0].label}`, { tone: 'success' });
       } else {
         toast('Area not found - try adding town or city name.', { tone: 'info' });
       }
@@ -249,13 +325,22 @@ export default function TransportPage() {
     if (!clean) return;
     setSearchingPlace(true);
     try {
-      const matches = await lookupIndiaArea(clean);
-      if (matches.length > 0) {
-        setDestCoords({ lat: matches[0].lat, lon: matches[0].lon });
-        setDestInput(matches[0].label);
-        if (matches[0].state) setDestStateHint(matches[0].state);
-        setDestSuggestions(matches.slice(0, 5));
-        toast(`Destination locked: ${matches[0].label}`, { tone: 'success' });
+      const { scope, results } = await lookupIndiaArea(clean);
+      if (results.length > 0) {
+        destTypedRef.current = false;
+        setDestScope(scope);
+        setDestCoords({ lat: results[0].lat, lon: results[0].lon });
+        setDestInput(results[0].label);
+        setDestAreaHint(results[0].area || results[0].label.split(',')[0].trim());
+        setDestCityHint(results[0].city || gpsPlace?.city || '');
+        setDestStateHint(results[0].state || gpsPlace?.state || '');
+        setDestSuggestions(results.slice(0, 5));
+        toast(
+          scope === 'nearby'
+            ? `Nearby match locked: ${results[0].label}`
+            : `Locked: ${results[0].label}`,
+          { tone: 'success' },
+        );
         return;
       }
       const preset = resolveKnownPlaceCoords(clean);
@@ -263,7 +348,7 @@ export default function TransportPage() {
         setDestCoords(preset);
         toast(`Coordinates locked for ${clean}`, { tone: 'success' });
       } else {
-        toast('Area not found - try adding town, city, or state (e.g. D Mart, Kakinada).', { tone: 'info' });
+        toast('Place not found - try adding your town or city name.', { tone: 'info' });
       }
     } finally {
       setSearchingPlace(false);
@@ -584,8 +669,8 @@ export default function TransportPage() {
                         {searchingPickup ? '...' : 'Locate'}
                       </button>
                     </div>
-                    {pickupSuggestions.length > 1 && (
-                      <div className="flex flex-wrap gap-1.5">
+                    {pickupSuggestions.length > 0 && (
+                      <div className="flex flex-col gap-1.5">
                         {pickupSuggestions.map((s, i) => (
                           <button
                             key={`${s.label}-${i}`}
@@ -595,9 +680,14 @@ export default function TransportPage() {
                               setPickupCoords({ lat: s.lat, lon: s.lon });
                               setPickupSuggestions([]);
                             }}
-                            className="rounded-full border border-black/[0.1] bg-[#f8f9fa] px-2.5 py-1 text-[11px] font-medium hover:border-black/30 dark:border-white/[0.12] dark:bg-[#081014]"
+                            className="flex items-center justify-between gap-2 rounded-2xl border border-black/[0.1] bg-[#f8f9fa] px-3 py-1.5 text-left text-[11px] font-medium hover:border-black/30 dark:border-white/[0.12] dark:bg-[#081014]"
                           >
-                            {s.label}
+                            <span className="truncate">{s.label}</span>
+                            {s.distance_km !== null && (
+                              <span className="shrink-0 font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                                {s.distance_km} km
+                              </span>
+                            )}
                           </button>
                         ))}
                       </div>
@@ -635,9 +725,8 @@ export default function TransportPage() {
                       type="text"
                       value={destInput}
                       onChange={(e) => {
+                        destTypedRef.current = true;
                         setDestInput(e.target.value);
-                        const match = resolveKnownPlaceCoords(e.target.value);
-                        if (match) setDestCoords(match);
                       }}
                       onKeyDown={(e) => e.key === 'Enter' && handleLookupDestination()}
                       placeholder="Area, mall, temple, village, town, city, or state..."
@@ -654,22 +743,41 @@ export default function TransportPage() {
                   </button>
                 </div>
 
-                {destSuggestions.length > 1 && (
-                  <div className="mt-2 flex flex-wrap gap-1.5">
-                    {destSuggestions.map((s, i) => (
-                      <button
-                        key={`${s.label}-${i}`}
-                        type="button"
-                        onClick={() => {
-                          setDestInput(s.label);
-                          setDestCoords({ lat: s.lat, lon: s.lon });
-                          setDestSuggestions([]);
-                        }}
-                        className="rounded-full border border-black/[0.1] bg-[#f8f9fa] px-2.5 py-1 text-[11px] font-medium hover:border-black/30 dark:border-white/[0.12] dark:bg-[#081014]"
-                      >
-                        {s.label}
+                {destSuggestions.length > 0 && (
+                  <div className="mt-2.5 space-y-1.5">
+                    <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wider text-muted px-1">
+                      <span>
+                        {destScope === 'nearby'
+                          ? `Nearby Matches (${gpsPlace?.city || 'Near Your GPS'})`
+                          : 'India Matches (Sorted Nearest First)'}
+                      </span>
+                      <button type="button" onClick={() => setDestSuggestions([])} className="underline">
+                        Hide
                       </button>
-                    ))}
+                    </div>
+                    <div className="flex flex-col gap-1.5">
+                      {destSuggestions.map((s, i) => (
+                        <button
+                          key={`${s.label}-${i}`}
+                          type="button"
+                          onClick={() => applyDestMatch(s)}
+                          className="flex items-center justify-between gap-2 rounded-2xl border border-black/[0.1] bg-[#f8f9fa] px-3.5 py-2 text-left text-xs font-medium hover:border-black/30 dark:border-white/[0.12] dark:bg-[#081014] dark:hover:border-white/30"
+                        >
+                          <span className="truncate">{s.label}</span>
+                          {s.distance_km !== null && (
+                            <span
+                              className={`shrink-0 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold ${
+                                s.distance_km <= 50
+                                  ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+                                  : 'bg-black/[0.06] text-muted dark:bg-white/[0.08]'
+                              }`}
+                            >
+                              {s.distance_km} km
+                            </span>
+                          )}
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 )}
 
@@ -702,8 +810,10 @@ export default function TransportPage() {
                     key={place.id}
                     type="button"
                     onClick={() => {
+                      destTypedRef.current = false;
                       setDestInput(place.name);
                       setDestCoords({ lat: place.lat, lon: place.lon });
+                      setDestSuggestions([]);
                     }}
                     className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
                       destInput === place.name
