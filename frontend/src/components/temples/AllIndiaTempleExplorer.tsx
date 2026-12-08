@@ -164,6 +164,7 @@ export function AllIndiaTempleExplorer({
 }: Props) {
   const [panel, setPanel] = useState<'radar' | 'global' | 'passport'>('radar');
   const [placeInput, setPlaceInput] = useState('');
+  const [scanMode, setScanMode] = useState<'place' | 'gps'>('place');
   const [radiusKm, setRadiusKm] = useState<number>(8);
   const [deityFilter, setDeityFilter] = useState<string>('all');
   const [nameFilter, setNameFilter] = useState<string>('');
@@ -229,9 +230,12 @@ export function AllIndiaTempleExplorer({
         setError('Detecting your GPS location... Tap "Near My Exact GPS" again once GPS locks.');
         return;
       }
+      setScanMode('gps');
+      setPlaceInput('');
       params.set('lat', String(userCoords.lat));
       params.set('lon', String(userCoords.lon));
     } else if (placeStr) {
+      setScanMode('place');
       params.set('place', placeStr);
     } else if (userCoords) {
       params.set('lat', String(userCoords.lat));
@@ -456,8 +460,10 @@ export function AllIndiaTempleExplorer({
                   type="button"
                   onClick={() => {
                     setRadiusKm(r);
-                    if (result) {
-                      runDiscover({ place: placeInput || undefined, useGps: !placeInput && !!userCoords, radius: r });
+                    if (scanMode === 'gps' && userCoords) {
+                      runDiscover({ useGps: true, radius: r });
+                    } else {
+                      runDiscover({ place: placeInput || result?.center?.label || 'Kakinada, Andhra Pradesh', radius: r });
                     }
                   }}
                   className={`rounded-full px-2.5 py-1 text-xs font-semibold transition ${
