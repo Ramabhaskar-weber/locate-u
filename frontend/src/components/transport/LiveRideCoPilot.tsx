@@ -7,10 +7,10 @@ import {
   Gauge,
   Lock,
   Maximize2,
+  Mic,
   Navigation,
   PhoneCall,
   Play,
-  Receipt,
   Share2,
   ShieldCheck,
   Square,
@@ -45,11 +45,22 @@ interface LockedReceipt {
   agreedFare: number;
   plate: string;
   lockedAt: string;
+  driverTappedOk: boolean;
 }
 
 const RECEIPT_KEY = 'locate_u:locked_ride_receipt_v1';
 
-const DRIVER_LANGS: { code: DriverLang; label: string; tts: string; greeting: string; askPrefix: string; askMid: string; askSuffix: string; noExtra: string }[] = [
+const DRIVER_LANGS: {
+  code: DriverLang;
+  label: string;
+  tts: string;
+  greeting: string;
+  askPrefix: string;
+  askMid: string;
+  askSuffix: string;
+  noExtra: string;
+  okBtn: string;
+}[] = [
   {
     code: 'te',
     label: 'Telugu',
@@ -59,6 +70,7 @@ const DRIVER_LANGS: { code: DriverLang; label: string; tts: string; greeting: st
     askMid: '\u0c15\u0c3f \u0c24\u0c40\u0c38\u0c41\u0c15\u0c46\u0c33\u0c4d\u0c24\u0c3e\u0c30\u0c3e?',
     askSuffix: '\u0c30\u0c42\u0c2a\u0c3e\u0c2f\u0c32\u0c41 \u0c38\u0c30\u0c3f\u0c2a\u0c4b\u0c24\u0c41\u0c02\u0c26\u0c3e?',
     noExtra: '\u0c21\u0c4d\u0c30\u0c3e\u0c2a\u0c4d \u0c26\u0c17\u0c4d\u0c17\u0c30 \u0c05\u0c26\u0c28\u0c2a\u0c41 \u0c1a\u0c3e\u0c30\u0c4d\u0c1c\u0c40\u0c32\u0c41 \u0c35\u0c26\u0c4d\u0c26\u0c41.',
+    okBtn: 'OK - \u0c38\u0c30\u0c47 (Driver Confirms)',
   },
   {
     code: 'hi',
@@ -69,6 +81,7 @@ const DRIVER_LANGS: { code: DriverLang; label: string; tts: string; greeting: st
     askMid: '\u091a\u0932\u0947\u0902\u0917\u0947 \u0915\u094d\u092f\u093e?',
     askSuffix: '\u0930\u0941\u092a\u092f\u0947 \u0920\u0940\u0915 \u0930\u0939\u0947\u0902\u0917\u0947?',
     noExtra: '\u092a\u0939\u0941\u0902\u091a\u0928\u0947 \u092a\u0930 \u0915\u094b\u0908 \u090f\u0915\u094d\u0938\u094d\u091f\u094d\u0930\u093e \u091a\u093e\u0930\u094d\u091c \u0928\u0939\u0940\u0902.',
+    okBtn: 'OK - \u0920\u0940\u0915 \u0939\u0948 (Driver Confirms)',
   },
   {
     code: 'ta',
@@ -79,6 +92,7 @@ const DRIVER_LANGS: { code: DriverLang; label: string; tts: string; greeting: st
     askMid: '\u0baa\u0bcb\u0b95\u0bb2\u0bbe\u0bae\u0bbe?',
     askSuffix: '\u0bb0\u0bc2\u0baa\u0bbe\u0baf\u0bcd \u0b9a\u0bb0\u0bbf\u0baf\u0bbe?',
     noExtra: '\u0b87\u0bb1\u0b99\u0bcd\u0b95\u0bc1\u0bae\u0bcd\u0baa\u0bcb\u0ba4\u0bc1 \u0b95\u0bc2\u0b9f\u0bc1\u0ba4\u0bb2\u0bcd \u0b95\u0b9f\u0bcd\u0b9f\u0ba3\u0bae\u0bcd \u0bb5\u0bc7\u0ba3\u0bcd\u0b9f\u0bbe\u0bae\u0bcd.',
+    okBtn: 'OK - \u0b9a\u0bb0\u0bbf (Driver Confirms)',
   },
   {
     code: 'kn',
@@ -89,6 +103,7 @@ const DRIVER_LANGS: { code: DriverLang; label: string; tts: string; greeting: st
     askMid: '\u0cb9\u0ccb\u0c97\u0ccb\u0ca3\u0cb5\u0cbe?',
     askSuffix: '\u0cb0\u0cc2\u0caa\u0cbe\u0caf\u0cbf \u0cb8\u0cb0\u0cbf\u0ca8\u0cbe?',
     noExtra: '\u0ca1\u0ccd\u0cb0\u0cbe\u0caa\u0ccd \u0cb9\u0ca4\u0ccd\u0ca4\u0cbf\u0cb0 \u0cb9\u0cc6\u0c9a\u0ccd\u0c9a\u0cc1\u0cb5\u0cb0\u0cbf \u0cac\u0cc7\u0ca1.',
+    okBtn: 'OK - \u0cb8\u0cb0\u0cbf (Driver Confirms)',
   },
   {
     code: 'ml',
@@ -99,6 +114,7 @@ const DRIVER_LANGS: { code: DriverLang; label: string; tts: string; greeting: st
     askMid: '\u0d2a\u0d4b\u0d15\u0d3e\u0d2e\u0d4b?',
     askSuffix: '\u0d30\u0d42\u0d2a \u0d2e\u0d24\u0d3f\u0d2f\u0d4b?',
     noExtra: '\u0d0e\u0d24\u0d4d\u0d24\u0d41\u0d2e\u0d4d\u0d2a\u0d4b\u0d7e \u0d05\u0d27\u0d3f\u0d15 \u0d1a\u0d3e\u0d7c\u0d1c\u0d4d \u0d35\u0d47\u0d23\u0d4d\u0d1f.',
+    okBtn: 'OK - \u0d36\u0d30\u0d3f (Driver Confirms)',
   },
   {
     code: 'en',
@@ -109,6 +125,7 @@ const DRIVER_LANGS: { code: DriverLang; label: string; tts: string; greeting: st
     askMid: '.',
     askSuffix: 'rupees okay?',
     noExtra: 'No extra charges at drop.',
+    okBtn: 'OK - Driver Confirms',
   },
 ];
 
@@ -143,7 +160,7 @@ export function LiveRideCoPilot({
   const lastPosRef = useRef<{ lat: number; lon: number } | null>(null);
   const minDistToDestRef = useRef<number>(expectedKm);
 
-  // --- TAB 2: Driver Handshake, Voice Bargain & Fare Lock ---
+  // --- TAB 2: Driver Handshake, Voice Bargain & On-Device Proof ---
   const [driverLang, setDriverLang] = useState<DriverLang>('te');
   const [targetFare, setTargetFare] = useState<number>(suggestedAutoFare);
   const [plateInput, setPlateInput] = useState('');
@@ -151,6 +168,15 @@ export function LiveRideCoPilot({
   const [speaking, setSpeaking] = useState(false);
   const [lockedReceipt, setLockedReceipt] = useState<LockedReceipt | null>(() => loadReceipt());
   const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  // --- On-Device 10s Voice Confirmation Clip (Never Uploaded) ---
+  const [recording, setRecording] = useState(false);
+  const [recordSecs, setRecordSecs] = useState(0);
+  const [voiceProofUrl, setVoiceProofUrl] = useState<string | null>(null);
+  const [recordError, setRecordError] = useState<string | null>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  const recordTimerRef = useRef<number | null>(null);
 
   // --- TAB 3: Group Split & Multi-Modal Chain ---
   const [riders, setRiders] = useState(3);
@@ -161,6 +187,23 @@ export function LiveRideCoPilot({
     setTargetFare(vehicleRate === 'cab' ? suggestedCabFare : suggestedAutoFare);
     setSplitTotal(vehicleRate === 'cab' ? suggestedCabFare : suggestedAutoFare);
   }, [suggestedAutoFare, suggestedCabFare, vehicleRate]);
+
+  // Auto-clear stale receipt when destination changes so old fares never confuse the user
+  useEffect(() => {
+    if (lockedReceipt && lockedReceipt.dest !== dest.name) {
+      setLockedReceipt(null);
+      try {
+        localStorage.removeItem(RECEIPT_KEY);
+      } catch {
+        // ignore
+      }
+      if (voiceProofUrl) {
+        URL.revokeObjectURL(voiceProofUrl);
+        setVoiceProofUrl(null);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dest.name]);
 
   useEffect(() => {
     if (!watching) return;
@@ -173,8 +216,17 @@ export function LiveRideCoPilot({
       if (watchIdRef.current !== null && 'geolocation' in navigator) {
         navigator.geolocation.clearWatch(watchIdRef.current);
       }
+      if (recordTimerRef.current !== null) {
+        window.clearInterval(recordTimerRef.current);
+      }
+      if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+        mediaRecorderRef.current.stop();
+      }
+      if (voiceProofUrl) {
+        URL.revokeObjectURL(voiceProofUrl);
+      }
     };
-  }, []);
+  }, [voiceProofUrl]);
 
   const liveMeterFare = useMemo(() => {
     const km = Math.max(trackedKm, 0);
@@ -208,7 +260,6 @@ export function LiveRideCoPilot({
         setLivePos(next);
         if (lastPosRef.current) {
           const step = haversineKm(lastPosRef.current, next);
-          // Ignore GPS jitter (<12m) or impossible jumps (>2km per tick)
           if (step >= 0.012 && step <= 2.0) {
             setTrackedKm((prev) => {
               const updated = parseFloat((prev + step).toFixed(2));
@@ -250,7 +301,7 @@ export function LiveRideCoPilot({
   function shareLiveTripWhatsApp() {
     const pos = livePos || origin;
     const plateStr = lockedReceipt?.plate ? ` | Vehicle: ${lockedReceipt.plate}` : '';
-    const fareStr = lockedReceipt?.agreedFare ? ` | Locked Fare: Rs. ${lockedReceipt.agreedFare}` : '';
+    const fareStr = lockedReceipt?.agreedFare ? ` | Confirmed Fare: Rs. ${lockedReceipt.agreedFare}` : '';
     const msg =
       `Locate U Live Ride Watch\n` +
       `Destination: ${dest.name}\n` +
@@ -297,7 +348,7 @@ export function LiveRideCoPilot({
     audio.play().catch(() => audio.onerror?.(new Event('error')));
   }
 
-  function lockAgreedFare() {
+  function saveConfirmedPass(driverTappedOk: boolean) {
     const rec: LockedReceipt = {
       id: `LU-${Date.now().toString().slice(-6)}`,
       pickup: origin.name,
@@ -308,6 +359,7 @@ export function LiveRideCoPilot({
       agreedFare: Math.max(10, Number(targetFare) || suggestedAutoFare),
       plate: plateInput.trim().toUpperCase(),
       lockedAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      driverTappedOk,
     };
     setLockedReceipt(rec);
     try {
@@ -315,11 +367,20 @@ export function LiveRideCoPilot({
     } catch {
       // ignore storage quota errors
     }
-    toast(`Locked agreed fare Rs. ${rec.agreedFare} before boarding.`, { tone: 'success' });
+    toast(
+      driverTappedOk
+        ? `Driver confirmed Rs. ${rec.agreedFare} at ${rec.lockedAt}`
+        : `Saved Rs. ${rec.agreedFare} ride pass`,
+      { tone: 'success' },
+    );
   }
 
   function clearReceipt() {
     setLockedReceipt(null);
+    if (voiceProofUrl) {
+      URL.revokeObjectURL(voiceProofUrl);
+      setVoiceProofUrl(null);
+    }
     try {
       localStorage.removeItem(RECEIPT_KEY);
     } catch {
@@ -327,13 +388,72 @@ export function LiveRideCoPilot({
     }
   }
 
+  function stopVoiceRecording() {
+    if (recordTimerRef.current !== null) {
+      window.clearInterval(recordTimerRef.current);
+      recordTimerRef.current = null;
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      mediaRecorderRef.current.stop();
+    }
+    setRecording(false);
+  }
+
+  async function toggleVoiceProof() {
+    if (recording) {
+      stopVoiceRecording();
+      return;
+    }
+    setRecordError(null);
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || typeof MediaRecorder === 'undefined') {
+      setRecordError('Microphone recording is not supported on this browser.');
+      return;
+    }
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      audioChunksRef.current = [];
+      const mr = new MediaRecorder(stream);
+      mediaRecorderRef.current = mr;
+
+      mr.ondataavailable = (e) => {
+        if (e.data.size > 0) audioChunksRef.current.push(e.data);
+      };
+
+      mr.onstop = () => {
+        stream.getTracks().forEach((t) => t.stop());
+        if (audioChunksRef.current.length > 0) {
+          const blob = new Blob(audioChunksRef.current, { type: mr.mimeType || 'audio/webm' });
+          if (voiceProofUrl) URL.revokeObjectURL(voiceProofUrl);
+          setVoiceProofUrl(URL.createObjectURL(blob));
+          toast('10s voice proof saved privately on your phone (never uploaded).', { tone: 'success' });
+        }
+        setRecording(false);
+      };
+
+      mr.start();
+      setRecording(true);
+      setRecordSecs(0);
+      let elapsed = 0;
+      recordTimerRef.current = window.setInterval(() => {
+        elapsed += 1;
+        setRecordSecs(elapsed);
+        if (elapsed >= 10) {
+          stopVoiceRecording();
+        }
+      }, 1000);
+    } catch {
+      setRecordError('Allow microphone permission to record a 10-second on-device confirmation clip.');
+    }
+  }
+
   function shareReceiptWhatsApp(rec: LockedReceipt) {
+    const statusLine = rec.driverTappedOk ? 'Driver Tapped OK on Screen' : 'Saved Ride Record';
     const msg =
-      `Locate U Agreed Fare Lock (${rec.id})\n` +
+      `Locate U Ride Proof (${rec.id} - ${statusLine})\n` +
       `From: ${rec.pickup}\n` +
       `To: ${rec.dest} (${rec.destLat.toFixed(5)}, ${rec.destLon.toFixed(5)})\n` +
       `Vehicle: ${rec.vehicleType}${rec.plate ? ` (${rec.plate})` : ''}\n` +
-      `Agreed Total Fare: Rs. ${rec.agreedFare} (Locked at ${rec.lockedAt})`;
+      `Agreed Total Fare: Rs. ${rec.agreedFare} (Confirmed at ${rec.lockedAt})`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
   }
 
@@ -366,7 +486,7 @@ export function LiveRideCoPilot({
             Locate U Live Ride Co-Pilot
           </h2>
           <p className="mt-1 text-xs sm:text-sm text-muted">
-            Real-time GPS meter &amp; detour detector for unmetered autos, bilingual driver handshake card with voice bargaining, and agreed-fare lock receipts.
+            Real-time GPS meter &amp; detour detector for unmetered autos, plus a 3-second Driver Tap-OK &amp; 10s Voice Proof pass.
           </p>
         </div>
 
@@ -391,7 +511,7 @@ export function LiveRideCoPilot({
                 : 'text-muted hover:text-[#0b141a] dark:hover:text-white'
             }`}
           >
-            <Volume2 className="h-3.5 w-3.5" /> Driver Card &amp; Fare Lock
+            <Volume2 className="h-3.5 w-3.5" /> Driver Proof &amp; Voice
           </button>
           <button
             type="button"
@@ -493,21 +613,21 @@ export function LiveRideCoPilot({
                   <span className="text-muted">Ready to Guard</span>
                 )}
               </div>
-              <div className="mt-1 text-[11px] text-muted">Alerts if route stretches &gt;28%</div>
+              <div className="mt-1 text-[11px] text-muted">Alerts if route stretches over 28%</div>
             </div>
           </div>
         </div>
       )}
 
-      {/* TAB 2: DRIVER HANDSHAKE CARD, VOICE BARGAIN & FARE LOCK */}
+      {/* TAB 2: DRIVER PROOF HANDSHAKE & 10s ON-DEVICE VOICE CLIP */}
       {mode === 'driver' && (
         <div className="grid gap-4 lg:grid-cols-2">
-          {/* Left: Voice Bargain & Show Driver Card */}
+          {/* Left: Voice Bargain & Full-Screen Driver Handshake Card */}
           <div className="rounded-[24px] border border-black/[0.08] bg-[#f1f3f6] p-5 space-y-4 dark:border-white/[0.1] dark:bg-[#111c22]">
             <div>
-              <h3 className="text-sm font-bold">1. Show Driver Card &amp; Polite Voice Bargain</h3>
+              <h3 className="text-sm font-bold">1. Show Driver Card &amp; Speak Price</h3>
               <p className="mt-0.5 text-xs text-muted">
-                Break language barriers instantly - play polite local speech or flash a giant full-screen card to your auto/cab driver.
+                Play polite local speech or open the big screen so the driver can read your drop point and tap OK.
               </p>
             </div>
 
@@ -537,30 +657,30 @@ export function LiveRideCoPilot({
               <Button
                 variant="primary"
                 size="md"
-                onClick={speakToDriver}
-                icon={speaking ? <Square className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
+                onClick={() => setShowDriverCard(true)}
+                icon={<Maximize2 className="h-4 w-4" />}
               >
-                {speaking ? 'Stop Audio' : `Speak in ${activeLangObj.label}`}
+                Show Driver &amp; Tap OK
               </Button>
               <Button
                 variant="secondary"
                 size="md"
-                onClick={() => setShowDriverCard(true)}
-                icon={<Maximize2 className="h-4 w-4" />}
+                onClick={speakToDriver}
+                icon={speaking ? <Square className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
               >
-                Full-Screen Driver Card
+                {speaking ? 'Stop Audio' : `Speak (${activeLangObj.label})`}
               </Button>
             </div>
           </div>
 
-          {/* Right: Pre-Ride Agreed Fare Lock Receipt */}
+          {/* Right: Simple 3-Second Proof (Driver Tap OK + 10s Private Voice Proof) */}
           <div className="rounded-[24px] border border-black/[0.08] bg-[#f1f3f6] p-5 space-y-4 dark:border-white/[0.1] dark:bg-[#111c22]">
             <div>
               <h3 className="text-sm font-bold flex items-center gap-1.5">
-                <Lock className="h-4 w-4" /> 2. Lock Agreed Fare Before Boarding
+                <Lock className="h-4 w-4" /> 2. Real Driver Proof (3 Seconds)
               </h3>
               <p className="mt-0.5 text-xs text-muted">
-                Prevent "you agreed to more" disputes at drop-off. Save a timestamped digital fare card and vehicle plate.
+                Step 1: Set fare. Step 2: Let driver tap OK on the big card OR record a 10-second on-device voice confirmation.
               </p>
             </div>
 
@@ -577,7 +697,7 @@ export function LiveRideCoPilot({
                 />
               </div>
               <div>
-                <label className="mb-1 block text-[11px] font-semibold text-muted">Vehicle Number Plate (Optional)</label>
+                <label className="mb-1 block text-[11px] font-semibold text-muted">Auto / Cab Plate (Optional)</label>
                 <input
                   type="text"
                   value={plateInput}
@@ -589,21 +709,50 @@ export function LiveRideCoPilot({
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Button variant="primary" size="md" onClick={lockAgreedFare} icon={<Receipt className="h-4 w-4" />}>
-                Lock Fare Receipt
+              <Button
+                variant={recording ? 'danger' : 'primary'}
+                size="md"
+                onClick={toggleVoiceProof}
+                icon={recording ? <Square className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+              >
+                {recording ? `Stop (${10 - recordSecs}s left)` : 'Record 10s Voice Proof'}
               </Button>
               {lockedReceipt && (
                 <Button variant="secondary" size="md" onClick={() => shareReceiptWhatsApp(lockedReceipt)} icon={<Share2 className="h-4 w-4" />}>
-                  Share Receipt
+                  Share to Family
                 </Button>
               )}
             </div>
+
+            {recordError && (
+              <p className="text-xs font-medium text-amber-700 dark:text-amber-300">{recordError}</p>
+            )}
+
+            {voiceProofUrl && (
+              <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-3 space-y-1.5">
+                <div className="flex items-center justify-between text-xs font-bold text-emerald-700 dark:text-emerald-300">
+                  <span>On-Device Voice Proof (Private, Never Uploaded)</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      URL.revokeObjectURL(voiceProofUrl);
+                      setVoiceProofUrl(null);
+                    }}
+                    className="text-[11px] underline text-muted"
+                  >
+                    Delete Clip
+                  </button>
+                </div>
+                <audio controls src={voiceProofUrl} className="h-9 w-full" />
+              </div>
+            )}
 
             {lockedReceipt && (
               <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-3.5 text-xs space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Locked Receipt #{lockedReceipt.id}
+                    <CheckCircle2 className="h-3.5 w-3.5" />
+                    {lockedReceipt.driverTappedOk ? `Driver Tapped OK #${lockedReceipt.id}` : `Saved Pass #${lockedReceipt.id}`}
                   </span>
                   <button type="button" onClick={clearReceipt} className="text-[11px] underline text-muted">
                     Clear
@@ -694,19 +843,19 @@ export function LiveRideCoPilot({
         </div>
       )}
 
-      {/* GIANT GLARE-FREE FULL-SCREEN SHOW DRIVER MODAL */}
+      {/* GIANT GLARE-FREE FULL-SCREEN SHOW DRIVER & TAP-OK HANDSHAKE MODAL */}
       {showDriverCard && (
         <div
           className="fixed inset-0 z-[2200] flex items-center justify-center bg-[#081014] p-5 text-white"
           onClick={() => setShowDriverCard(false)}
         >
           <div
-            className="w-full max-w-xl rounded-[32px] border border-white/15 bg-[#0e171c] p-6 sm:p-8 space-y-6"
+            className="w-full max-w-xl rounded-[32px] border border-white/15 bg-[#0e171c] p-6 sm:p-8 space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between">
               <span className="rounded-full border border-white/15 px-3.5 py-1 text-xs font-semibold text-[#8b9ca6]">
-                Locate U Driver Card ({activeLangObj.label})
+                Locate U Driver Handshake ({activeLangObj.label})
               </span>
               <button
                 type="button"
@@ -717,7 +866,7 @@ export function LiveRideCoPilot({
               </button>
             </div>
 
-            <div className="space-y-2">
+            <div className="space-y-1.5">
               <div className="text-xs font-semibold uppercase tracking-widest text-[#8b9ca6]">Drop Destination</div>
               <div className="text-3xl sm:text-4xl font-extrabold tracking-tight leading-tight text-white">
                 {dest.name}
@@ -728,16 +877,32 @@ export function LiveRideCoPilot({
             </div>
 
             <div className="rounded-[24px] border border-white/15 bg-[#081014] p-5 space-y-2">
-              <div className="text-xs font-semibold uppercase tracking-widest text-[#8b9ca6]">Fair Target Fare</div>
+              <div className="text-xs font-semibold uppercase tracking-widest text-[#8b9ca6]">Total Agreed Fare</div>
               <div className="text-4xl font-extrabold text-emerald-400">Rs. {targetFare}</div>
               <div className="text-base font-medium text-white pt-1 leading-relaxed">{bargainSentence}</div>
             </div>
+
+            {lockedReceipt?.driverTappedOk && lockedReceipt.dest === dest.name && lockedReceipt.agreedFare === targetFare ? (
+              <div className="flex items-center justify-center gap-2 rounded-full border border-emerald-400/50 bg-emerald-500/20 py-3.5 px-5 text-sm font-extrabold text-emerald-300">
+                <CheckCircle2 className="h-5 w-5" />
+                Driver Confirmed Rs. {lockedReceipt.agreedFare} at {lockedReceipt.lockedAt}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => saveConfirmedPass(true)}
+                className="flex h-14 w-full items-center justify-center gap-2 rounded-full bg-emerald-500 text-base font-extrabold text-[#081014] transition hover:bg-emerald-400"
+              >
+                <CheckCircle2 className="h-5 w-5" />
+                {activeLangObj.okBtn} - Rs. {targetFare}
+              </button>
+            )}
 
             <div className="flex flex-wrap gap-2.5">
               <button
                 type="button"
                 onClick={speakToDriver}
-                className="flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-white text-sm font-bold text-[#081014]"
+                className="flex h-11 flex-1 items-center justify-center gap-2 rounded-full bg-white text-xs font-bold text-[#081014]"
               >
                 <Volume2 className="h-4 w-4" />
                 {speaking ? 'Stop Voice' : `Play Voice (${activeLangObj.label})`}
@@ -746,7 +911,7 @@ export function LiveRideCoPilot({
                 href={`https://www.google.com/maps/dir/?api=1&destination=${dest.lat},${dest.lon}&travelmode=driving`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex h-12 items-center justify-center gap-2 rounded-full border border-white/20 px-5 text-sm font-semibold text-white"
+                className="flex h-11 items-center justify-center gap-2 rounded-full border border-white/20 px-5 text-xs font-semibold text-white"
               >
                 <Navigation className="h-4 w-4" /> Route Map
               </a>
