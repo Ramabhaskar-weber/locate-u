@@ -111,7 +111,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
       {loc.pathname.startsWith('/temples') && <KodandaRamaWatermark />}
 
-      {/* Desktop Echo Matte Sidebar */}
+      {/* Desktop Locate U UI Matte Sidebar */}
       <aside className="sticky top-0 hidden h-[100dvh] w-[264px] shrink-0 p-3.5 lg:block">
         <nav
           aria-label="Main"
@@ -355,7 +355,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </main>
       </div>
 
-      {/* Echo Minimal Docked Mobile Bottom Navigation Bar */}
+      {/* Locate U UI Minimal Docked Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile bottom navigation"
         className="fixed inset-x-0 bottom-0 z-[1100] border-t border-black/[0.09] bg-[#f8f9fa] pb-[max(0.45rem,var(--safe-bottom))] pt-1.5 dark:border-white/[0.11] dark:bg-[#081014] lg:hidden pointer-events-auto"

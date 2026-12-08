@@ -5,7 +5,7 @@
 @tailwind utilities;
 
 /* ------------------------------------------------------------------------
-   Locate U - Matte Echo Design System (Zero Glass, Calm Surfaces, Crisp Hairlines)
+   Locate U UI - Matte Design System (Zero Glass, Calm Surfaces, Crisp Hairlines)
    ------------------------------------------------------------------------ */
 @layer base {
   :root {
@@ -87,7 +87,7 @@
 }
 
 @layer components {
-  /* Pure Matte Echo Cards - zero glass, zero backdrop blur */
+  /* Pure Matte Locate U UI Cards - zero glass, zero backdrop blur */
   .glass,
   .glass-strong,
   .glass-card,
@@ -139,7 +139,7 @@
   }
 }
 
-/* Disable any leftover glass/blur utilities app-wide for pure Echo matte clarity */
+/* Disable any leftover glass/blur utilities app-wide for pure Locate U UI matte clarity */
 [class*="backdrop-blur"] {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
@@ -150,13 +150,13 @@
   display: none !important;
 }
 
-@keyframes echoFadeUp {
+@keyframes locateuFadeUp {
   from { opacity: 0; transform: translate3d(0, 6px, 0); }
   to { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
 .animate-fade-up {
-  animation: echoFadeUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: locateuFadeUp 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 .ios-safe-bottom {
@@ -215,7 +215,7 @@
 }
 @keyframes lu-ping { 75%, 100% { transform: scale(2); opacity: 0; } }
 
-/* === Echo Matte Light & Dark Mode Contrast Safeguards === */
+/* === Locate U UI Matte Light & Dark Mode Contrast Safeguards === */
 html:not(.dark) body {
   background-color: #eceef1 !important;
   color: #0b141a;
@@ -236,7 +236,7 @@ html:not(.dark) [class*="bg-zinc-9"] :is(h1, h2, h3, h4, p, span, button:not([cl
   color: #ffffff !important;
 }
 
-/* Echo Matte Sidebar Light Mode */
+/* Locate U UI Matte Sidebar Light Mode */
 html:not(.dark) aside > nav {
   background-color: #e4e7eb !important;
   border-color: rgba(11, 20, 26, 0.09) !important;

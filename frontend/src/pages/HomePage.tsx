@@ -176,7 +176,7 @@ export default function HomePage() {
     <div className="mx-auto max-w-6xl space-y-6 pb-12 w-full max-w-full overflow-x-hidden">
       <KavachStatusBar />
 
-      {/* Echo Matte Hero Card */}
+      {/* Locate U UI Matte Hero Card */}
       <section className="relative overflow-hidden rounded-[32px] border border-white/[0.11] bg-[#0e171c] p-6 sm:p-10 text-[#f4f7f9]">
         <div className="relative z-10 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="space-y-5 lg:col-span-7">
@@ -242,7 +242,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* Echo Quick Categories */}
+      {/* Locate U UI Quick Categories */}
       <section aria-label="Quick-access service categories">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           {QUICK_CATEGORIES.map((cat) => (
