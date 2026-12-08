@@ -1,3 +1,4 @@
+import { AllIndiaTempleExplorer } from '@/components/temples/AllIndiaTempleExplorer';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
@@ -1388,6 +1389,15 @@ export default function TemplesPage() {
  {/* TAB 1: TEMPLES & LIVE DISTANCE ROUTES */}
  {activeTab === 'temples' && (
  <>
+      <AllIndiaTempleExplorer
+        userCoords={user ? { lat: user.lat, lon: user.lon } : null}
+        standingAddress={standingAddress}
+        onLocateGps={locate}
+        onOpenMap={openInMap}
+        onBookRide={openLocalRide}
+        onAskAi={askAiTempleHistory}
+      />
+
  <div className="flex flex-wrap gap-2">
  {CATEGORIES.map((cat) => (
  <button
@@ -1715,7 +1725,7 @@ export default function TemplesPage() {
  return (
  <div
  key={j.name}
- className="flex items-center justify-between gap-2 rounded-2xl border border-black/10 dark:border-white/10 bg-slate-950/50 p-3"
+ className="flex items-center justify-between gap-2 rounded-2xl border border-black/10 dark:border-white/10 bg-[#f1f3f6] dark:bg-[#111c22] p-3"
  >
  <div className="min-w-0">
  <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">
@@ -1768,7 +1778,7 @@ export default function TemplesPage() {
  onClick={() => setSelectedTemple(null)}
  >
  <div
- className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-[28px] border border-amber-400/30 bg-slate-950 p-5 sm:p-6 space-y-4"
+ className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-[28px] border border-black/[0.1] dark:border-white/[0.12] bg-[#f8f9fa] dark:bg-[#0e171c] p-5 sm:p-6 space-y-4"
  onClick={(e) => e.stopPropagation()}
  >
  <div className="flex items-start justify-between gap-3">
@@ -1843,7 +1853,7 @@ export default function TemplesPage() {
  onClick={() => setAiTitle(null)}
  >
  <div
- className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-[28px] border border-sky-400/30 bg-slate-950 p-5 sm:p-6 space-y-4"
+ className="max-h-[90dvh] w-full max-w-2xl overflow-y-auto rounded-[28px] border border-black/[0.1] dark:border-white/[0.12] bg-[#f8f9fa] dark:bg-[#0e171c] p-5 sm:p-6 space-y-4"
  onClick={(e) => e.stopPropagation()}
  >
  <div className="flex items-start justify-between gap-3">
