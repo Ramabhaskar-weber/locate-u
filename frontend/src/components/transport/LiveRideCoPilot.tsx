@@ -1,23 +1,29 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
+  Camera,
   Check,
   CheckCircle2,
+  Compass,
   Copy,
   Gauge,
+  IndianRupee,
   Lock,
+  MapPin,
   Maximize2,
   Mic,
   Navigation,
   PhoneCall,
   Play,
   Share2,
+  ShieldAlert,
   ShieldCheck,
+  Smartphone,
   Square,
+  Trash2,
   Users,
   Volume2,
   X,
-  Compass,
 } from 'lucide-react';
 import { Badge, Button, Card } from '@/components/ui';
 import { haversineKm } from '@/lib/geo';
@@ -30,7 +36,9 @@ interface Props {
   expectedKm: number;
   suggestedAutoFare: number;
   suggestedCabFare: number;
+  cityHint: string;
   onJumpTab: (tab: 'flights' | 'trains' | 'buses' | 'metro') => void;
+  onJumpToApps: () => void;
 }
 
 type DriverLang = 'te' | 'hi' | 'ta' | 'kn' | 'ml' | 'en';
@@ -46,6 +54,31 @@ interface LockedReceipt {
   plate: string;
   lockedAt: string;
   driverTappedOk: boolean;
+}
+
+interface CrowdFareEntry {
+  id: string;
+  city: string;
+  vehicle_type: string;
+  distance_km: number;
+  paid_inr: number;
+  per_km: number;
+  route_hint: string;
+  is_night: boolean;
+  created_at: string;
+}
+
+interface CrowdFareSummary {
+  city: string;
+  vehicle_type: string;
+  distance_km: number;
+  sample_count: number;
+  city_sample_count: number;
+  scope: string;
+  median_per_km: number;
+  fair_min_inr: number;
+  fair_max_inr: number;
+  recent: CrowdFareEntry[];
 }
 
 const RECEIPT_KEY = 'locate_u:locked_ride_receipt_v1';
@@ -144,11 +177,13 @@ export function LiveRideCoPilot({
   expectedKm,
   suggestedAutoFare,
   suggestedCabFare,
+  cityHint,
   onJumpTab,
+  onJumpToApps,
 }: Props) {
-  const [mode, setMode] = useState<'meter' | 'driver' | 'split'>('meter');
+  const [mode, setMode] = useState<'meter' | 'driver' | 'crowd' | 'split'>('meter');
 
-  // --- TAB 1: Live GPS Meter & Detour Watch ---
+  // --- TAB 1: Live GPS Meter, Detour Watch & Silent Plate Shield (#1) ---
   const [watching, setWatching] = useState(false);
   const [trackedKm, setTrackedKm] = useState(0);
   const [elapsedSec, setElapsedSec] = useState(0);
@@ -156,20 +191,22 @@ export function LiveRideCoPilot({
   const [livePos, setLivePos] = useState<{ lat: number; lon: number } | null>(null);
   const [watchError, setWatchError] = useState<string | null>(null);
   const [detourAlert, setDetourAlert] = useState<string | null>(null);
+  const [plateInput, setPlateInput] = useState('');
+  const [platePhotoUrl, setPlatePhotoUrl] = useState<string | null>(null);
   const watchIdRef = useRef<number | null>(null);
   const lastPosRef = useRef<{ lat: number; lon: number } | null>(null);
   const minDistToDestRef = useRef<number>(expectedKm);
+  const plateFileRef = useRef<HTMLInputElement | null>(null);
 
-  // --- TAB 2: Driver Handshake, Voice Bargain & On-Device Proof ---
+  // --- TAB 2: Driver Proof & Voice ---
   const [driverLang, setDriverLang] = useState<DriverLang>('te');
   const [targetFare, setTargetFare] = useState<number>(suggestedAutoFare);
-  const [plateInput, setPlateInput] = useState('');
   const [showDriverCard, setShowDriverCard] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [lockedReceipt, setLockedReceipt] = useState<LockedReceipt | null>(() => loadReceipt());
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  // --- On-Device 10s Voice Confirmation Clip (Never Uploaded) ---
+  // --- 10s On-Device Voice Proof ---
   const [recording, setRecording] = useState(false);
   const [recordSecs, setRecordSecs] = useState(0);
   const [voiceProofUrl, setVoiceProofUrl] = useState<string | null>(null);
@@ -178,17 +215,40 @@ export function LiveRideCoPilot({
   const audioChunksRef = useRef<Blob[]>([]);
   const recordTimerRef = useRef<number | null>(null);
 
-  // --- TAB 3: Group Split & Multi-Modal Chain ---
+  // --- FEATURE #4: Overcharging & Traffic Police Report Card ---
+  const [showReportModal, setShowReportModal] = useState(false);
+  const [demandedFare, setDemandedFare] = useState<number>(Math.round(suggestedAutoFare * 1.8));
+  const [copiedComplaint, setCopiedComplaint] = useState(false);
+
+  // --- FEATURE #5: What Locals Actually Paid (Neon PostgreSQL) ---
+  const [crowdCity, setCrowdCity] = useState<string>(cityHint || 'Kakinada');
+  const [crowdVehicle, setCrowdVehicle] = useState<'auto' | 'bike' | 'cab'>('auto');
+  const [crowdData, setCrowdData] = useState<CrowdFareSummary | null>(null);
+  const [crowdLoading, setCrowdLoading] = useState(false);
+  const [logPaidInr, setLogPaidInr] = useState<number>(suggestedAutoFare);
+  const [logDistKm, setLogDistKm] = useState<number>(expectedKm);
+  const [logRouteHint, setLogRouteHint] = useState<string>('');
+  const [loggingFare, setLoggingFare] = useState(false);
+
+  // --- TAB 4: Group Split & Multi-Modal Chain ---
   const [riders, setRiders] = useState(3);
   const [splitTotal, setSplitTotal] = useState<number>(suggestedAutoFare);
   const [copiedSplit, setCopiedSplit] = useState(false);
 
   useEffect(() => {
-    setTargetFare(vehicleRate === 'cab' ? suggestedCabFare : suggestedAutoFare);
-    setSplitTotal(vehicleRate === 'cab' ? suggestedCabFare : suggestedAutoFare);
-  }, [suggestedAutoFare, suggestedCabFare, vehicleRate]);
+    const base = vehicleRate === 'cab' ? suggestedCabFare : suggestedAutoFare;
+    setTargetFare(base);
+    setSplitTotal(base);
+    setDemandedFare(Math.round(base * 1.8));
+    setLogPaidInr(base);
+    setLogDistKm(expectedKm);
+  }, [suggestedAutoFare, suggestedCabFare, vehicleRate, expectedKm]);
 
-  // Auto-clear stale receipt when destination changes so old fares never confuse the user
+  useEffect(() => {
+    if (cityHint) setCrowdCity(cityHint);
+  }, [cityHint]);
+
+  // Auto-clear stale receipt when destination changes
   useEffect(() => {
     if (lockedReceipt && lockedReceipt.dest !== dest.name) {
       setLockedReceipt(null);
@@ -216,17 +276,74 @@ export function LiveRideCoPilot({
       if (watchIdRef.current !== null && 'geolocation' in navigator) {
         navigator.geolocation.clearWatch(watchIdRef.current);
       }
-      if (recordTimerRef.current !== null) {
-        window.clearInterval(recordTimerRef.current);
-      }
+      if (recordTimerRef.current !== null) window.clearInterval(recordTimerRef.current);
       if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
         mediaRecorderRef.current.stop();
       }
-      if (voiceProofUrl) {
-        URL.revokeObjectURL(voiceProofUrl);
-      }
+      if (voiceProofUrl) URL.revokeObjectURL(voiceProofUrl);
+      if (platePhotoUrl) URL.revokeObjectURL(platePhotoUrl);
     };
-  }, [voiceProofUrl]);
+  }, [voiceProofUrl, platePhotoUrl]);
+
+  async function fetchCrowdFares(cityArg = crowdCity, vehArg = crowdVehicle) {
+    setCrowdLoading(true);
+    try {
+      const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') + '/api/v1';
+      const qs = new URLSearchParams({
+        city: cityArg.trim() || 'Kakinada',
+        vehicle_type: vehArg,
+        distance_km: String(Math.max(1, expectedKm)),
+      });
+      const res = await fetch(`${apiBase}/fares/street?${qs.toString()}`);
+      if (res.ok) {
+        const data = (await res.json()) as CrowdFareSummary;
+        setCrowdData(data);
+      }
+    } catch {
+      // silent fallback
+    } finally {
+      setCrowdLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    if (mode === 'crowd') {
+      fetchCrowdFares(crowdCity, crowdVehicle);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mode, crowdVehicle, expectedKm]);
+
+  async function submitLocalFare(e: React.FormEvent) {
+    e.preventDefault();
+    setLoggingFare(true);
+    try {
+      const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') + '/api/v1';
+      const h = new Date().getHours();
+      const res = await fetch(`${apiBase}/fares/street`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          city: crowdCity.trim() || 'Kakinada',
+          vehicle_type: crowdVehicle,
+          distance_km: Number(logDistKm) || expectedKm,
+          paid_inr: Number(logPaidInr) || suggestedAutoFare,
+          route_hint: logRouteHint.trim() || `${origin.name.split(',')[0]} to ${dest.name.split(',')[0]}`,
+          is_night: h >= 23 || h < 5,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        throw new Error(data?.detail || data?.error?.message || 'Could not log fare');
+      }
+      setCrowdData(data as CrowdFareSummary);
+      setLogRouteHint('');
+      toast('Saved to Locate U Local Street Fare Index! Thank you for helping travelers.', { tone: 'success' });
+    } catch (err) {
+      toast(err instanceof Error ? err.message : 'Unable to submit fare.', { tone: 'error' });
+    } finally {
+      setLoggingFare(false);
+    }
+  }
 
   const liveMeterFare = useMemo(() => {
     const km = Math.max(trackedKm, 0);
@@ -298,16 +415,62 @@ export function LiveRideCoPilot({
     setWatching(false);
   }
 
-  function shareLiveTripWhatsApp() {
+  function handlePlatePhoto(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (platePhotoUrl) URL.revokeObjectURL(platePhotoUrl);
+    setPlatePhotoUrl(URL.createObjectURL(file));
+    toast('Plate photo saved privately on your phone (never uploaded).', { tone: 'success' });
+  }
+
+  function sharePlateAndTripWhatsApp() {
     const pos = livePos || origin;
-    const plateStr = lockedReceipt?.plate ? ` | Vehicle: ${lockedReceipt.plate}` : '';
-    const fareStr = lockedReceipt?.agreedFare ? ` | Confirmed Fare: Rs. ${lockedReceipt.agreedFare}` : '';
+    const plateVal = (plateInput || lockedReceipt?.plate || '').trim().toUpperCase();
+    const plateLine = plateVal ? `Vehicle Number Plate: ${plateVal}\n` : '';
+    const fareVal = lockedReceipt?.agreedFare || targetFare;
     const msg =
-      `Locate U Live Ride Watch\n` +
-      `Destination: ${dest.name}\n` +
-      `Tracked: ${trackedKm.toFixed(2)} km / Est. ${expectedKm} km${plateStr}${fareStr}\n` +
+      `Locate U Kavach - Live Ride Safety Check\n` +
+      `${plateLine}` +
+      `From: ${origin.name}\n` +
+      `To: ${dest.name}\n` +
+      `Distance: ${trackedKm > 0 ? `${trackedKm.toFixed(2)} km tracked` : `~${expectedKm} km est.`} | Target Fare: Rs. ${fareVal}\n` +
       `Live GPS: https://www.google.com/maps?q=${pos.lat.toFixed(6)},${pos.lon.toFixed(6)}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
+  }
+
+  function openNearestPrepaidStand() {
+    const pos = livePos || origin;
+    const url = `https://www.google.com/maps/search/prepaid+auto+stand/@${pos.lat.toFixed(5)},${pos.lon.toFixed(5)},14z`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  function openNearestPoliceStation() {
+    const pos = livePos || origin;
+    const url = `https://www.google.com/maps/search/police+station/@${pos.lat.toFixed(5)},${pos.lon.toFixed(5)},14z`;
+    window.open(url, '_blank', 'noopener,noreferrer');
+  }
+
+  const complaintText = useMemo(() => {
+    const pos = livePos || origin;
+    const plateVal = (plateInput || lockedReceipt?.plate || 'NOT ENTERED').trim().toUpperCase();
+    return (
+      `OVERCHARGING / REFUSAL COMPLAINT (Locate U Kavach)\n` +
+      `Time: ${new Date().toLocaleString()}\n` +
+      `Vehicle Type & Plate: ${vehicleRate.toUpperCase()} - ${plateVal}\n` +
+      `Pickup: ${origin.name} (${origin.lat.toFixed(5)}, ${origin.lon.toFixed(5)})\n` +
+      `Drop: ${dest.name} (${dest.lat.toFixed(5)}, ${dest.lon.toFixed(5)})\n` +
+      `Current GPS: https://www.google.com/maps?q=${pos.lat.toFixed(6)},${pos.lon.toFixed(6)}\n` +
+      `Expected Distance: ${expectedKm} km | GPS Tracked: ${trackedKm.toFixed(2)} km\n` +
+      `Fair/Agreed Fare: Rs. ${targetFare} | Demanded Fare: Rs. ${demandedFare}`
+    );
+  }, [livePos, origin, dest, plateInput, lockedReceipt, vehicleRate, expectedKm, trackedKm, targetFare, demandedFare]);
+
+  async function copyComplaint() {
+    if (await copyText(complaintText)) {
+      setCopiedComplaint(true);
+      toast('Formal complaint report copied!', { tone: 'success' });
+      setTimeout(() => setCopiedComplaint(false), 2000);
+    }
   }
 
   const activeLangObj = DRIVER_LANGS.find((l) => l.code === driverLang) || DRIVER_LANGS[0];
@@ -365,7 +528,7 @@ export function LiveRideCoPilot({
     try {
       localStorage.setItem(RECEIPT_KEY, JSON.stringify(rec));
     } catch {
-      // ignore storage quota errors
+      // ignore
     }
     toast(
       driverTappedOk
@@ -437,9 +600,7 @@ export function LiveRideCoPilot({
       recordTimerRef.current = window.setInterval(() => {
         elapsed += 1;
         setRecordSecs(elapsed);
-        if (elapsed >= 10) {
-          stopVoiceRecording();
-        }
+        if (elapsed >= 10) stopVoiceRecording();
       }, 1000);
     } catch {
       setRecordError('Allow microphone permission to record a 10-second on-device confirmation clip.');
@@ -480,13 +641,13 @@ export function LiveRideCoPilot({
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
             <Badge tone="green">Locate U Exclusive</Badge>
-            <Badge tone="neutral">Works for Street Autos, Cabs &amp; App Rides</Badge>
+            <Badge tone="neutral">Works Even Without Driver Cooperation</Badge>
           </div>
           <h2 className="text-xl font-extrabold tracking-[-0.03em]">
             Locate U Live Ride Co-Pilot
           </h2>
           <p className="mt-1 text-xs sm:text-sm text-muted">
-            Real-time GPS meter &amp; detour detector for unmetered autos, plus a 3-second Driver Tap-OK &amp; 10s Voice Proof pass.
+            Silent number-plate shield, live GPS detour meter, real crowd-sourced local fares, driver voice card, and instant overcharge reporting.
           </p>
         </div>
 
@@ -500,7 +661,7 @@ export function LiveRideCoPilot({
                 : 'text-muted hover:text-[#0b141a] dark:hover:text-white'
             }`}
           >
-            <Gauge className="h-3.5 w-3.5" /> Live Meter &amp; Detour Watch
+            <Gauge className="h-3.5 w-3.5" /> Plate Shield &amp; Meter
           </button>
           <button
             type="button"
@@ -511,7 +672,18 @@ export function LiveRideCoPilot({
                 : 'text-muted hover:text-[#0b141a] dark:hover:text-white'
             }`}
           >
-            <Volume2 className="h-3.5 w-3.5" /> Driver Proof &amp; Voice
+            <Volume2 className="h-3.5 w-3.5" /> Driver Card &amp; Voice
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode('crowd')}
+            className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-xs font-semibold transition-colors ${
+              mode === 'crowd'
+                ? 'bg-[#0b141a] text-white dark:bg-white dark:text-[#081014]'
+                : 'text-muted hover:text-[#0b141a] dark:hover:text-white'
+            }`}
+          >
+            <IndianRupee className="h-3.5 w-3.5" /> What Locals Paid
           </button>
           <button
             type="button"
@@ -522,14 +694,122 @@ export function LiveRideCoPilot({
                 : 'text-muted hover:text-[#0b141a] dark:hover:text-white'
             }`}
           >
-            <Users className="h-3.5 w-3.5" /> Split &amp; Trip Chain
+            <Users className="h-3.5 w-3.5" /> Split &amp; Chain
           </button>
         </div>
       </div>
 
-      {/* TAB 1: LIVE GPS METER & DETOUR WATCH */}
+      {/* UNIVERSAL INSTANT ESCAPE & OVERCHARGE REPORT BAR (FEATURES #3 & #4) */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 rounded-[22px] border border-black/[0.08] bg-[#f1f3f6] px-4 py-3 dark:border-white/[0.1] dark:bg-[#111c22]">
+        <div className="text-xs">
+          <span className="font-bold">Driver refusing fair rate or acting pushy?</span>{' '}
+          <span className="text-muted">You never need driver permission to stay safe.</span>
+        </div>
+        <div className="flex flex-wrap gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onJumpToApps}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#0b141a] px-3.5 text-[11px] font-semibold text-white hover:bg-[#16242e] dark:bg-white dark:text-[#081014]"
+          >
+            <Smartphone className="h-3.5 w-3.5" /> Switch to Fixed-Fare App
+          </button>
+          <button
+            type="button"
+            onClick={openNearestPrepaidStand}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-black/[0.14] px-3 text-[11px] font-semibold hover:bg-black/[0.04] dark:border-white/[0.16] dark:hover:bg-white/[0.06]"
+          >
+            <MapPin className="h-3.5 w-3.5" /> Prepaid Auto Stand
+          </button>
+          <button
+            type="button"
+            onClick={() => setShowReportModal(true)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-[#e5484d]/40 bg-[#e5484d]/10 px-3 text-[11px] font-bold text-[#d13438] hover:bg-[#e5484d] hover:text-white transition dark:text-[#ff7b7f]"
+          >
+            <ShieldAlert className="h-3.5 w-3.5" /> Overcharged? Report
+          </button>
+        </div>
+      </div>
+
+      {/* TAB 1: SILENT PLATE SHIELD (#1) + LIVE GPS METER & DETOUR WATCH */}
       {mode === 'meter' && (
         <div className="space-y-4">
+          {/* Silent 1-Second Number Plate Shield */}
+          <div className="rounded-[24px] border border-black/[0.08] bg-[#f1f3f6] p-4 space-y-3 dark:border-white/[0.1] dark:bg-[#111c22]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold flex items-center gap-1.5">
+                  <ShieldCheck className="h-4 w-4 text-emerald-500" /> Silent Number-Plate Shield (1-Second Deterrent)
+                </h3>
+                <p className="text-xs text-muted">
+                  Snap or type the yellow plate before sitting inside and send it to family. Stops overcharging and detours without asking the driver anything.
+                </p>
+              </div>
+              <Badge tone="neutral">Photo stays on your phone only</Badge>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5 sm:items-center">
+              <input
+                type="text"
+                value={plateInput}
+                onChange={(e) => setPlateInput(e.target.value)}
+                placeholder="Enter Auto / Cab Plate (e.g. AP 05 TU 1234)"
+                className="h-10 flex-1 rounded-full border border-black/[0.12] bg-[#f8f9fa] px-4 text-xs font-bold uppercase outline-none dark:border-white/[0.14] dark:bg-[#081014]"
+              />
+              <input
+                ref={plateFileRef}
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handlePlatePhoto}
+                className="hidden"
+              />
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant="secondary"
+                  size="md"
+                  onClick={() => plateFileRef.current?.click()}
+                  icon={<Camera className="h-4 w-4" />}
+                >
+                  {platePhotoUrl ? 'Retake Plate Photo' : 'Snap Plate Photo'}
+                </Button>
+                <Button
+                  variant="primary"
+                  size="md"
+                  onClick={sharePlateAndTripWhatsApp}
+                  icon={<Share2 className="h-4 w-4" />}
+                >
+                  Send Plate &amp; GPS to Family
+                </Button>
+              </div>
+            </div>
+
+            {platePhotoUrl && (
+              <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-2.5">
+                <img
+                  src={platePhotoUrl}
+                  alt="Captured vehicle number plate"
+                  className="h-14 w-24 rounded-xl object-cover border border-black/10"
+                />
+                <div className="flex-1 text-xs">
+                  <div className="font-bold text-emerald-700 dark:text-emerald-300">Plate Photo Captured Privately</div>
+                  <div className="text-[11px] text-muted">Stored only in browser memory; cleared when you leave or delete.</div>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    URL.revokeObjectURL(platePhotoUrl);
+                    setPlatePhotoUrl(null);
+                  }}
+                  className="rounded-full p-2 text-muted hover:text-red-500"
+                  aria-label="Delete plate photo"
+                >
+                  <Trash2 className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+          </div>
+
+          {/* Live GPS Meter Controls */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-1.5">
               <span className="text-xs font-semibold text-muted mr-1">Vehicle Meter:</span>
@@ -559,9 +839,6 @@ export function LiveRideCoPilot({
                   Stop Ride Watch
                 </Button>
               )}
-              <Button variant="secondary" size="md" onClick={shareLiveTripWhatsApp} icon={<Share2 className="h-4 w-4" />}>
-                Share Live Trip
-              </Button>
               <a
                 href="tel:112"
                 className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#e5484d]/40 bg-[#e5484d]/10 px-4 text-xs font-bold text-[#d13438] hover:bg-[#e5484d] hover:text-white transition dark:text-[#ff7b7f]"
@@ -572,9 +849,18 @@ export function LiveRideCoPilot({
           </div>
 
           {detourAlert && (
-            <div className="flex items-start gap-2.5 rounded-[22px] border border-red-500/40 bg-red-500/10 p-4 text-xs font-semibold text-red-700 dark:text-red-300">
-              <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
-              <span>{detourAlert}</span>
+            <div className="flex items-start justify-between gap-3 rounded-[22px] border border-red-500/40 bg-red-500/10 p-4 text-xs font-semibold text-red-700 dark:text-red-300">
+              <div className="flex items-start gap-2">
+                <AlertTriangle className="h-4 w-4 shrink-0 mt-0.5" />
+                <span>{detourAlert}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReportModal(true)}
+                className="shrink-0 rounded-full bg-red-600 px-3 py-1 text-[11px] font-bold text-white"
+              >
+                Open Report Card
+              </button>
             </div>
           )}
 
@@ -619,10 +905,9 @@ export function LiveRideCoPilot({
         </div>
       )}
 
-      {/* TAB 2: DRIVER PROOF HANDSHAKE & 10s ON-DEVICE VOICE CLIP */}
+      {/* TAB 2: DRIVER CARD, VOICE BARGAIN & 10s VOICE PROOF */}
       {mode === 'driver' && (
         <div className="grid gap-4 lg:grid-cols-2">
-          {/* Left: Voice Bargain & Full-Screen Driver Handshake Card */}
           <div className="rounded-[24px] border border-black/[0.08] bg-[#f1f3f6] p-5 space-y-4 dark:border-white/[0.1] dark:bg-[#111c22]">
             <div>
               <h3 className="text-sm font-bold">1. Show Driver Card &amp; Speak Price</h3>
@@ -654,33 +939,22 @@ export function LiveRideCoPilot({
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Button
-                variant="primary"
-                size="md"
-                onClick={() => setShowDriverCard(true)}
-                icon={<Maximize2 className="h-4 w-4" />}
-              >
+              <Button variant="primary" size="md" onClick={() => setShowDriverCard(true)} icon={<Maximize2 className="h-4 w-4" />}>
                 Show Driver &amp; Tap OK
               </Button>
-              <Button
-                variant="secondary"
-                size="md"
-                onClick={speakToDriver}
-                icon={speaking ? <Square className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}
-              >
+              <Button variant="secondary" size="md" onClick={speakToDriver} icon={speaking ? <Square className="h-4 w-4" /> : <Volume2 className="h-4 w-4" />}>
                 {speaking ? 'Stop Audio' : `Speak (${activeLangObj.label})`}
               </Button>
             </div>
           </div>
 
-          {/* Right: Simple 3-Second Proof (Driver Tap OK + 10s Private Voice Proof) */}
           <div className="rounded-[24px] border border-black/[0.08] bg-[#f1f3f6] p-5 space-y-4 dark:border-white/[0.1] dark:bg-[#111c22]">
             <div>
               <h3 className="text-sm font-bold flex items-center gap-1.5">
-                <Lock className="h-4 w-4" /> 2. Real Driver Proof (3 Seconds)
+                <Lock className="h-4 w-4" /> 2. Real Driver Proof (Optional)
               </h3>
               <p className="mt-0.5 text-xs text-muted">
-                Step 1: Set fare. Step 2: Let driver tap OK on the big card OR record a 10-second on-device voice confirmation.
+                Let the driver tap OK on the big card OR record a 10-second on-device voice confirmation. If a driver refuses, use the Plate Shield or switch to a fixed-fare app above.
               </p>
             </div>
 
@@ -724,9 +998,7 @@ export function LiveRideCoPilot({
               )}
             </div>
 
-            {recordError && (
-              <p className="text-xs font-medium text-amber-700 dark:text-amber-300">{recordError}</p>
-            )}
+            {recordError && <p className="text-xs font-medium text-amber-700 dark:text-amber-300">{recordError}</p>}
 
             {voiceProofUrl && (
               <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-3 space-y-1.5">
@@ -771,7 +1043,164 @@ export function LiveRideCoPilot({
         </div>
       )}
 
-      {/* TAB 3: GROUP SPLIT & MULTI-MODAL DOOR-TO-DOOR CHAIN */}
+      {/* TAB 3: WHAT LOCALS ACTUALLY PAID (FEATURE #5 - NEON POSTGRESQL) */}
+      {mode === 'crowd' && (
+        <div className="grid gap-4 lg:grid-cols-12">
+          {/* Left: Real Local Benchmark */}
+          <div className="lg:col-span-7 rounded-[24px] border border-black/[0.08] bg-[#f1f3f6] p-5 space-y-4 dark:border-white/[0.1] dark:bg-[#111c22]">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-bold">Real Street Fare Benchmark (Crowd-Verified)</h3>
+                <p className="text-xs text-muted">
+                  See what locals and travelers actually paid for ~{expectedKm} km before negotiating.
+                </p>
+              </div>
+              <div className="flex gap-1">
+                {(['auto', 'bike', 'cab'] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setCrowdVehicle(v)}
+                    className={`rounded-full px-3 py-1 text-xs font-semibold capitalize ${
+                      crowdVehicle === v
+                        ? 'bg-[#0b141a] text-white dark:bg-white dark:text-[#081014]'
+                        : 'border border-black/[0.12] text-muted dark:border-white/[0.14]'
+                    }`}
+                  >
+                    {v}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={crowdCity}
+                onChange={(e) => setCrowdCity(e.target.value)}
+                placeholder="City or town (e.g. Kakinada, Hyderabad, Madurai)..."
+                className="h-10 flex-1 rounded-full border border-black/[0.12] bg-[#f8f9fa] px-4 text-xs font-semibold outline-none dark:border-white/[0.14] dark:bg-[#081014]"
+              />
+              <Button variant="primary" size="md" loading={crowdLoading} onClick={() => fetchCrowdFares(crowdCity, crowdVehicle)}>
+                Check City
+              </Button>
+            </div>
+
+            {crowdData && (
+              <div className="space-y-3">
+                <div className="grid gap-2.5 sm:grid-cols-3">
+                  <div className="rounded-2xl border border-black/[0.08] bg-[#f8f9fa] p-3.5 dark:border-white/[0.1] dark:bg-[#081014]">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">Fair Street Range</div>
+                    <div className="mt-1 text-xl font-extrabold text-emerald-600 dark:text-emerald-400">
+                      Rs. {crowdData.fair_min_inr} - {crowdData.fair_max_inr}
+                    </div>
+                    <div className="text-[11px] text-muted">for ~{crowdData.distance_km} km ({crowdData.vehicle_type})</div>
+                  </div>
+                  <div className="rounded-2xl border border-black/[0.08] bg-[#f8f9fa] p-3.5 dark:border-white/[0.1] dark:bg-[#081014]">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">Median Rate</div>
+                    <div className="mt-1 text-xl font-extrabold">Rs. {crowdData.median_per_km}/km</div>
+                    <div className="text-[11px] text-muted">{crowdData.city}</div>
+                  </div>
+                  <div className="rounded-2xl border border-black/[0.08] bg-[#f8f9fa] p-3.5 dark:border-white/[0.1] dark:bg-[#081014]">
+                    <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">Data Source</div>
+                    <div className="mt-1 text-sm font-bold">
+                      {crowdData.sample_count > 0 ? `${crowdData.sample_count} Real Logs` : 'Standard Baseline'}
+                    </div>
+                    <div className="text-[11px] text-muted">
+                      {crowdData.scope === 'city'
+                        ? `Verified in ${crowdData.city}`
+                        : crowdData.sample_count > 0
+                        ? 'All-India Crowd Avg'
+                        : 'Be the first to log!'}
+                    </div>
+                  </div>
+                </div>
+
+                {crowdData.recent.length > 0 && (
+                  <div className="space-y-1.5">
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted">Recent Verified Rider Logs</div>
+                    <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1 scroll-thin">
+                      {crowdData.recent.map((r) => (
+                        <div
+                          key={r.id}
+                          className="flex items-center justify-between gap-2 rounded-2xl border border-black/[0.08] bg-[#f8f9fa] px-3.5 py-2 text-xs dark:border-white/[0.1] dark:bg-[#081014]"
+                        >
+                          <div className="min-w-0">
+                            <span className="font-bold">Rs. {r.paid_inr}</span>
+                            <span className="text-muted"> for {r.distance_km} km ({r.vehicle_type})</span>
+                            {r.route_hint && <div className="text-[11px] text-muted truncate">{r.route_hint}</div>}
+                          </div>
+                          <span className="shrink-0 rounded-full border border-black/[0.1] px-2.5 py-0.5 text-[11px] font-semibold dark:border-white/[0.12]">
+                            Rs. {r.per_km}/km
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Right: 1-Tap Log What I Paid */}
+          <form
+            onSubmit={submitLocalFare}
+            className="lg:col-span-5 rounded-[24px] border border-black/[0.08] bg-[#f1f3f6] p-5 space-y-3.5 dark:border-white/[0.1] dark:bg-[#111c22]"
+          >
+            <div>
+              <h3 className="text-sm font-bold">Log What You Paid (Help Next Traveler)</h3>
+              <p className="mt-0.5 text-xs text-muted">
+                Finished a street auto or cab ride? Share the true fare in 5 seconds?saved anonymously to Locate U's live India fare index.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-muted">Actual Paid (Rs.)</label>
+                <input
+                  type="number"
+                  min={10}
+                  max={15000}
+                  required
+                  value={logPaidInr}
+                  onChange={(e) => setLogPaidInr(Number(e.target.value))}
+                  className="h-10 w-full rounded-full border border-black/[0.12] bg-[#f8f9fa] px-4 text-sm font-bold outline-none dark:border-white/[0.14] dark:bg-[#081014]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-muted">Distance (km)</label>
+                <input
+                  type="number"
+                  step="0.5"
+                  min={0.5}
+                  max={150}
+                  required
+                  value={logDistKm}
+                  onChange={(e) => setLogDistKm(Number(e.target.value))}
+                  className="h-10 w-full rounded-full border border-black/[0.12] bg-[#f8f9fa] px-4 text-sm font-bold outline-none dark:border-white/[0.14] dark:bg-[#081014]"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="mb-1 block text-[11px] font-semibold text-muted">Route Hint (Optional)</label>
+              <input
+                type="text"
+                value={logRouteHint}
+                onChange={(e) => setLogRouteHint(e.target.value)}
+                placeholder={`e.g. ${origin.name.split(',')[0]} to ${dest.name.split(',')[0]}`}
+                className="h-10 w-full rounded-full border border-black/[0.12] bg-[#f8f9fa] px-4 text-xs font-medium outline-none dark:border-white/[0.14] dark:bg-[#081014]"
+              />
+            </div>
+
+            <Button type="submit" variant="primary" size="md" loading={loggingFare} className="w-full">
+              Submit True Local Fare
+            </Button>
+          </form>
+        </div>
+      )}
+
+      {/* TAB 4: GROUP SPLIT & MULTI-MODAL CHAIN */}
       {mode === 'split' && (
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-[24px] border border-black/[0.08] bg-[#f1f3f6] p-5 space-y-4 dark:border-white/[0.1] dark:bg-[#111c22]">
@@ -843,7 +1272,7 @@ export function LiveRideCoPilot({
         </div>
       )}
 
-      {/* GIANT GLARE-FREE FULL-SCREEN SHOW DRIVER & TAP-OK HANDSHAKE MODAL */}
+      {/* MODAL 1: FULL-SCREEN DRIVER HANDSHAKE CARD */}
       {showDriverCard && (
         <div
           className="fixed inset-0 z-[2200] flex items-center justify-center bg-[#081014] p-5 text-white"
@@ -915,6 +1344,92 @@ export function LiveRideCoPilot({
               >
                 <Navigation className="h-4 w-4" /> Route Map
               </a>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL 2: FEATURE #4 - LOCATE U KAVACH TRAFFIC POLICE & OVERCHARGE REPORT CARD */}
+      {showReportModal && (
+        <div
+          className="fixed inset-0 z-[2250] flex items-center justify-center bg-black/75 p-4"
+          onClick={() => setShowReportModal(false)}
+        >
+          <div
+            className="max-h-[90dvh] w-full max-w-xl overflow-y-auto rounded-[30px] border border-black/[0.12] bg-[#f8f9fa] p-6 space-y-4 dark:border-white/[0.14] dark:bg-[#0e171c]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <Badge tone="red">Locate U Kavach Escalation</Badge>
+                <h3 className="mt-1.5 text-lg font-extrabold tracking-tight">
+                  Traffic Police &amp; Overcharging Report Card
+                </h3>
+                <p className="text-xs text-muted">
+                  Calmly log the vehicle plate and GPS evidence below. Official Indian helplines are 1 tap away.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowReportModal(false)}
+                className="rounded-full border border-black/[0.12] p-2 text-muted hover:text-[#0b141a] dark:border-white/[0.14] dark:hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="grid gap-2.5 sm:grid-cols-2">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-muted">Vehicle Number Plate</label>
+                <input
+                  type="text"
+                  value={plateInput}
+                  onChange={(e) => setPlateInput(e.target.value)}
+                  placeholder="e.g. AP 05 TU 1234"
+                  className="h-10 w-full rounded-full border border-black/[0.12] bg-[#f1f3f6] px-4 text-xs font-bold uppercase outline-none dark:border-white/[0.14] dark:bg-[#081014]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-muted">Driver Demanded (Rs.)</label>
+                <input
+                  type="number"
+                  min={10}
+                  value={demandedFare}
+                  onChange={(e) => setDemandedFare(Number(e.target.value))}
+                  className="h-10 w-full rounded-full border border-black/[0.12] bg-[#f1f3f6] px-4 text-sm font-bold outline-none dark:border-white/[0.14] dark:bg-[#081014]"
+                />
+              </div>
+            </div>
+
+            <pre className="whitespace-pre-wrap rounded-2xl border border-black/[0.08] bg-[#f1f3f6] p-3.5 font-mono text-[11px] leading-relaxed dark:border-white/[0.1] dark:bg-[#081014]">
+              {complaintText}
+            </pre>
+
+            <div className="flex flex-wrap gap-2">
+              <Button variant="primary" size="md" onClick={copyComplaint} icon={copiedComplaint ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}>
+                {copiedComplaint ? 'Report Copied' : 'Copy Formal Report'}
+              </Button>
+              <Button variant="secondary" size="md" onClick={openNearestPoliceStation} icon={<MapPin className="h-4 w-4" />}>
+                Nearest Police Station
+              </Button>
+            </div>
+
+            <div className="space-y-2 border-t border-black/[0.08] pt-3.5 dark:border-white/[0.1]">
+              <div className="text-[11px] font-bold uppercase tracking-wider text-muted">Official India Helplines (Tap to Call)</div>
+              <div className="grid grid-cols-2 gap-2">
+                <a href="tel:112" className="flex h-10 items-center justify-center gap-1.5 rounded-full bg-[#e5484d] text-xs font-bold text-white hover:bg-[#d13438]">
+                  <PhoneCall className="h-3.5 w-3.5" /> 112 - Emergency Police
+                </a>
+                <a href="tel:1095" className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-black/[0.14] text-xs font-bold hover:bg-black/[0.04] dark:border-white/[0.16] dark:hover:bg-white/[0.06]">
+                  <PhoneCall className="h-3.5 w-3.5" /> 1095 - Traffic Police
+                </a>
+                <a href="tel:1073" className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-black/[0.14] text-xs font-bold hover:bg-black/[0.04] dark:border-white/[0.16] dark:hover:bg-white/[0.06]">
+                  <PhoneCall className="h-3.5 w-3.5" /> 1073 - Road Helpline
+                </a>
+                <a href="tel:1363" className="flex h-10 items-center justify-center gap-1.5 rounded-full border border-black/[0.14] text-xs font-bold hover:bg-black/[0.04] dark:border-white/[0.16] dark:hover:bg-white/[0.06]">
+                  <PhoneCall className="h-3.5 w-3.5" /> 1363 - Tourist Helpline
+                </a>
+              </div>
             </div>
           </div>
         </div>

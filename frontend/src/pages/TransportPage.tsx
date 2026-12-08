@@ -622,9 +622,12 @@ export default function TransportPage() {
             expectedKm={distanceKm}
             suggestedAutoFare={suggestedAutoFare}
             suggestedCabFare={suggestedCabFare}
+            cityHint={(destInput.includes(',') ? destInput.split(',').pop() : destInput.split(' ')[0])?.trim() || 'Kakinada'}
             onJumpTab={(nextTab) => setTab(nextTab)}
+            onJumpToApps={() => document.getElementById('ride-apps-section')?.scrollIntoView({ behavior: 'smooth' })}
           />
 
+          <div id="ride-apps-section">
           <Card
             title="2. Compare & Launch All-India Ride Apps"
             subtitle="Tap any provider to transfer your exact coordinates or open zero-commission & fare-bid options."
@@ -709,6 +712,7 @@ export default function TransportPage() {
               </a>
             </div>
           </Card>
+          </div>
         </div>
       )}
 

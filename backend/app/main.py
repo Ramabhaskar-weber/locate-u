@@ -15,7 +15,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from app.api.routes import account, extras, geocode, india, system, temples, tts
+from app.api.routes import account, extras, fares, geocode, india, system, temples, tts
 from app.core.config import PROJECT_DIR, get_settings
 from app.core.middleware import RateLimitMiddleware, SecurityHeadersMiddleware
 from app.providers.base import ProviderError
@@ -81,7 +81,7 @@ def create_app() -> FastAPI:
         msg = f"{'.'.join(first['loc'][1:]) or 'request'}: {first['msg']}"
         return _err(422, "validation_error", msg, fields=fields)
 
-    for r in (system.router, geocode.router, india.router, account.auth, account.saved, extras.router, tts.router, temples.router):
+    for r in (system.router, geocode.router, india.router, account.auth, account.saved, extras.router, tts.router, temples.router, fares.router):
         app.include_router(r, prefix=API_PREFIX)
     app.include_router(security_router, prefix=API_PREFIX)
 
