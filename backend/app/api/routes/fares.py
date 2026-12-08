@@ -109,7 +109,7 @@ class StreetFareIn(BaseModel):
     city: str = Field(default="", max_length=80)
     state: str = Field(default="", max_length=80)
     vehicle_type: Literal["auto", "bike", "cab"] = "auto"
-    distance_km: float = Field(..., ge=0.3, le=150.0)
+    distance_km: float = Field(..., ge=0.1, le=150.0)
     paid_inr: int = Field(..., ge=10, le=15000)
     route_hint: str = Field(default="", max_length=120)
     is_night: bool = False
@@ -278,7 +278,7 @@ def get_street_fares(
     city: str = Query("", max_length=80),
     state: str = Query("", max_length=80),
     vehicle_type: Literal["auto", "bike", "cab"] = Query("auto"),
-    distance_km: float = Query(5.0, ge=0.3, le=150.0),
+    distance_km: float = Query(5.0, ge=0.1, le=150.0),
     db: Session = Depends(get_db),
 ):
     return _compute_summary(db, place, area, city, state, vehicle_type, distance_km)

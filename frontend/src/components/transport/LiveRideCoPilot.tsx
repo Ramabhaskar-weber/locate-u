@@ -1169,11 +1169,45 @@ export function LiveRideCoPilot({
             <div>
               <h3 className="text-sm font-bold">Log What You Paid (Help Next Traveler)</h3>
               <p className="mt-0.5 text-xs text-muted">
-                Finished a street auto or cab ride? Share the true fare in 5 seconds?saved anonymously to Locate U's live India fare index.
+                Finished a street auto or cab ride? Share the true fare in 5 seconds - saved anonymously to Locate U's live India fare index.
               </p>
             </div>
 
+                        <div>
+              <label className="mb-1 block text-[11px] font-semibold text-muted">Area / Locality / Landmark</label>
+              <input
+                type="text"
+                value={crowdArea}
+                onChange={(e) => setCrowdArea(e.target.value)}
+                placeholder="e.g. Bhanugudi, DMart, SRMT Mall, Madhapur"
+                className="h-10 w-full rounded-full border border-black/[0.12] bg-[#f8f9fa] px-4 text-xs font-semibold outline-none dark:border-white/[0.14] dark:bg-[#081014]"
+              />
+            </div>
+
             <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-muted">City / Town</label>
+                <input
+                  type="text"
+                  value={crowdCity}
+                  onChange={(e) => setCrowdCity(e.target.value)}
+                  placeholder="e.g. Kakinada, Vijayawada"
+                  className="h-10 w-full rounded-full border border-black/[0.12] bg-[#f8f9fa] px-4 text-xs font-semibold outline-none dark:border-white/[0.14] dark:bg-[#081014]"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-[11px] font-semibold text-muted">State (Optional)</label>
+                <input
+                  type="text"
+                  value={crowdState}
+                  onChange={(e) => setCrowdState(e.target.value)}
+                  placeholder="e.g. Andhra Pradesh"
+                  className="h-10 w-full rounded-full border border-black/[0.12] bg-[#f8f9fa] px-4 text-xs font-semibold outline-none dark:border-white/[0.14] dark:bg-[#081014]"
+                />
+              </div>
+            </div>
+
+<div className="grid grid-cols-2 gap-2.5">
               <div>
                 <label className="mb-1 block text-[11px] font-semibold text-muted">Actual Paid (Rs.)</label>
                 <input
@@ -1190,8 +1224,9 @@ export function LiveRideCoPilot({
                 <label className="mb-1 block text-[11px] font-semibold text-muted">Distance (km)</label>
                 <input
                   type="number"
-                  step="0.5"
-                  min={0.5}
+                  step="any"
+                  inputMode="decimal"
+                  min={0.1}
                   max={150}
                   required
                   value={logDistKm}
