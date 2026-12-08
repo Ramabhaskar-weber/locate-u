@@ -1,5 +1,4 @@
-import { SurfaceToggle } from "./components/ui/SurfaceToggle";
-﻿import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { AppShell } from './components/layout/AppShell';
@@ -86,7 +85,6 @@ export default function App() {
             </Suspense>
           </ErrorBoundary>
         </AppShell>
-        <SurfaceToggle />
     </BrowserRouter>
     </QueryClientProvider>
   );

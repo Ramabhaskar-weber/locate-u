@@ -1,4 +1,4 @@
-﻿import clsx from 'clsx';
+import clsx from 'clsx';
 import { AlertTriangle, Database, Inbox, Loader2, RefreshCw, WifiOff, X } from 'lucide-react';
 import {
   forwardRef,
@@ -17,19 +17,19 @@ import { timeAgo } from '@/lib/format';
 export const cn = clsx;
 
 export function Glass({ className, strong, as: As = 'div', ...p }: HTMLAttributes<HTMLDivElement> & { strong?: boolean; as?: 'div' | 'section' | 'aside' | 'article' | 'header' | 'nav' }) {
-  return <As className={cn(strong ? 'glass-strong' : 'glass', 'rounded-3xl', className)} {...p} />;
+  return <As className={cn(strong ? 'glass-strong' : 'glass', 'rounded-[28px]', className)} {...p} />;
 }
 
 export function Card({ title, subtitle, action, children, className, icon }: { title?: ReactNode; subtitle?: ReactNode; action?: ReactNode; children?: ReactNode; className?: string; icon?: ReactNode }) {
   return (
-    <Glass as="section" className={cn('p-4 sm:p-5 w-full max-w-full overflow-hidden animate-fade-up transition-[box-shadow,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-[0_14px_34px_-16px_rgb(15_23_42/.22)]', className)}>
+    <Glass as="section" className={cn('p-5 sm:p-6 w-full max-w-full overflow-hidden animate-fade-up transition-colors duration-200', className)}>
       {(title || action) && (
         <header className="mb-4 flex flex-col gap-2.5 sm:flex-row sm:items-start sm:justify-between">
           <div className="flex items-start sm:items-center gap-3 min-w-0">
-            {icon && <div className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-brand-500/10 text-brand-600 dark:text-brand-300">{icon}</div>}
+            {icon && <div className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-black/[0.08] bg-black/[0.03] text-[#0b141a] dark:border-white/[0.11] dark:bg-white/[0.05] dark:text-[#f4f7f9]">{icon}</div>}
             <div className="min-w-0 flex-1">
-              {title && <h2 className="text-[15px] font-semibold leading-tight break-words">{title}</h2>}
-              {subtitle && <p className="mt-0.5 text-[12px] sm:text-[13px] text-muted break-words">{subtitle}</p>}
+              {title && <h2 className="text-[17px] font-bold tracking-[-0.025em] leading-snug break-words">{title}</h2>}
+              {subtitle && <p className="mt-0.5 text-[13px] text-muted leading-relaxed break-words">{subtitle}</p>}
             </div>
           </div>
           {action && <div className="shrink-0 self-start sm:self-auto max-w-full overflow-x-auto">{action}</div>}
@@ -42,11 +42,11 @@ export function Card({ title, subtitle, action, children, className, icon }: { t
 
 type Variant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'glass';
 const variants: Record<Variant, string> = {
-  primary: 'bg-[#1c1c1e] text-white hover:bg-[#2c2c2e] dark:bg-[#f5f5f7] dark:text-[#09090b] dark:hover:bg-white shadow-[0_4px_14px_-6px_rgb(0_0_0/.35)] disabled:opacity-50',
-  secondary: 'bg-black/[0.05] text-[rgb(var(--fg))] hover:bg-black/[0.08] dark:bg-white/[0.08] dark:hover:bg-white/[0.12]',
+  primary: 'bg-[#0b141a] text-white hover:bg-[#16242e] dark:bg-white dark:text-[#081014] dark:hover:bg-[#e7eef2] font-semibold disabled:opacity-50',
+  secondary: 'bg-transparent border border-black/[0.14] text-[#0b141a] hover:bg-black/[0.04] dark:border-white/[0.16] dark:text-[#f4f7f9] dark:hover:bg-white/[0.06]',
   ghost: 'text-[rgb(var(--fg))] hover:bg-black/[0.05] dark:hover:bg-white/[0.07]',
-  danger: 'bg-red-600 text-white hover:bg-red-700',
-  glass: 'glass-strong text-[rgb(var(--fg))] hover:brightness-[1.03]',
+  danger: 'bg-[#e5484d] text-white hover:bg-[#d13438]',
+  glass: 'bg-[#f8f9fa] border border-black/[0.11] text-[#0b141a] hover:bg-[#eef1f4] dark:bg-[#0e171c] dark:border-white/[0.14] dark:text-[#f4f7f9] dark:hover:bg-[#152229]',
 };
 
 export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -95,7 +95,7 @@ export const IconButton = forwardRef<HTMLButtonElement, ButtonProps & { label: s
       size={size}
       className={cn(
         size === 'sm' ? 'h-8 w-8 !px-0' : size === 'lg' ? 'h-12 w-12 !px-0' : 'h-10 w-10 !px-0',
-        active && '!bg-brand-600 !text-slate-900 dark:text-white',
+        active && '!bg-[#0b141a] !text-white dark:!bg-white dark:!text-[#081014]',
         className,
       )}
       {...p}
