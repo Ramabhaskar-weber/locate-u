@@ -36,7 +36,9 @@ interface Props {
   expectedKm: number;
   suggestedAutoFare: number;
   suggestedCabFare: number;
+  areaHint?: string;
   cityHint: string;
+  stateHint?: string;
   onJumpTab: (tab: 'flights' | 'trains' | 'buses' | 'metro') => void;
   onJumpToApps: () => void;
 }
@@ -58,7 +60,10 @@ interface LockedReceipt {
 
 interface CrowdFareEntry {
   id: string;
+  area?: string;
   city: string;
+  state?: string;
+  location_label?: string;
   vehicle_type: string;
   distance_km: number;
   paid_inr: number;
@@ -69,7 +74,11 @@ interface CrowdFareEntry {
 }
 
 interface CrowdFareSummary {
+  area?: string;
   city: string;
+  state?: string;
+  matched_label?: string;
+  display_label?: string;
   vehicle_type: string;
   distance_km: number;
   sample_count: number;
@@ -177,7 +186,9 @@ export function LiveRideCoPilot({
   expectedKm,
   suggestedAutoFare,
   suggestedCabFare,
+  areaHint,
   cityHint,
+  stateHint,
   onJumpTab,
   onJumpToApps,
 }: Props) {
@@ -221,7 +232,10 @@ export function LiveRideCoPilot({
   const [copiedComplaint, setCopiedComplaint] = useState(false);
 
   // --- FEATURE #5: What Locals Actually Paid (Neon PostgreSQL) ---
+  const [crowdSearch, setCrowdSearch] = useState<string>([areaHint, cityHint, stateHint].filter(Boolean).join(', ') || cityHint || 'Kakinada');
+  const [crowdArea, setCrowdArea] = useState<string>(areaHint || '');
   const [crowdCity, setCrowdCity] = useState<string>(cityHint || 'Kakinada');
+  const [crowdState, setCrowdState] = useState<string>(stateHint || '');
   const [crowdVehicle, setCrowdVehicle] = useState<'auto' | 'bike' | 'cab'>('auto');
   const [crowdData, setCrowdData] = useState<CrowdFareSummary | null>(null);
   const [crowdLoading, setCrowdLoading] = useState(false);
@@ -308,7 +322,7 @@ export function LiveRideCoPilot({
 
   useEffect(() => {
     if (mode === 'crowd') {
-      fetchCrowdFares(crowdCity, crowdVehicle);
+      fetchCrowdFares(crowdSearch, crowdVehicle);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mode, crowdVehicle, expectedKm]);
@@ -1076,13 +1090,14 @@ export function LiveRideCoPilot({
             <div className="flex gap-2">
               <input
                 type="text"
-                value={crowdCity}
-                onChange={(e) => setCrowdCity(e.target.value)}
-                placeholder="City or town (e.g. Kakinada, Hyderabad, Madurai)..."
+                value={crowdSearch}
+                onChange={(e) => setCrowdSearch(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && fetchCrowdFares(crowdSearch, crowdVehicle)}
+                placeholder="Area, landmark, town, city, or state (e.g. Bhanugudi, Kakinada or D Mart)..."
                 className="h-10 flex-1 rounded-full border border-black/[0.12] bg-[#f8f9fa] px-4 text-xs font-semibold outline-none dark:border-white/[0.14] dark:bg-[#081014]"
               />
-              <Button variant="primary" size="md" loading={crowdLoading} onClick={() => fetchCrowdFares(crowdCity, crowdVehicle)}>
-                Check City
+              <Button variant="primary" size="md" loading={crowdLoading} onClick={() => fetchCrowdFares(crowdSearch, crowdVehicle)}>
+                Check Area
               </Button>
             </div>
 
@@ -1099,7 +1114,7 @@ export function LiveRideCoPilot({
                   <div className="rounded-2xl border border-black/[0.08] bg-[#f8f9fa] p-3.5 dark:border-white/[0.1] dark:bg-[#081014]">
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">Median Rate</div>
                     <div className="mt-1 text-xl font-extrabold">Rs. {crowdData.median_per_km}/km</div>
-                    <div className="text-[11px] text-muted">{crowdData.city}</div>
+                    <div className="text-[11px] text-muted truncate">{crowdData.matched_label || crowdData.display_label || crowdData.city}</div>
                   </div>
                   <div className="rounded-2xl border border-black/[0.08] bg-[#f8f9fa] p-3.5 dark:border-white/[0.1] dark:bg-[#081014]">
                     <div className="text-[10px] font-semibold uppercase tracking-wider text-muted">Data Source</div>
@@ -1107,8 +1122,12 @@ export function LiveRideCoPilot({
                       {crowdData.sample_count > 0 ? `${crowdData.sample_count} Real Logs` : 'Standard Baseline'}
                     </div>
                     <div className="text-[11px] text-muted">
-                      {crowdData.scope === 'city'
-                        ? `Verified in ${crowdData.city}`
+                      {crowdData.scope === 'area'
+                        ? `Area match: ${crowdData.matched_label}`
+                        : crowdData.scope === 'city'
+                        ? `City/Town: ${crowdData.matched_label}`
+                        : crowdData.scope === 'state'
+                        ? `State: ${crowdData.matched_label}`
                         : crowdData.sample_count > 0
                         ? 'All-India Crowd Avg'
                         : 'Be the first to log!'}
@@ -1127,7 +1146,7 @@ export function LiveRideCoPilot({
                         >
                           <div className="min-w-0">
                             <span className="font-bold">Rs. {r.paid_inr}</span>
-                            <span className="text-muted"> for {r.distance_km} km ({r.vehicle_type})</span>
+                            <span className="text-muted"> for {r.distance_km} km ({r.vehicle_type}) - {r.location_label || r.city}</span>
                             {r.route_hint && <div className="text-[11px] text-muted truncate">{r.route_hint}</div>}
                           </div>
                           <span className="shrink-0 rounded-full border border-black/[0.1] px-2.5 py-0.5 text-[11px] font-semibold dark:border-white/[0.12]">

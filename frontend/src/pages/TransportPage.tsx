@@ -121,6 +121,10 @@ export default function TransportPage() {
     initialLat && initialLon ? { lat: initialLat, lon: initialLon } : { lat: 16.9891, lon: 82.2475 },
   );
   const [searchingPlace, setSearchingPlace] = useState(false);
+  const [searchingPickup, setSearchingPickup] = useState(false);
+  const [destSuggestions, setDestSuggestions] = useState<{ label: string; lat: number; lon: number }[]>([]);
+  const [pickupSuggestions, setPickupSuggestions] = useState<{ label: string; lat: number; lon: number }[]>([]);
+  const [destStateHint, setDestStateHint] = useState<string>('');
   const [copiedCoords, setCopiedCoords] = useState(false);
   const [tab, setTab] = useState<TransportTab>('rides');
   const [dynamicPresets, setDynamicPresets] = useState<{ id: string; name: string; lat: number; lon: number }[]>([]);
@@ -185,31 +189,82 @@ export default function TransportPage() {
     return { lat: 16.9891, lon: 82.2475 };
   }, [destCoords, destInput]);
 
+  const lookupIndiaArea = async (rawQuery: string) => {
+    const clean = rawQuery.trim();
+    if (!clean) return [] as { label: string; lat: number; lon: number; state?: string }[];
+    const matches: { label: string; lat: number; lon: number; state?: string }[] = [];
+
+    // 1. Live India area / landmark / colony / village / town / city / state search
+    try {
+      const liveRes = await api.search(clean, { country: 'in', limit: 5 });
+      for (const r of liveRes.data.results ?? []) {
+        const extra = r as unknown as { display_name?: string; address?: string; state?: string };
+        const label = (extra.display_name || r.name || clean).split(',').slice(0, 3).map((x) => x.trim()).join(', ');
+        matches.push({ label, lat: r.lat, lon: r.lon, state: extra.state || '' });
+      }
+    } catch {
+      // continue to fallback
+    }
+
+    // 2. Fallback to India cities/districts dataset if live search had no hits
+    if (matches.length === 0) {
+      try {
+        const indiaRes = await api.indiaSearch(clean, 5);
+        for (const r of indiaRes) {
+          matches.push({
+            label: r.state_name ? `${r.name}, ${r.state_name}` : r.name,
+            lat: r.lat,
+            lon: r.lon,
+            state: r.state_name || '',
+          });
+        }
+      } catch {
+        // ignore
+      }
+    }
+    return matches;
+  };
+
+  const handleLookupPickup = async () => {
+    const clean = pickupInput.trim();
+    if (!clean) return;
+    setSearchingPickup(true);
+    try {
+      const matches = await lookupIndiaArea(clean);
+      if (matches.length > 0) {
+        setPickupCoords({ lat: matches[0].lat, lon: matches[0].lon });
+        setPickupInput(matches[0].label);
+        setPickupSuggestions(matches.slice(0, 5));
+        toast(`Pickup locked: ${matches[0].label}`, { tone: 'success' });
+      } else {
+        toast('Area not found - try adding town or city name.', { tone: 'info' });
+      }
+    } finally {
+      setSearchingPickup(false);
+    }
+  };
+
   const handleLookupDestination = async () => {
     const clean = destInput.trim();
     if (!clean) return;
-    const preset = resolveKnownPlaceCoords(clean);
-    if (preset) {
-      setDestCoords(preset);
-      toast(`Coordinates locked for ${clean}`, { tone: 'success' });
-      return;
-    }
     setSearchingPlace(true);
     try {
-      const indiaRes = await api.indiaSearch(clean, 1);
-      if (indiaRes.length > 0) {
-        setDestCoords({ lat: indiaRes[0].lat, lon: indiaRes[0].lon });
-        setDestInput(`${indiaRes[0].name}, ${indiaRes[0].state_name}`);
+      const matches = await lookupIndiaArea(clean);
+      if (matches.length > 0) {
+        setDestCoords({ lat: matches[0].lat, lon: matches[0].lon });
+        setDestInput(matches[0].label);
+        if (matches[0].state) setDestStateHint(matches[0].state);
+        setDestSuggestions(matches.slice(0, 5));
+        toast(`Destination locked: ${matches[0].label}`, { tone: 'success' });
         return;
       }
-      const worldRes = await api.search(clean, { limit: 1 });
-      if (worldRes.data.results.length > 0) {
-        const top = worldRes.data.results[0];
-        setDestCoords({ lat: top.lat, lon: top.lon });
-        setDestInput(top.name || clean);
+      const preset = resolveKnownPlaceCoords(clean);
+      if (preset) {
+        setDestCoords(preset);
+        toast(`Coordinates locked for ${clean}`, { tone: 'success' });
+      } else {
+        toast('Area not found - try adding town, city, or state (e.g. D Mart, Kakinada).', { tone: 'info' });
       }
-    } catch {
-      toast('Using nearest regional coordinates.', { tone: 'info' });
     } finally {
       setSearchingPlace(false);
     }
@@ -507,17 +562,46 @@ export default function TransportPage() {
                   </div>
                 ) : (
                   <div className="space-y-2">
-                    <input
-                      type="text"
-                      value={pickupInput}
-                      onChange={(e) => {
-                        setPickupInput(e.target.value);
-                        const match = resolveKnownPlaceCoords(e.target.value);
-                        if (match) setPickupCoords(match);
-                      }}
-                      placeholder="Enter pickup landmark..."
-                      className="h-10 w-full rounded-full border border-black/[0.12] bg-[#f8f9fa] px-4 text-xs font-semibold focus:outline-none dark:border-white/[0.14] dark:bg-[#081014]"
-                    />
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        value={pickupInput}
+                        onChange={(e) => {
+                          setPickupInput(e.target.value);
+                          const match = resolveKnownPlaceCoords(e.target.value);
+                          if (match) setPickupCoords(match);
+                        }}
+                        onKeyDown={(e) => e.key === 'Enter' && handleLookupPickup()}
+                        placeholder="Area, landmark, town, city, or state..."
+                        className="h-10 flex-1 rounded-full border border-black/[0.12] bg-[#f8f9fa] px-4 text-xs font-semibold focus:outline-none dark:border-white/[0.14] dark:bg-[#081014]"
+                      />
+                      <button
+                        type="button"
+                        onClick={handleLookupPickup}
+                        disabled={searchingPickup}
+                        className="rounded-full bg-[#0b141a] px-4 text-xs font-semibold text-white hover:bg-[#16242e] dark:bg-white dark:text-[#081014]"
+                      >
+                        {searchingPickup ? '...' : 'Locate'}
+                      </button>
+                    </div>
+                    {pickupSuggestions.length > 1 && (
+                      <div className="flex flex-wrap gap-1.5">
+                        {pickupSuggestions.map((s, i) => (
+                          <button
+                            key={`${s.label}-${i}`}
+                            type="button"
+                            onClick={() => {
+                              setPickupInput(s.label);
+                              setPickupCoords({ lat: s.lat, lon: s.lon });
+                              setPickupSuggestions([]);
+                            }}
+                            className="rounded-full border border-black/[0.1] bg-[#f8f9fa] px-2.5 py-1 text-[11px] font-medium hover:border-black/30 dark:border-white/[0.12] dark:bg-[#081014]"
+                          >
+                            {s.label}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     <div className="font-mono text-[11px] text-muted">
                       Coordinates: {activeOrigin.lat.toFixed(5)}, {activeOrigin.lon.toFixed(5)}
                     </div>
@@ -556,7 +640,7 @@ export default function TransportPage() {
                         if (match) setDestCoords(match);
                       }}
                       onKeyDown={(e) => e.key === 'Enter' && handleLookupDestination()}
-                      placeholder="Where to? (e.g. Subbayya Hotel, Coringa)..."
+                      placeholder="Area, mall, temple, village, town, city, or state..."
                       className="h-10 w-full rounded-full border border-black/[0.12] bg-[#f8f9fa] pl-9 pr-3 text-xs font-semibold focus:outline-none dark:border-white/[0.14] dark:bg-[#081014]"
                     />
                   </div>
@@ -569,6 +653,25 @@ export default function TransportPage() {
                     {searchingPlace ? '...' : 'Locate'}
                   </button>
                 </div>
+
+                {destSuggestions.length > 1 && (
+                  <div className="mt-2 flex flex-wrap gap-1.5">
+                    {destSuggestions.map((s, i) => (
+                      <button
+                        key={`${s.label}-${i}`}
+                        type="button"
+                        onClick={() => {
+                          setDestInput(s.label);
+                          setDestCoords({ lat: s.lat, lon: s.lon });
+                          setDestSuggestions([]);
+                        }}
+                        className="rounded-full border border-black/[0.1] bg-[#f8f9fa] px-2.5 py-1 text-[11px] font-medium hover:border-black/30 dark:border-white/[0.12] dark:bg-[#081014]"
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                )}
 
                 <div className="mt-2 flex items-center justify-between font-mono text-[11px] text-muted">
                   <span>
