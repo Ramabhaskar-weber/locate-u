@@ -118,7 +118,7 @@ export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputE
             aria-invalid={!!error || undefined}
             aria-describedby={error ? `${iid}-err` : hint ? `${iid}-hint` : undefined}
             className={cn(
-              'h-11 w-full rounded-2xl border bg-white/80 px-4 text-[15px] outline-none transition placeholder:text-[rgb(var(--muted))] focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 dark:bg-white/[0.06]',
+              'h-11 w-full rounded-full border border-black/[0.12] bg-[#f8f9fa] px-4 text-[15px] text-[#0b141a] outline-none transition placeholder:text-[rgb(var(--muted))] focus:border-[#0b141a] dark:border-white/[0.14] dark:bg-[#081014] dark:text-[#f4f7f9] dark:focus:border-white/50',
               'hairline',
               leading && 'pl-10',
               error && '!border-red-500 focus:!ring-red-500/15',
@@ -148,7 +148,7 @@ export const Select = forwardRef<HTMLSelectElement, SelectHTMLAttributes<HTMLSel
           ref={ref}
           id={sid}
           className={cn(
-            'h-11 w-full appearance-none rounded-2xl border bg-white/80 bg-[length:16px] bg-[right_14px_center] bg-no-repeat px-4 pr-10 text-[15px] outline-none transition focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 disabled:opacity-50 dark:bg-white/[0.06] hairline',
+            'h-11 w-full appearance-none rounded-full border border-black/[0.12] bg-[#f8f9fa] bg-[length:16px] bg-[right_14px_center] bg-no-repeat px-4 pr-10 text-[15px] text-[#0b141a] outline-none transition focus:border-[#0b141a] disabled:opacity-50 dark:border-white/[0.14] dark:bg-[#081014] dark:text-[#f4f7f9] dark:focus:border-white/50',
             className,
           )}
           style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23889' stroke-width='2'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E")` }}
@@ -196,7 +196,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
     <div
       role="radiogroup"
       aria-label={label}
-      className="flex flex-wrap sm:inline-flex max-w-full gap-1 rounded-3xl sm:rounded-full bg-black/[0.05] p-1 dark:bg-white/[0.07]"
+      className="flex flex-wrap sm:inline-flex max-w-full gap-1 rounded-[24px] sm:rounded-full border border-black/[0.09] bg-[#eef1f4] p-1 dark:border-white/[0.11] dark:bg-[#081014]"
     >
       {options.map((o) => (
         <button
@@ -208,7 +208,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, s
           className={cn(
             'inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full font-medium transition-all',
             size === 'sm' ? 'h-7 px-2.5 text-[11px] sm:text-[12px]' : 'h-8 px-3 text-[12px] sm:text-[13px]',
-            value === o.value ? 'bg-white text-ink-900 shadow-sm dark:bg-white/[0.16] dark:text-white' : 'text-muted hover:text-[rgb(var(--fg))]',
+            value === o.value ? 'bg-[#0b141a] text-white font-semibold dark:bg-white dark:text-[#081014]' : 'text-muted hover:text-[rgb(var(--fg))]',
           )}
         >
           {o.icon}
@@ -314,7 +314,7 @@ export function Kbd({ children }: { children: ReactNode }) {
 
 export function Stat({ label, value, hint, icon }: { label: string; value: ReactNode; hint?: ReactNode; icon?: ReactNode }) {
   return (
-    <div className="rounded-2xl bg-black/[0.03] p-4 dark:bg-white/[0.04]">
+    <div className="rounded-[24px] border border-black/[0.08] bg-[#f1f3f6] p-4 dark:border-white/[0.1] dark:bg-[#111c22]">
       <div className="flex items-center gap-2 text-[12px] font-medium uppercase tracking-wide text-muted">{icon}{label}</div>
       <div className="mt-1.5 font-display text-2xl font-semibold tabular-nums">{value}</div>
       {hint && <div className="mt-0.5 text-[12px] text-muted">{hint}</div>}
@@ -338,8 +338,8 @@ export function Modal({ open, onClose, title, children, footer, wide }: { open: 
   if (!open) return null;
   return createPortal(
     <div className="fixed inset-0 z-[2000] flex items-end justify-center sm:items-center sm:p-6" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="absolute inset-0 bg-black/30 backdrop-blur-[2px] animate-fade-in" onClick={onClose} />
-      <div ref={ref} className={cn('glass-strong relative w-full rounded-t-4xl p-5 pb-[calc(1.25rem+var(--safe-bottom))] animate-sheet-up sm:rounded-4xl', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
+      <div className="absolute inset-0 bg-black/60 animate-fade-in" onClick={onClose} />
+      <div ref={ref} className={cn('relative w-full rounded-t-[32px] border border-black/[0.1] bg-[#f8f9fa] p-6 pb-[calc(1.5rem+var(--safe-bottom))] animate-sheet-up sm:rounded-[32px] dark:border-white/[0.12] dark:bg-[#0e171c]', wide ? 'sm:max-w-2xl' : 'sm:max-w-md')}>
         <div className="mb-4 flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold">{title}</h2>
           <IconButton label="Close" variant="ghost" size="sm" onClick={onClose}>

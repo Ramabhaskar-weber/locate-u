@@ -1,6 +1,6 @@
-import { KavachStatusBar } from "@/components/security/KavachSafetyHub";
+import { KavachStatusBar } from '@/components/security/KavachSafetyHub';
 import { SmartSuggestionsFeed } from '@/components/home/SmartSuggestionsFeed';
-﻿import { HomeLiveMapCard } from '@/components/map/HomeLiveMapCard';
+import { HomeLiveMapCard } from '@/components/map/HomeLiveMapCard';
 import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
@@ -18,9 +18,13 @@ import {
   Hotel,
   Navigation,
   CheckCircle2,
-  Sun,
+  Star,
+  Trees,
+  Mountain,
+  Waves,
+  Landmark,
 } from 'lucide-react';
-import { useEffect, useState, useMemo } from 'react';
+import { useState, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Badge, Button, Card } from '@/components/ui';
 import { useGeolocation } from '@/hooks';
@@ -47,11 +51,11 @@ const DISCOVERY_PLACES = [
     category: 'destination',
     subCategory: 'Eco-Tourism & Mangroves',
     region: 'Kakinada, Andhra Pradesh',
-    description: 'India’s second-largest mangrove forest featuring a 2.6 km wooden boardwalk and boat safaris.',
+    description: 'India second-largest mangrove forest featuring a 2.6 km wooden boardwalk and boat safaris.',
     rating: 4.8,
     lat: 16.8924,
     lon: 82.2858,
-    accentIcon: '🌿',
+    Icon: Trees,
   },
   {
     id: 'araku-valley',
@@ -63,7 +67,7 @@ const DISCOVERY_PLACES = [
     rating: 4.9,
     lat: 18.3273,
     lon: 82.8775,
-    accentIcon: '⛰️',
+    Icon: Mountain,
   },
   {
     id: 'uppada-beach',
@@ -75,7 +79,7 @@ const DISCOVERY_PLACES = [
     rating: 4.6,
     lat: 17.0862,
     lon: 82.3275,
-    accentIcon: '🏖️',
+    Icon: Waves,
   },
   {
     id: 'subbayya-hotel',
@@ -87,7 +91,7 @@ const DISCOVERY_PLACES = [
     rating: 4.7,
     lat: 16.9891,
     lon: 82.2475,
-    accentIcon: '🍛',
+    Icon: Utensils,
   },
   {
     id: 'grt-grand-kakinada',
@@ -99,7 +103,7 @@ const DISCOVERY_PLACES = [
     rating: 4.6,
     lat: 16.9685,
     lon: 82.2351,
-    accentIcon: '🏨',
+    Icon: Hotel,
   },
   {
     id: 'draksharamam-temple',
@@ -111,19 +115,19 @@ const DISCOVERY_PLACES = [
     rating: 4.9,
     lat: 16.7933,
     lon: 82.0622,
-    accentIcon: '🛕',
+    Icon: Landmark,
   },
 ];
 
 const QUICK_CATEGORIES = [
-  { to: '/india', label: 'Explore Destinations', sub: '28 States & 8 UTs', icon: Compass, tone: 'bg-rose-500/10 text-rose-600 dark:text-rose-400' },
-  { to: '/map', label: 'Live Maps', sub: 'OpenStreetMap & GPS', icon: MapIcon, tone: 'bg-blue-500/10 text-blue-600 dark:text-blue-400' },
-  { to: '/explore?tab=stays', label: 'Hotels', sub: 'Resorts & Homestays', icon: Hotel, tone: 'bg-indigo-500/10 text-indigo-600 dark:text-indigo-400' },
-  { to: '/explore?tab=food', label: 'Restaurants', sub: 'Local Mess & Dining', icon: Utensils, tone: 'bg-amber-500/10 text-amber-600 dark:text-zinc-300' },
-  { to: '/transport', label: 'Transport', sub: 'Rapido, Ola & Uber', icon: Car, tone: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400' },
-  { to: '/explore', label: 'Travel Guide', sub: 'Itineraries & Events', icon: Bot, tone: 'bg-purple-500/10 text-purple-600 dark:text-purple-400' },
-  { to: '/language', label: 'Language Assistant', sub: 'Telugu & Hindi Speech', icon: Languages, tone: 'bg-teal-500/10 text-teal-600 dark:text-teal-400' },
-  { to: '/settings', label: 'My Account', sub: 'Profile & Phone Login', icon: Settings, tone: 'bg-sky-500/10 text-sky-600 dark:text-sky-400' },
+  { to: '/india', label: 'Explore Destinations', sub: '28 States & 8 UTs', icon: Compass },
+  { to: '/map', label: 'Live Maps', sub: 'OpenStreetMap & GPS', icon: MapIcon },
+  { to: '/explore?tab=stays', label: 'Hotels', sub: 'Resorts & Homestays', icon: Hotel },
+  { to: '/explore?tab=food', label: 'Restaurants', sub: 'Local Mess & Dining', icon: Utensils },
+  { to: '/transport', label: 'Transport', sub: 'Rapido, Ola & Uber', icon: Car },
+  { to: '/explore', label: 'Travel Guide', sub: 'Itineraries & Events', icon: Bot },
+  { to: '/language', label: 'Language Assistant', sub: 'Telugu & Hindi Speech', icon: Languages },
+  { to: '/settings', label: 'My Account', sub: 'Profile & Phone Login', icon: Settings },
 ];
 
 export default function HomePage() {
@@ -132,39 +136,6 @@ export default function HomePage() {
   const openOnMap = useOpenOnMap();
   const geo = useGeolocation();
   const mapUser = useMap((s) => s.user);
-  const setMapUser = useMap((s) => s.setUser);
-  const [liveAddress, setLiveAddress] = useState<string>('');
-  const [editingHome, setEditingHome] = useState(false);
-  const [homeInput, setHomeInput] = useState(() => localStorage.getItem('locate_u:exact_home_address') || '');
-
-  useEffect(() => {
-    if (!mapUser) return;
-    let cancelled = false;
-    api.reverse(mapUser.lat, mapUser.lon, { zoom: 18 })
-      .then((res) => {
-        if (!cancelled && res?.data?.result?.display_name) {
-          setLiveAddress(res.data.display_name);
-        }
-      })
-      .catch(() => undefined);
-    return () => { cancelled = true; };
-  }, [mapUser?.lat, mapUser?.lon]);
-
-  const handleSaveExactHome = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const clean = homeInput.trim();
-    if (!clean) return;
-    localStorage.setItem('locate_u:exact_home_address', clean);
-    setLiveAddress(clean);
-    setEditingHome(false);
-    try {
-      const res = await api.search(clean);
-      const first = res?.data?.results?.[0];
-      if (first) {
-        setMapUser({ lat: first.lat, lon: first.lon, accuracy: 10, at: Date.now() });
-      }
-    } catch { /* keep typed address */ }
-  };
   const saved = useSaved((s) => s.items);
   const { profile } = useProfile();
   const authUser = useAuth((s) => s.user);
@@ -202,27 +173,29 @@ export default function HomePage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 pb-12 w-full max-w-full overflow-x-hidden">
+    <div className="mx-auto max-w-6xl space-y-6 pb-12 w-full max-w-full overflow-x-hidden">
       <KavachStatusBar />
-      <section className="relative overflow-hidden rounded-4xl border border-black/10 bg-gradient-to-br from-[#09090b] via-[#141416] to-[#1c1c1e] p-5 sm:p-10 text-white shadow-2xl dark:border-white/10">
+
+      {/* Echo Matte Hero Card */}
+      <section className="relative overflow-hidden rounded-[32px] border border-white/[0.11] bg-[#0e171c] p-6 sm:p-10 text-[#f4f7f9]">
         <div className="relative z-10 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="space-y-5 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.06] dark:bg-white/10 px-3.5 py-1 text-xs font-semibold backdrop-blur-md">
-                <Sparkles className="h-3.5 w-3.5 text-zinc-700 dark:text-zinc-300" />
-                {greeting()}, {activeUserName}</span><span className="hidden">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#081014] px-3.5 py-1.5 text-xs font-semibold text-[#f4f7f9]">
+                <Sparkles className="h-3.5 w-3.5 text-[#8b9ca6]" />
+                {greeting()}, {activeUserName}
               </span>
 
               {mapUser ? (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-xs font-semibold text-emerald-800 dark:text-emerald-300">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  Live GPS Active ({mapUser.lat.toFixed(3)}°N, {mapUser.lon.toFixed(3)}°E)
+                  Live GPS ({mapUser.lat.toFixed(3)} N, {mapUser.lon.toFixed(3)} E)
                 </span>
               ) : (
                 <button
                   type="button"
                   onClick={() => geo.locate()}
-                  className="inline-flex items-center gap-1.5 rounded-full bg-black/[0.06] dark:bg-white/10 border border-black/10 dark:border-white/15 px-3 py-1 text-xs font-semibold text-zinc-800 dark:text-zinc-200 hover:bg-white/15"
+                  className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.16] bg-transparent px-3.5 py-1.5 text-xs font-semibold text-[#d0d9df] transition hover:bg-white/[0.06] hover:text-white"
                 >
                   <Crosshair className="h-3.5 w-3.5" />
                   Detect Current Location
@@ -230,36 +203,33 @@ export default function HomePage() {
               )}
             </div>
 
-            <h1 className="text-3xl font-extrabold tracking-tight sm:text-5xl leading-[1.12]">
+            <h1 className="text-3xl font-extrabold tracking-[-0.035em] sm:text-5xl leading-[1.08] text-white">
               Discover Places, Stays &{' '}
-              <span className="bg-gradient-to-r from-white via-zinc-200 to-zinc-400 bg-clip-text text-transparent">
-                Smart Rides Across India
-              </span>
+              <span className="text-[#8b9ca6]">Smart Rides Across India</span>
             </h1>
 
-            <p className="max-w-xl text-sm text-slate-300 sm:text-base">
-              Search destinations, iconic restaurants, hotels, and nearby essentials—then pre-fill your ride on Rapido, Ola, or Uber or translate live with local drivers.
+            <p className="max-w-xl text-sm leading-relaxed text-[#8b9ca6] sm:text-[15px]">
+              Search destinations, iconic restaurants, hotels, and nearby essentials - then pre-fill your ride on Rapido, Ola, or Uber or translate live with local drivers.
             </p>
 
             <form
               onSubmit={handleSearchSubmit}
-              className="flex flex-col gap-2 sm:flex-row sm:items-center rounded-3xl sm:rounded-full bg-white/15 p-2 sm:pl-5 backdrop-blur-md ring-1 ring-white/25"
+              className="flex flex-col gap-2 sm:flex-row sm:items-center rounded-[28px] sm:rounded-full border border-white/[0.14] bg-[#081014] p-2 sm:pl-5"
             >
               <div className="flex flex-1 items-center gap-2.5 px-2 sm:px-0">
-                <Search className="h-5 w-5 shrink-0 text-zinc-700 dark:text-zinc-300" />
+                <Search className="h-4 w-4 shrink-0 text-[#8b9ca6]" />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search places, restaurants, hotels, or coordinates..."
-                  className="h-10 min-w-0 flex-1 bg-transparent text-sm sm:text-base text-slate-900 dark:text-white placeholder:text-slate-300/80 outline-none"
+                  className="h-10 min-w-0 flex-1 bg-transparent text-sm sm:text-[15px] text-white placeholder:text-[#647580] outline-none"
                 />
               </div>
               <Button
                 type="submit"
-                variant="primary"
                 size="md"
-                className="rounded-full bg-brand-600 hover:bg-brand-500 text-slate-900 dark:text-slate-900 px-5"
-                icon={<ArrowRight className="h-4 w-4 !text-slate-900" />}
+                className="rounded-full !bg-white !text-[#081014] hover:!bg-[#e6ecf0] font-semibold px-6"
+                icon={<ArrowRight className="h-4 w-4" />}
               >
                 Explore
               </Button>
@@ -272,19 +242,20 @@ export default function HomePage() {
         </div>
       </section>
 
+      {/* Echo Quick Categories */}
       <section aria-label="Quick-access service categories">
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
           {QUICK_CATEGORIES.map((cat) => (
             <Link
               key={cat.to}
               to={cat.to}
-              className="group flex flex-col items-center rounded-3xl border border-black/10 bg-black/[0.02] p-3.5 text-center transition hover:-translate-y-0.5 hover:border-brand-500/40 dark:border-white/10 dark:bg-white/[0.03]"
+              className="group flex flex-col items-center rounded-[24px] border border-black/[0.09] bg-[#f8f9fa] p-4 text-center transition-colors hover:border-black/[0.2] dark:border-white/[0.1] dark:bg-[#0e171c] dark:hover:border-white/[0.22]"
             >
-              <div className={`grid h-11 w-11 place-items-center rounded-2xl ${cat.tone}`}>
+              <div className="grid h-11 w-11 place-items-center rounded-2xl border border-black/[0.08] bg-[#eef1f4] text-[#0b141a] dark:border-white/[0.1] dark:bg-[#081014] dark:text-[#f4f7f9]">
                 <cat.icon className="h-5 w-5" />
               </div>
-              <h3 className="mt-2.5 text-xs font-bold leading-tight">{cat.label}</h3>
-              <p className="mt-0.5 text-[10px] text-muted line-clamp-1">{cat.sub}</p>
+              <h3 className="mt-3 text-xs font-bold leading-tight tracking-[-0.015em]">{cat.label}</h3>
+              <p className="mt-1 text-[10px] text-muted line-clamp-1">{cat.sub}</p>
             </Link>
           ))}
         </div>
@@ -297,41 +268,43 @@ export default function HomePage() {
         title="Explore Nearby Destinations, Food & Stays"
         subtitle={
           mapUser
-            ? `Sorted by live distance from your GPS (${mapUser.lat.toFixed(3)}°N, ${mapUser.lon.toFixed(3)}°E)`
-            : 'Sorted around Kakinada center — click Detect Current Location above for live GPS distance'
+            ? `Sorted by live distance from your GPS (${mapUser.lat.toFixed(3)} N, ${mapUser.lon.toFixed(3)} E)`
+            : 'Sorted around Kakinada center - tap Detect Current Location above for live GPS distance'
         }
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {enrichedPlaces.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col justify-between rounded-3xl border border-black/10 bg-black/[0.02] p-4 dark:border-white/10"
+              className="flex flex-col justify-between rounded-[24px] border border-black/[0.08] bg-[#f1f3f6] p-4 dark:border-white/[0.1] dark:bg-[#111c22]"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
-                  <div className="flex items-center gap-2.5">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl bg-black/5 text-xl dark:bg-white/10">
-                      {item.accentIcon}
+                  <div className="flex items-center gap-3">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-black/[0.08] bg-[#f8f9fa] text-[#0b141a] dark:border-white/[0.1] dark:bg-[#081014] dark:text-[#f4f7f9]">
+                      <item.Icon className="h-5 w-5" />
                     </span>
                     <div>
-                      <span className="text-[10px] font-bold uppercase text-brand-600 dark:text-brand-300">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-muted">
                         {item.subCategory}
                       </span>
-                      <h3 className="text-sm font-bold">{item.name}</h3>
+                      <h3 className="text-sm font-bold tracking-[-0.015em]">{item.name}</h3>
                     </div>
                   </div>
-                  <Badge tone="amber">★ {item.rating}</Badge>
+                  <Badge tone="amber" className="shrink-0">
+                    <Star className="h-3 w-3 fill-current" /> {item.rating}
+                  </Badge>
                 </div>
-                <p className="mt-2.5 text-xs text-muted">{item.description}</p>
+                <p className="mt-3 text-xs leading-relaxed text-muted">{item.description}</p>
                 <div className="mt-3 flex items-center justify-between text-[11px] text-muted">
-                  <span className="font-semibold text-foreground">
+                  <span className="font-semibold text-[#0b141a] dark:text-[#f4f7f9]">
                     {formatDistance(item.distKm, units)} away
                   </span>
                   <span>{item.region}</span>
                 </div>
               </div>
 
-              <div className="mt-4 grid grid-cols-2 gap-2 pt-3 border-t hairline">
+              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-black/[0.08] pt-3 dark:border-white/[0.1]">
                 <button
                   type="button"
                   onClick={() =>
@@ -344,7 +317,7 @@ export default function HomePage() {
                       zoom: 14,
                     })
                   }
-                  className="flex h-8 items-center justify-center gap-1 rounded-xl bg-black/5 text-xs font-semibold dark:bg-white/10"
+                  className="flex h-9 items-center justify-center gap-1.5 rounded-full border border-black/[0.14] bg-transparent text-xs font-semibold text-[#0b141a] transition hover:bg-black/[0.04] dark:border-white/[0.16] dark:text-[#f4f7f9] dark:hover:bg-white/[0.06]"
                 >
                   <MapPin className="h-3.5 w-3.5" /> Map Pin
                 </button>
@@ -353,7 +326,7 @@ export default function HomePage() {
                   onClick={() =>
                     navigate(`/transport?dest=${encodeURIComponent(item.name)}&lat=${item.lat}&lon=${item.lon}`)
                   }
-                  className="flex h-8 items-center justify-center gap-1 rounded-xl bg-brand-600 text-xs font-bold text-slate-900 dark:text-white"
+                  className="flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#0b141a] text-xs font-semibold text-white transition hover:bg-[#16242e] dark:bg-white dark:text-[#081014] dark:hover:bg-[#e6ecf0]"
                 >
                   <Car className="h-3.5 w-3.5" /> Book Ride
                 </button>
@@ -369,9 +342,9 @@ export default function HomePage() {
             {recentPlaces.length === 0 ? (
               <p className="text-xs text-muted">Search or pin a place on the map to see it here.</p>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {recentPlaces.map((h) => (
-                  <div key={h.id} className="flex items-center justify-between text-xs border-b hairline pb-2">
+                  <div key={h.id} className="flex items-center justify-between border-b border-black/[0.08] pb-2.5 text-xs dark:border-white/[0.09]">
                     <span className="font-semibold truncate">{h.label}</span>
                     <span className="text-muted">{timeAgo(new Date(h.at).getTime())}</span>
                   </div>
@@ -381,18 +354,18 @@ export default function HomePage() {
           </Card>
 
           <Card title="India Dataset Coverage" subtitle="Verified offline-ready regional dataset">
-            <div className="grid grid-cols-3 gap-2 text-center text-xs">
-              <div className="rounded-2xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
-                <div className="text-lg font-extrabold text-brand-600">{c?.states ?? 28}</div>
-                <div className="text-muted">States</div>
+            <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
+              <div className="rounded-[22px] border border-black/[0.08] bg-[#f1f3f6] p-3.5 dark:border-white/[0.1] dark:bg-[#111c22]">
+                <div className="text-xl font-extrabold tracking-tight">{c?.states ?? 28}</div>
+                <div className="mt-0.5 text-muted">States</div>
               </div>
-              <div className="rounded-2xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
-                <div className="text-lg font-extrabold text-brand-600">{c?.union_territories ?? 8}</div>
-                <div className="text-muted">Union Territories</div>
+              <div className="rounded-[22px] border border-black/[0.08] bg-[#f1f3f6] p-3.5 dark:border-white/[0.1] dark:bg-[#111c22]">
+                <div className="text-xl font-extrabold tracking-tight">{c?.union_territories ?? 8}</div>
+                <div className="mt-0.5 text-muted">Union Territories</div>
               </div>
-              <div className="rounded-2xl bg-black/[0.03] p-3 dark:bg-white/[0.04]">
-                <div className="text-lg font-extrabold text-brand-600">{saved.length}</div>
-                <div className="text-muted">Saved Places</div>
+              <div className="rounded-[22px] border border-black/[0.08] bg-[#f1f3f6] p-3.5 dark:border-white/[0.1] dark:bg-[#111c22]">
+                <div className="text-xl font-extrabold tracking-tight">{saved.length}</div>
+                <div className="mt-0.5 text-muted">Saved Places</div>
               </div>
             </div>
           </Card>
@@ -401,8 +374,3 @@ export default function HomePage() {
     </div>
   );
 }
-
-
-
-
-
