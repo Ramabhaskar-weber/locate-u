@@ -1,3 +1,4 @@
+import { DiscoveryWeatherHub } from '@/components/weather/DiscoveryWeatherHub';
 import {
  Accessibility, AlertTriangle, Bike, Bookmark, Bus, Camera, Car, CheckCircle2, CloudSun,
  Copy, Download, ExternalLink, Flag, Footprints, Gem, Hotel, MapPin, Navigation,
@@ -528,17 +529,14 @@ export default function SmartDiscoveryPage() {
  </div>
 
  <div className="grid gap-4 md:grid-cols-3">
- <Card icon={<CloudSun className="h-5 w-5" />} title="Live Destination Weather" subtitle={active.name}>
- {weatherLoading ? <p className="text-xs text-muted">Fetching live Open-Meteo weather...</p> : weather ? (
- <div className="space-y-2">
- <div className="flex items-baseline justify-between"><span className="text-3xl font-extrabold">{weather.temp}°C</span><Badge tone="brand">{wInfo.label}</Badge></div>
- <div className="grid grid-cols-2 gap-2 text-xs text-muted pt-1">
- <div>Humidity: <strong className="text-[rgb(var(--fg))]">{weather.humidity}%</strong></div>
- <div>Wind: <strong className="text-[rgb(var(--fg))]">{weather.wind} km/h</strong></div>
- </div>
- </div>
- ) : <p className="text-xs text-muted">Offline mode: live weather unavailable.</p>}
- </Card>
+ <div className="col-span-full">
+          <DiscoveryWeatherHub
+            destination={{ name: active.name, state: active.state, lat: active.lat, lon: active.lon }}
+            userOrigin={{ lat: origin.lat, lon: origin.lon }}
+            hasGps={!!mapUser}
+            onDetectGps={() => geo.locate()}
+          />
+        </div>
 
  <Card icon={<Calendar className="h-5 w-5" />} title="Tourist Seasons" subtitle={`Best months: ${active.bestMonths}`}>
  <p className="text-xs sm:text-sm text-muted leading-relaxed">{active.seasonNote}</p>
