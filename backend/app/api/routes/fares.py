@@ -599,8 +599,16 @@ def _search_places_sync(
     return payload
 
 
+def _strip_admin_suffix(val: str) -> str:
+    s = _clean_text(val, 80)
+    for suf in (" District", " Mandal", " Rural", " Urban", " Municipal Corporation"):
+        if s.lower().endswith(suf.lower()) and len(s) > len(suf) + 2:
+            s = s[: -len(suf)].strip()
+    return s
+
+
 def _reverse_city_sync(lat: float, lon: float) -> dict[str, Any]:
-    ck = f"rc:{lat:.3f},{lon:.3f}"
+    ck = f"rc2:{lat:.4f},{lon:.4f}"
     cached = _pcache_get(ck)
     if cached is not None:
         return cached
@@ -616,24 +624,58 @@ def _reverse_city_sync(lat: float, lon: float) -> dict[str, Any]:
             feats = data.get("features") or []
             if feats:
                 p = feats[0].get("properties") or {}
-                area = _clean_text(p.get("suburb") or p.get("neighbourhood") or p.get("village") or "", 80)
-                city = _clean_text(p.get("city") or p.get("town") or p.get("village") or p.get("county") or "", 80)
+                area = _clean_text(
+                    p.get("village")
+                    or p.get("suburb")
+                    or p.get("neighbourhood")
+                    or p.get("quarter")
+                    or p.get("hamlet")
+                    or p.get("district")
+                    or "",
+                    80,
+                )
+                city = _strip_admin_suffix(
+                    p.get("city")
+                    or p.get("town")
+                    or p.get("state_district")
+                    or p.get("county")
+                    or ""
+                )
                 state = _clean_text(p.get("state") or "", 80)
         except Exception:
             pass
 
-    if not city:
+    if not area or not city:
         try:
-            qs = urllib.parse.urlencode({"lat": f"{lat:.6f}", "lon": f"{lon:.6f}", "format": "jsonv2", "zoom": "14"})
+            qs = urllib.parse.urlencode({"lat": f"{lat:.6f}", "lon": f"{lon:.6f}", "format": "jsonv2", "zoom": "18"})
             data = _fetch_json(f"https://nominatim.openstreetmap.org/reverse?{qs}", timeout=7.0)
             a = data.get("address") or {}
-            area = area or _clean_text(a.get("suburb") or a.get("neighbourhood") or a.get("village") or "", 80)
-            city = _clean_text(a.get("city") or a.get("town") or a.get("village") or a.get("state_district") or "", 80)
+            area = area or _clean_text(
+                a.get("village")
+                or a.get("suburb")
+                or a.get("neighbourhood")
+                or a.get("quarter")
+                or a.get("hamlet")
+                or a.get("road")
+                or "",
+                80,
+            )
+            city = city or _strip_admin_suffix(
+                a.get("city")
+                or a.get("town")
+                or a.get("state_district")
+                or a.get("county")
+                or ""
+            )
             state = state or _clean_text(a.get("state") or "", 80)
         except Exception:
             pass
 
-    label = ", ".join(dict.fromkeys(x for x in (area, city) if x)) or city or state
+    parts: list[str] = []
+    for p in (area, city):
+        if p and all(p.lower() != x.lower() for x in parts):
+            parts.append(p)
+    label = ", ".join(parts) or city or state
     res = {"ok": True, "area": area, "city": city, "state": state, "label": label}
     _pcache_set(ck, res)
     return res

@@ -10,18 +10,29 @@ import {
   Crosshair,
   Droplets,
   MapPin,
+  Pencil,
   RefreshCw,
+  Search,
   Sun,
   Thermometer,
   Umbrella,
   Wind,
+  X,
 } from 'lucide-react';
 import { Badge, Card } from '@/components/ui';
+
+export interface CustomHomeLocation {
+  label: string;
+  lat: number;
+  lon: number;
+}
 
 interface Props {
   coords: { lat: number; lon: number };
   hasGps: boolean;
   locationLabel: string;
+  customLocation: CustomHomeLocation | null;
+  onSetCustomLocation: (loc: CustomHomeLocation | null) => void;
   onDetectGps: () => void;
 }
 
@@ -43,6 +54,16 @@ interface WeatherSnapshot {
   isDay: boolean;
   daily: DailyPoint[];
   updatedAt: string;
+}
+
+interface PlaceHit {
+  label: string;
+  area: string;
+  city: string;
+  state: string;
+  lat: number;
+  lon: number;
+  distance_km: number | null;
 }
 
 const QUICK_WEATHER_CITIES = [
@@ -112,24 +133,85 @@ function formatDayLabel(isoDate: string, idx: number): string {
   }
 }
 
-export function HomeWeatherCard({ coords, hasGps, locationLabel, onDetectGps }: Props) {
+export function HomeWeatherCard({
+  coords,
+  hasGps,
+  locationLabel,
+  customLocation,
+  onSetCustomLocation,
+  onDetectGps,
+}: Props) {
   const [selectedCityId, setSelectedCityId] = useState<string>('gps');
   const [weather, setWeather] = useState<WeatherSnapshot | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState<number>(0);
 
+  // Exact Area Picker (solves desktop/Wi-Fi GPS drift like Nagamalli Thota vs Valasapakala, Kakinada)
+  const [editingArea, setEditingArea] = useState(false);
+  const [areaQuery, setAreaQuery] = useState('');
+  const [areaSearching, setAreaSearching] = useState(false);
+  const [areaMatches, setAreaMatches] = useState<PlaceHit[]>([]);
+  const [areaErr, setAreaErr] = useState<string | null>(null);
+
   const activeTarget = useMemo(() => {
     const preset = QUICK_WEATHER_CITIES.find((c) => c.id === selectedCityId);
     if (preset && preset.id !== 'gps') {
       return { lat: preset.lat, lon: preset.lon, label: preset.label };
+    }
+    if (customLocation) {
+      return { lat: customLocation.lat, lon: customLocation.lon, label: customLocation.label };
     }
     return {
       lat: coords.lat,
       lon: coords.lon,
       label: locationLabel || (hasGps ? 'Your Live Location' : 'Kakinada, Andhra Pradesh'),
     };
-  }, [selectedCityId, coords.lat, coords.lon, locationLabel, hasGps]);
+  }, [selectedCityId, customLocation, coords.lat, coords.lon, locationLabel, hasGps]);
+
+  async function searchExactArea(e?: React.FormEvent) {
+    if (e) e.preventDefault();
+    const clean = areaQuery.trim();
+    if (clean.length < 2) return;
+    setAreaSearching(true);
+    setAreaErr(null);
+    try {
+      const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') + '/api/v1';
+      const qs = new URLSearchParams({
+        q: clean,
+        lat: coords.lat.toFixed(6),
+        lon: coords.lon.toFixed(6),
+        radius_km: '60',
+        limit: '5',
+      });
+      const res = await fetch(`${apiBase}/fares/places?${qs.toString()}`);
+      const data = await res.json();
+      const hits: PlaceHit[] = Array.isArray(data?.results) ? data.results : [];
+      if (hits.length === 0) {
+        setAreaErr('No matching area found. Try adding the city name (e.g. Valasapakala, Kakinada).');
+      } else {
+        setAreaMatches(hits);
+      }
+    } catch {
+      setAreaErr('Could not search location right now.');
+    } finally {
+      setAreaSearching(false);
+    }
+  }
+
+  function pickExactArea(hit: PlaceHit) {
+    const cleanLabel =
+      hit.area && hit.city && hit.area.toLowerCase() !== hit.city.toLowerCase()
+        ? `${hit.area}, ${hit.city}`
+        : hit.label;
+    onSetCustomLocation({ label: cleanLabel, lat: hit.lat, lon: hit.lon });
+    setSelectedCityId('gps');
+    setEditingArea(false);
+    setAreaQuery('');
+    setAreaMatches([]);
+    setAreaErr(null);
+    setRefreshTick((n) => n + 1);
+  }
 
   useEffect(() => {
     let active = true;
@@ -151,7 +233,7 @@ export function HomeWeatherCard({ coords, hasGps, locationLabel, onDetectGps }: 
             }
           }
         } catch {
-          // ignore storage errors
+          // ignore
         }
       }
 
@@ -159,7 +241,6 @@ export function HomeWeatherCard({ coords, hasGps, locationLabel, onDetectGps }: 
       setError(null);
 
       try {
-        // 1. Primary rich forecast (Open-Meteo live weather + 3-day outlook)
         const omUrl =
           `https://api.open-meteo.com/v1/forecast?latitude=${activeTarget.lat.toFixed(4)}&longitude=${activeTarget.lon.toFixed(4)}` +
           `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m` +
@@ -197,7 +278,6 @@ export function HomeWeatherCard({ coords, hasGps, locationLabel, onDetectGps }: 
           // fallback to Locate U backend /api/v1/weather
         }
 
-        // 2. Fallback to Locate U backend cached /api/v1/weather endpoint
         if (!snap) {
           const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') + '/api/v1';
           const beRes = await fetch(`${apiBase}/weather?lat=${activeTarget.lat.toFixed(2)}&lon=${activeTarget.lon.toFixed(2)}`);
@@ -259,22 +339,21 @@ export function HomeWeatherCard({ coords, hasGps, locationLabel, onDetectGps }: 
             </div>
             <p className="mt-0.5 flex items-center gap-1 text-xs text-muted truncate">
               <MapPin className="h-3 w-3 shrink-0" />
-              <span className="truncate">{activeTarget.label}</span>
+              <span className="truncate font-medium text-[#0b141a] dark:text-[#f4f7f9]">{activeTarget.label}</span>
               {weather?.updatedAt && <span className="shrink-0">- Updated {weather.updatedAt}</span>}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-1.5">
-          {!hasGps && selectedCityId === 'gps' && (
-            <button
-              type="button"
-              onClick={onDetectGps}
-              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-black/[0.12] px-3 text-xs font-semibold hover:bg-black/[0.04] dark:border-white/[0.14] dark:hover:bg-white/[0.06]"
-            >
-              <Crosshair className="h-3.5 w-3.5" /> Use My GPS
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={() => setEditingArea((v) => !v)}
+            className="inline-flex h-8 items-center gap-1.5 rounded-full border border-black/[0.12] px-3 text-xs font-semibold hover:bg-black/[0.04] dark:border-white/[0.14] dark:hover:bg-white/[0.06]"
+          >
+            {editingArea ? <X className="h-3.5 w-3.5" /> : <Pencil className="h-3.5 w-3.5" />}
+            {editingArea ? 'Close' : 'Set Exact Area'}
+          </button>
           <button
             type="button"
             onClick={() => setRefreshTick((n) => n + 1)}
@@ -292,6 +371,67 @@ export function HomeWeatherCard({ coords, hasGps, locationLabel, onDetectGps }: 
         </div>
       </div>
 
+      {/* Inline Exact Area Picker (e.g. Valasapakala, Kakinada) */}
+      {editingArea && (
+        <div className="rounded-[22px] border border-black/[0.08] bg-[#f1f3f6] p-3.5 space-y-2.5 dark:border-white/[0.1] dark:bg-[#111c22]">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span className="font-semibold">Set your exact area, village, or city (fixes Wi-Fi location drift):</span>
+            {customLocation && (
+              <button
+                type="button"
+                onClick={() => {
+                  onSetCustomLocation(null);
+                  setEditingArea(false);
+                  onDetectGps();
+                }}
+                className="inline-flex items-center gap-1 font-semibold underline text-muted hover:text-[#0b141a] dark:hover:text-white"
+              >
+                <Crosshair className="h-3 w-3" /> Reset to Auto GPS
+              </button>
+            )}
+          </div>
+          <form onSubmit={searchExactArea} className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
+              <input
+                type="text"
+                value={areaQuery}
+                onChange={(e) => setAreaQuery(e.target.value)}
+                placeholder="Type exact area & city (e.g. Valasapakala, Kakinada)..."
+                className="h-9 w-full rounded-full border border-black/[0.12] bg-[#f8f9fa] pl-9 pr-3 text-xs font-medium outline-none dark:border-white/[0.14] dark:bg-[#081014]"
+              />
+            </div>
+            <button
+              type="submit"
+              disabled={areaSearching}
+              className="h-9 rounded-full bg-[#0b141a] px-4 text-xs font-semibold text-white hover:bg-[#16242e] dark:bg-white dark:text-[#081014]"
+            >
+              {areaSearching ? '...' : 'Find'}
+            </button>
+          </form>
+          {areaErr && <p className="text-xs text-amber-700 dark:text-amber-300">{areaErr}</p>}
+          {areaMatches.length > 0 && (
+            <div className="flex flex-col gap-1.5">
+              {areaMatches.map((m, idx) => (
+                <button
+                  key={`${m.label}-${idx}`}
+                  type="button"
+                  onClick={() => pickExactArea(m)}
+                  className="flex items-center justify-between gap-2 rounded-2xl border border-black/[0.08] bg-[#f8f9fa] px-3.5 py-2 text-left text-xs font-medium hover:border-black/30 dark:border-white/[0.12] dark:bg-[#081014] dark:hover:border-white/30"
+                >
+                  <span className="truncate">{m.label}</span>
+                  {m.distance_km !== null && (
+                    <span className="shrink-0 font-mono text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                      {m.distance_km} km
+                    </span>
+                  )}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
       {/* Quick City Switcher */}
       <div className="flex flex-wrap gap-1.5">
         {QUICK_WEATHER_CITIES.map((c) => (
@@ -305,7 +445,7 @@ export function HomeWeatherCard({ coords, hasGps, locationLabel, onDetectGps }: 
                 : 'border border-black/[0.1] bg-[#f1f3f6] text-muted hover:text-[#0b141a] dark:border-white/[0.12] dark:bg-[#111c22] dark:hover:text-white'
             }`}
           >
-            {c.id === 'gps' ? (hasGps ? 'My GPS' : 'Local Default') : c.label}
+            {c.id === 'gps' ? (customLocation ? customLocation.label : hasGps ? 'My GPS' : 'Local Default') : c.label}
           </button>
         ))}
       </div>
@@ -322,7 +462,6 @@ export function HomeWeatherCard({ coords, hasGps, locationLabel, onDetectGps }: 
         </div>
       ) : weather && wmo ? (
         <div className="grid gap-4 lg:grid-cols-12 lg:items-stretch">
-          {/* Current Weather Main Readout */}
           <div className="lg:col-span-5 flex flex-col justify-between rounded-[24px] border border-black/[0.08] bg-[#f1f3f6] p-4 dark:border-white/[0.1] dark:bg-[#111c22]">
             <div className="flex items-center justify-between gap-3">
               <div>
@@ -361,7 +500,6 @@ export function HomeWeatherCard({ coords, hasGps, locationLabel, onDetectGps }: 
             </div>
           </div>
 
-          {/* 3-Day Forecast + Smart Travel Tip */}
           <div className="lg:col-span-7 flex flex-col justify-between gap-3">
             {weather.daily.length > 0 && (
               <div className="grid grid-cols-3 gap-2.5">

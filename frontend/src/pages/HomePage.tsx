@@ -1,6 +1,6 @@
 import { KavachStatusBar } from '@/components/security/KavachSafetyHub';
 import { SmartSuggestionsFeed } from '@/components/home/SmartSuggestionsFeed';
-import { HomeWeatherCard } from '@/components/home/HomeWeatherCard';
+import { HomeWeatherCard, type CustomHomeLocation } from '@/components/home/HomeWeatherCard';
 import { HomeLiveMapCard } from '@/components/map/HomeLiveMapCard';
 import { useQuery } from '@tanstack/react-query';
 import {
@@ -24,7 +24,6 @@ import {
   Waves,
   Landmark,
   Wallet,
-  PhoneCall,
 } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -135,6 +134,23 @@ const QUICK_CATEGORIES = [
 export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [gpsLocationLabel, setGpsLocationLabel] = useState<string>('');
+  const [customLocation, setCustomLocation] = useState<CustomHomeLocation | null>(() => {
+    try {
+      const raw = localStorage.getItem('locate_u:custom_home_location_v1');
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const handleSetCustomLocation = (loc: CustomHomeLocation | null) => {
+    setCustomLocation(loc);
+    try {
+      if (loc) localStorage.setItem('locate_u:custom_home_location_v1', JSON.stringify(loc));
+      else localStorage.removeItem('locate_u:custom_home_location_v1');
+    } catch {
+      // ignore
+    }
+  };
   const navigate = useNavigate();
   const openOnMap = useOpenOnMap();
   const geo = useGeolocation();
@@ -145,7 +161,7 @@ export default function HomePage() {
   const units = useSettings((s) => s.units);
 
   const activeUserName = authUser?.display_name || profile.name || 'Traveler';
-  const activeOrigin = mapUser || { lat: 16.9891, lon: 82.2475 };
+  const activeOrigin = customLocation ? { lat: customLocation.lat, lon: customLocation.lon } : (mapUser || { lat: 16.9891, lon: 82.2475 });
 
   // Resolve friendly area/city name whenever live GPS is active
   useEffect(() => {
@@ -156,7 +172,7 @@ export default function HomePage() {
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (!active || !d?.ok) return;
-        const label = [d.area, d.city, d.state].filter(Boolean).slice(0, 2).join(', ') || d.label || '';
+        const label = d.label || [d.area, d.city].filter(Boolean).join(', ') || '';
         if (label) setGpsLocationLabel(label);
       })
       .catch(() => undefined);
@@ -210,7 +226,9 @@ export default function HomePage() {
               {mapUser ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300">
                   <CheckCircle2 className="h-3.5 w-3.5" />
-                  {gpsLocationLabel
+                  {customLocation
+                    ? `Location - ${customLocation.label}`
+                    : gpsLocationLabel
                     ? `Live GPS - ${gpsLocationLabel}`
                     : `Live GPS (${mapUser.lat.toFixed(3)} N, ${mapUser.lon.toFixed(3)} E)`}
                 </span>
@@ -258,33 +276,6 @@ export default function HomePage() {
               </Button>
             </form>
 
-            {/* One-Tap Commuter & Traveler Action Strip */}
-            <div className="flex flex-wrap items-center gap-2 pt-0.5">
-              <Link
-                to="/transport"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#081014] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:border-white/30"
-              >
-                <Car className="h-3.5 w-3.5 text-emerald-400" /> Book Ride / Co-Pilot
-              </Link>
-              <Link
-                to="/temples"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#081014] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:border-white/30"
-              >
-                <Landmark className="h-3.5 w-3.5 text-amber-400" /> Temples Near Me
-              </Link>
-              <Link
-                to="/language"
-                className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#081014] px-3.5 py-1.5 text-xs font-semibold text-white transition hover:border-white/30"
-              >
-                <Languages className="h-3.5 w-3.5 text-sky-400" /> Voice Translator
-              </Link>
-              <a
-                href="tel:112"
-                className="inline-flex items-center gap-1.5 rounded-full border border-[#e5484d]/45 bg-[#e5484d]/15 px-3.5 py-1.5 text-xs font-bold text-[#ff8b8f] transition hover:bg-[#e5484d] hover:text-white"
-              >
-                <PhoneCall className="h-3.5 w-3.5" /> SOS 112
-              </a>
-            </div>
           </div>
 
           <div className="lg:col-span-5">
@@ -298,6 +289,8 @@ export default function HomePage() {
         coords={activeOrigin}
         hasGps={!!mapUser}
         locationLabel={gpsLocationLabel}
+        customLocation={customLocation}
+        onSetCustomLocation={handleSetCustomLocation}
         onDetectGps={() => geo.locate()}
       />
 
