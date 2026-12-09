@@ -1,4 +1,3 @@
-import { EmergencyVoiceCard } from "@/components/security/EmergencyVoiceCard";
 import { useState, useEffect, useRef } from 'react';
 import {
  Languages,
@@ -434,8 +433,7 @@ export default function LanguagePage() {
 
  return (
  <div className="mx-auto max-w-6xl space-y-6 pb-12 w-full max-w-full overflow-x-hidden">
- <EmergencyVoiceCard />
- <Glass className="p-5 sm:p-8">
+<Glass className="p-5 sm:p-8">
  <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
  <div>
  <div className="inline-flex items-center gap-2 rounded-full bg-brand-500/10 px-3 py-1 text-xs font-semibold text-brand-600 dark:text-brand-300">
