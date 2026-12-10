@@ -34,6 +34,13 @@ export interface DiscoveredTemple {
   distance_km: number;
   address: string;
   precision: string;
+  verified?: boolean;
+  confidence?: number;
+  rating?: number | null;
+  review_count?: number | null;
+  google_place_id?: string;
+  google_maps_url?: string;
+  google_maps_pin_url?: string;
   opening_hours: string;
   website: string;
   wikipedia: string;
@@ -46,6 +53,8 @@ interface DiscoverResponse {
   radius_km: number;
   source: string;
   total_found: number;
+  verified_count?: number;
+  filtered_out_count?: number;
   temples: DiscoveredTemple[];
 }
 
@@ -169,6 +178,9 @@ export function AllIndiaTempleExplorer({
   const [deityFilter, setDeityFilter] = useState<string>('all');
   const [nameFilter, setNameFilter] = useState<string>('');
   const [loading, setLoading] = useState(false);
+  const [locatingGps, setLocatingGps] = useState(false);
+  const [gpsAccuracyM, setGpsAccuracyM] = useState<number | null>(null);
+  const [verifiedOnly, setVerifiedOnly] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<DiscoverResponse | null>(null);
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -215,7 +227,7 @@ export function AllIndiaTempleExplorer({
     });
   }
 
-  async function runDiscover(opts: { place?: string; useGps?: boolean; radius?: number }) {
+  async function runDiscover(opts: { place?: string; useGps?: boolean; forceFreshGps?: boolean; radius?: number }) {
     const r = opts.radius ?? radiusKm;
     const placeStr = (opts.place ?? placeInput).trim();
     const apiBase = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '') + '/api/v1';
@@ -225,17 +237,42 @@ export function AllIndiaTempleExplorer({
     params.set('limit', '120');
 
     if (opts.useGps) {
-      if (!userCoords) {
+      let coords = userCoords;
+      if ((opts.forceFreshGps || !coords) && typeof navigator !== 'undefined' && navigator.geolocation) {
+        setLocatingGps(true);
+        setError(null);
         onLocateGps();
-        setError('Detecting your GPS location... Tap "Near My Exact GPS" again once GPS locks.');
+        try {
+          const pos = await new Promise<GeolocationPosition>((resolve, reject) => {
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+              enableHighAccuracy: true,
+              timeout: 12000,
+              maximumAge: 0,
+            });
+          });
+          coords = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+          setGpsAccuracyM(Math.round(pos.coords.accuracy || 0));
+        } catch {
+          if (!coords) {
+            setLocatingGps(false);
+            setError('Could not lock GPS. Allow location access or type your city/village name above.');
+            return;
+          }
+        } finally {
+          setLocatingGps(false);
+        }
+      }
+      if (!coords) {
+        setError('GPS unavailable on this browser. Type your town, mandal, or city above.');
         return;
       }
       setScanMode('gps');
       setPlaceInput('');
-      params.set('lat', String(userCoords.lat));
-      params.set('lon', String(userCoords.lon));
+      params.set('lat', String(coords.lat));
+      params.set('lon', String(coords.lon));
     } else if (placeStr) {
       setScanMode('place');
+      setGpsAccuracyM(null);
       params.set('place', placeStr);
     } else if (userCoords) {
       params.set('lat', String(userCoords.lat));
@@ -274,10 +311,17 @@ export function AllIndiaTempleExplorer({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const verifiedAvailable = useMemo(
+    () => (result?.temples ?? []).filter((t) => t.verified !== false).length,
+    [result],
+  );
+
   const filteredTemples = useMemo(() => {
     const items = result?.temples ?? [];
     const q = nameFilter.trim().toLowerCase();
+    const applyVerified = verifiedOnly && verifiedAvailable > 0;
     return items.filter((t) => {
+      if (applyVerified && t.verified === false) return false;
       if (deityFilter !== 'all' && !t.deity.toLowerCase().includes(deityFilter)) return false;
       if (q) {
         const hay = `${t.name} ${t.local_name} ${t.deity} ${t.address}`.toLowerCase();
@@ -285,7 +329,7 @@ export function AllIndiaTempleExplorer({
       }
       return true;
     });
-  }, [result, deityFilter, nameFilter]);
+  }, [result, deityFilter, nameFilter, verifiedOnly, verifiedAvailable]);
 
   function copyCoords(id: string, lat: number, lon: number) {
     const text = `${lat.toFixed(6)}, ${lon.toFixed(6)}`;
@@ -350,7 +394,7 @@ export function AllIndiaTempleExplorer({
       <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2 mb-1.5">
-            <Badge tone="green">Exact 6-Decimal GPS Pins</Badge>
+            <Badge tone="green">Cross-Verified Real Temples</Badge>
             <Badge tone="neutral">All 28 States, 8 UTs &amp; Villages</Badge>
           </div>
           <h2 className="text-xl sm:text-2xl font-extrabold tracking-[-0.03em]">
@@ -425,10 +469,11 @@ export function AllIndiaTempleExplorer({
                 type="button"
                 variant="secondary"
                 size="md"
-                onClick={() => runDiscover({ useGps: true, radius: radiusKm })}
+                loading={locatingGps}
+                onClick={() => runDiscover({ useGps: true, forceFreshGps: true, radius: radiusKm })}
                 icon={<LocateFixed className="h-4 w-4" />}
               >
-                Near My Exact GPS
+                {locatingGps ? 'Locking GPS...' : 'Near My Exact GPS'}
               </Button>
             </div>
           </form>
@@ -496,12 +541,26 @@ export function AllIndiaTempleExplorer({
                 </button>
               ))}
             </div>
-            <input
-              value={nameFilter}
-              onChange={(e) => setNameFilter(e.target.value)}
-              placeholder="Filter results by temple name..."
-              className="h-9 w-full sm:w-56 rounded-full border border-black/[0.1] bg-[#f8f9fa] px-3.5 text-xs outline-none placeholder:text-muted dark:border-white/[0.12] dark:bg-[#081014]"
-            />
+            <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+              <button
+                type="button"
+                onClick={() => setVerifiedOnly((v) => !v)}
+                className={`inline-flex items-center gap-1.5 h-9 rounded-full px-3.5 text-xs font-semibold transition-colors ${
+                  verifiedOnly
+                    ? 'bg-emerald-600 text-white'
+                    : 'border border-black/[0.12] text-muted hover:text-[#0b141a] dark:border-white/[0.14] dark:hover:text-white'
+                }`}
+              >
+                <ShieldCheck className="h-3.5 w-3.5" />
+                {verifiedOnly ? 'Verified Only' : 'All Real Pins'}
+              </button>
+              <input
+                value={nameFilter}
+                onChange={(e) => setNameFilter(e.target.value)}
+                placeholder="Filter results by temple name..."
+                className="h-9 flex-1 sm:w-52 rounded-full border border-black/[0.1] bg-[#f8f9fa] px-3.5 text-xs outline-none placeholder:text-muted dark:border-white/[0.12] dark:bg-[#081014]"
+              />
+            </div>
           </div>
 
           {error && (
@@ -518,13 +577,31 @@ export function AllIndiaTempleExplorer({
           ) : result ? (
             <div className="space-y-3.5">
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-black/[0.08] bg-[#f1f3f6] px-4 py-2.5 text-xs dark:border-white/[0.1] dark:bg-[#111c22]">
-                <div className="min-w-0">
-                  <span className="font-bold">{filteredTemples.length} temples</span>
-                  <span className="text-muted"> within {result.radius_km} km of </span>
-                  <span className="font-semibold">{result.center.label}</span>
-                  <span className="ml-2 font-mono text-[11px] text-muted">
-                    ({result.center.lat.toFixed(5)} N, {result.center.lon.toFixed(5)} E)
-                  </span>
+                <div className="min-w-0 space-y-0.5">
+                  <div>
+                    <span className="font-bold">{filteredTemples.length} verified temples</span>
+                    <span className="text-muted"> within {result.radius_km} km of </span>
+                    <span className="font-semibold">{result.center.label}</span>
+                    <span className="ml-2 font-mono text-[11px] text-muted">
+                      ({result.center.lat.toFixed(5)} N, {result.center.lon.toFixed(5)} E)
+                    </span>
+                  </div>
+                  {(gpsAccuracyM !== null || (result.filtered_out_count ?? 0) > 0) && (
+                    <div className="flex flex-wrap items-center gap-2 text-[11px] text-muted">
+                      {gpsAccuracyM !== null && (
+                        <span className={gpsAccuracyM > 250 ? 'text-amber-600 dark:text-amber-400 font-medium' : 'text-emerald-700 dark:text-emerald-400 font-medium'}>
+                          {gpsAccuracyM > 250
+                            ? `Desktop/Wi-Fi GPS approx (+/-${gpsAccuracyM}m) - type your area for exact results`
+                            : `High-Accuracy GPS lock (+/-${gpsAccuracyM}m)`}
+                        </span>
+                      )}
+                      {(result.filtered_out_count ?? 0) > 0 && (
+                        <span>
+                          {result.filtered_out_count} unverified/mispinned entries hidden
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
                 <Badge tone="green">{result.source}</Badge>
               </div>
@@ -626,7 +703,10 @@ export function AllIndiaTempleExplorer({
                               <Compass className="h-3.5 w-3.5" /> Exact Pin
                             </button>
                             <a
-                              href={`https://www.google.com/maps/dir/?api=1&destination=${t.lat},${t.lon}&travelmode=driving`}
+                              href={
+                                t.google_maps_url ||
+                                `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(`${t.name}, ${t.address}`)}&travelmode=driving`
+                              }
                               target="_blank"
                               rel="noreferrer"
                               className="flex h-8 items-center justify-center gap-1 rounded-full border border-black/[0.14] text-[11px] font-semibold hover:bg-black/[0.04] dark:border-white/[0.16] dark:hover:bg-white/[0.06]"
