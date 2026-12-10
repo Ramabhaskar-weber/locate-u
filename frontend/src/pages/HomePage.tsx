@@ -155,6 +155,7 @@ export default function HomePage() {
   const openOnMap = useOpenOnMap();
   const geo = useGeolocation();
   const mapUser = useMap((s) => s.user);
+  useEffect(() => { if (mapUser?.areaName) setGpsLocationLabel(mapUser.areaName); }, [mapUser?.areaName]);
   const saved = useSaved((s) => s.items);
   const { profile } = useProfile();
   const authUser = useAuth((s) => s.user);

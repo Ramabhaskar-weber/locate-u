@@ -285,3 +285,30 @@ html:not(.dark) :is(button, a)[class*="bg-brand-600"],
 html:not(.dark) :is(button, a)[class*="bg-brand-600"] * {
   color: #ffffff !important;
 }
+
+/* === Live Weather Scene Animations === */
+@keyframes weatherSpinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes weatherFloat {
+  0%, 100% { transform: translateX(0px); }
+  50% { transform: translateX(-36px); }
+}
+@keyframes weatherRain {
+  from { transform: translateY(-24px); }
+  to { transform: translateY(24px); }
+}
+@keyframes weatherTwinkle {
+  0%, 100% { opacity: 0.45; }
+  50% { opacity: 0.95; }
+}
+@keyframes weatherShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+.weather-spin-slow { animation: weatherSpinSlow 36s linear infinite; }
+.weather-float { animation: weatherFloat 18s ease-in-out infinite; }
+.weather-rain { animation: weatherRain 0.7s linear infinite; }
+.weather-twinkle { animation: weatherTwinkle 4s ease-in-out infinite; }
+.weather-shimmer { animation: weatherShimmer 12s linear infinite; }

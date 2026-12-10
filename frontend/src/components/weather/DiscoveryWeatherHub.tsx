@@ -18,6 +18,8 @@ import {
   Wind,
 } from 'lucide-react';
 import { Badge, Card } from '@/components/ui';
+import { LiveWeatherScene } from './LiveWeatherScene';
+import { useMap } from '@/stores/map';
 import { aqiInfo, getWeatherTheme, travelAdvice, uvInfo, windCompass } from '@/lib/weatherTheme';
 
 interface Props {
@@ -115,7 +117,8 @@ function fmtDay(iso: string, idx: number): string {
 }
 
 export function DiscoveryWeatherHub({ destination, userOrigin, hasGps, onDetectGps }: Props) {
-  const [sourceMode, setSourceMode] = useState<'dest' | 'home' | 'custom'>('dest');
+  const mapUser = useMap((s) => s.user);
+  const [sourceMode, setSourceMode] = useState<'dest' | 'home' | 'custom'>(hasGps ? 'home' : 'dest');
   const [customSpot, setCustomSpot] = useState<{ label: string; lat: number; lon: number } | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchText, setSearchText] = useState('');
@@ -147,7 +150,7 @@ export function DiscoveryWeatherHub({ destination, userOrigin, hasGps, onDetectG
     if (sourceMode === 'home') {
       if (savedHomeArea) return savedHomeArea;
       return {
-        label: hasGps ? 'My Live GPS Location' : 'Kakinada, Andhra Pradesh',
+        label: mapUser?.areaName || (hasGps ? 'My Live GPS Location' : 'Kakinada, Andhra Pradesh'),
         lat: userOrigin.lat,
         lon: userOrigin.lon,
       };
@@ -314,10 +317,8 @@ export function DiscoveryWeatherHub({ destination, userOrigin, hasGps, onDetectG
   return (
     <Card className="p-0 overflow-hidden">
       {/* 1. DYNAMIC LIVE-SKY HERO BANNER */}
-      <div
-        style={{ background: theme.gradient }}
-        className="relative overflow-hidden p-5 sm:p-7 text-white"
-      >
+      <div className="relative overflow-hidden p-5 sm:p-7 text-white min-h-[270px]">
+        <LiveWeatherScene code={data?.code ?? 0} isDay={isDay} localHour={nowHour} />
         {theme.effect === 'stars' && (
           <div
             aria-hidden="true"
@@ -373,7 +374,7 @@ export function DiscoveryWeatherHub({ destination, userOrigin, hasGps, onDetectG
                     : 'border border-white/25 bg-black/20 text-white hover:bg-black/35'
                 }`}
               >
-                <Crosshair className="h-3 w-3" /> {savedHomeArea ? savedHomeArea.label : 'My Location'}
+                <Crosshair className="h-3 w-3" /> {mapUser?.areaName || (savedHomeArea ? savedHomeArea.label : 'My Location')}
               </button>
               <button
                 type="button"

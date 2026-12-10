@@ -21,6 +21,8 @@ export type ViewRequest =
 export interface UserLocation extends LatLon {
   accuracy: number;
   at: number;
+  areaName?: string;
+  fullAddress?: string;
 }
 
 interface MapState {
@@ -38,6 +40,7 @@ interface MapState {
   fitBbox: (bbox: number[]) => void;
   setResults: (r: GeoPlace[]) => void;
   setUser: (u: UserLocation | null) => void;
+  setUserArea: (areaName: string, fullAddress?: string) => void;
   setMeasuring: (on: boolean) => void;
   addMeasurePoint: (p: LatLon) => void;
   undoMeasurePoint: () => void;
@@ -69,7 +72,8 @@ export const useMap = create<MapState>()((set, get) => ({
   flyTo: (lat, lon, zoom) => set({ view: { type: 'fly', lat, lon, zoom, nonce: ++nonce } }),
   fitBbox: (bbox) => set({ view: { type: 'bounds', bbox, nonce: ++nonce } }),
   setResults: (results) => set({ results }),
-  setUser: (user) => set({ user }),
+  setUser: (user) => set((state) => ({ user: user ? { ...user, areaName: user.areaName ?? state.user?.areaName, fullAddress: user.fullAddress ?? state.user?.fullAddress } : null })),
+  setUserArea: (areaName, fullAddress) => set((state) => (state.user ? { user: { ...state.user, areaName, fullAddress: fullAddress ?? areaName } } : {})),
   setMeasuring: (measuring) => set({ measuring, measurePoints: measuring ? get().measurePoints : [] }),
   addMeasurePoint: (p) => set({ measurePoints: [...get().measurePoints, p] }),
   undoMeasurePoint: () => set({ measurePoints: get().measurePoints.slice(0, -1) }),
