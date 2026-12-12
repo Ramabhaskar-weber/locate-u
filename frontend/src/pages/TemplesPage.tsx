@@ -864,6 +864,7 @@ const CATEGORIES = [
 export default function TemplesPage() {
  const nav = useNavigate();
  const user = useMap((s) => s.user);
+  const pinnedLocation = useMap((s) => s.pinnedLocation);
  const selectOnMap = useMap((s) => s.select);
  const { status: geoStatus, error: geoError, locate } = useGeolocation();
 
@@ -1390,8 +1391,8 @@ export default function TemplesPage() {
  {activeTab === 'temples' && (
  <>
       <AllIndiaTempleExplorer
-        userCoords={user ? { lat: user.lat, lon: user.lon } : null}
-        standingAddress={standingAddress}
+        userCoords={pinnedLocation && (!user || user.accuracy > 250) ? { lat: pinnedLocation.lat, lon: pinnedLocation.lon } : user ? { lat: user.lat, lon: user.lon } : null}
+        standingAddress={pinnedLocation && (!user || user.accuracy > 250) ? pinnedLocation.label : standingAddress}
         onLocateGps={locate}
         onOpenMap={openInMap}
         onBookRide={openLocalRide}

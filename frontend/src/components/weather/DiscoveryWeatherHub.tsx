@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Check,
   Clock,
   Cloud,
   Compass,
@@ -118,31 +119,30 @@ function fmtDay(iso: string, idx: number): string {
 
 export function DiscoveryWeatherHub({ destination, userOrigin, hasGps, onDetectGps }: Props) {
   const mapUser = useMap((s) => s.user);
-  const [sourceMode, setSourceMode] = useState<'dest' | 'home' | 'custom'>(hasGps ? 'home' : 'dest');
+  const savedHomeArea = useMap((s) => s.pinnedLocation);
+  const setSavedHomeArea = useMap((s) => s.setPinnedLocation);
+  const [sourceMode, setSourceMode] = useState<'dest' | 'home' | 'custom'>(savedHomeArea || hasGps ? 'home' : 'dest');
   const [customSpot, setCustomSpot] = useState<{ label: string; lat: number; lon: number } | null>(null);
   const [searchOpen, setSearchOpen] = useState(false);
+  const [saveAsExactHome, setSaveAsExactHome] = useState(true);
   const [searchText, setSearchText] = useState('');
   const [searchHits, setSearchHits] = useState<PlaceHit[]>([]);
   const [searching, setSearching] = useState(false);
+  const [searchErr, setSearchErr] = useState<string | null>(null);
 
   const [data, setData] = useState<FullWeatherData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
 
-  // Check if user pinned an exact area on Home (e.g. Valasapakala, Kakinada)
-  const savedHomeArea = useMemo(() => {
-    try {
-      const raw = localStorage.getItem('locate_u:custom_home_location_v1');
-      return raw ? (JSON.parse(raw) as { label: string; lat: number; lon: number }) : null;
-    } catch {
-      return null;
-    }
-  }, [refreshTick]);
-
-  // Switch back to destination whenever user picks a new destination in SmartDiscoveryPage
+  // Only switch to destination when user actually picks a NEW destination after initial render
+  const prevDestKey = useRef(`${destination.lat.toFixed(4)},${destination.lon.toFixed(4)},${destination.name}`);
   useEffect(() => {
-    setSourceMode('dest');
+    const nextKey = `${destination.lat.toFixed(4)},${destination.lon.toFixed(4)},${destination.name}`;
+    if (nextKey !== prevDestKey.current) {
+      prevDestKey.current = nextKey;
+      setSourceMode('dest');
+    }
   }, [destination.lat, destination.lon, destination.name]);
 
   const activeTarget = useMemo(() => {
@@ -160,7 +160,10 @@ export function DiscoveryWeatherHub({ destination, userOrigin, hasGps, onDetectG
       lat: destination.lat,
       lon: destination.lon,
     };
-  }, [sourceMode, customSpot, savedHomeArea, hasGps, userOrigin.lat, userOrigin.lon, destination]);
+  }, [sourceMode, customSpot, savedHomeArea, mapUser?.areaName, hasGps, userOrigin.lat, userOrigin.lon, destination]);
+
+  const isCoarseDesktopGps =
+    sourceMode === 'home' && !savedHomeArea && mapUser != null && mapUser.accuracy > 250;
 
   useEffect(() => {
     let active = true;
@@ -179,7 +182,7 @@ export function DiscoveryWeatherHub({ destination, userOrigin, hasGps, onDetectG
           `https://air-quality-api.open-meteo.com/v1/air-quality?latitude=${activeTarget.lat.toFixed(4)}&longitude=${activeTarget.lon.toFixed(4)}` +
           `&current=us_aqi,pm2_5,pm10,ozone&timezone=auto`;
 
-        const [fRes, aRes] = await Promise.allSettled([fetch(forecastUrl), fetch(aqiUrl)]);
+        const [fRes, aRes] = await Promise.allSettled([fetch(forecastUrl, { cache: 'no-store' }), fetch(aqiUrl, { cache: 'no-store' })]);
         if (fRes.status !== 'fulfilled' || !fRes.value.ok) {
           throw new Error('Could not reach live weather server. Check your connection.');
         }
@@ -286,11 +289,17 @@ export function DiscoveryWeatherHub({ destination, userOrigin, hasGps, onDetectG
         radius_km: '60',
         limit: '5',
       });
+      setSearchErr(null);
       const res = await fetch(`${apiBase}/fares/places?${qs.toString()}`);
       const json = await res.json();
-      setSearchHits(Array.isArray(json?.results) ? json.results : []);
+      const hits: PlaceHit[] = Array.isArray(json?.results) ? json.results : [];
+      setSearchHits(hits);
+      if (hits.length === 0) {
+        setSearchErr('No exact match found. Try adding your city (e.g. Valasapakala, Kakinada).');
+      }
     } catch {
       setSearchHits([]);
+      setSearchErr('Could not search areas right now.');
     } finally {
       setSearching(false);
     }
@@ -374,7 +383,7 @@ export function DiscoveryWeatherHub({ destination, userOrigin, hasGps, onDetectG
                     : 'border border-white/25 bg-black/20 text-white hover:bg-black/35'
                 }`}
               >
-                <Crosshair className="h-3 w-3" /> {mapUser?.areaName || (savedHomeArea ? savedHomeArea.label : 'My Location')}
+                <Crosshair className="h-3 w-3" /> {savedHomeArea ? savedHomeArea.label : (mapUser?.areaName || 'My Location')}
               </button>
               <button
                 type="button"
@@ -400,16 +409,16 @@ export function DiscoveryWeatherHub({ destination, userOrigin, hasGps, onDetectG
             </div>
           </div>
 
-          {/* Optional Any Area / Village / City Search */}
+          {/* Choose Exact Area / Village / City Search */}
           {searchOpen && (
-            <div className="rounded-2xl border border-white/20 bg-black/35 p-3 space-y-2">
+            <div className="rounded-2xl border border-white/20 bg-black/45 p-3.5 space-y-2.5">
               <form onSubmit={searchCustomPlace} className="flex gap-2">
                 <input
                   type="text"
                   value={searchText}
                   onChange={(e) => setSearchText(e.target.value)}
-                  placeholder="Enter any Indian area, village, town, or city (e.g. Valasapakala, Kakinada)..."
-                  className="h-9 flex-1 rounded-full border border-white/20 bg-black/30 px-4 text-xs text-white placeholder:text-white/60 outline-none"
+                  placeholder="Type your exact area, village, or town (e.g. Valasapakala, Kakinada)..."
+                  className="h-9 flex-1 rounded-full border border-white/20 bg-black/30 px-4 text-xs text-white placeholder:text-white/65 outline-none"
                 />
                 <button
                   type="submit"
@@ -419,24 +428,64 @@ export function DiscoveryWeatherHub({ destination, userOrigin, hasGps, onDetectG
                   {searching ? '...' : 'Search'}
                 </button>
               </form>
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/85">
+                <label className="inline-flex items-center gap-1.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={saveAsExactHome}
+                    onChange={(e) => setSaveAsExactHome(e.target.checked)}
+                    className="h-3.5 w-3.5 accent-emerald-400"
+                  />
+                  <span>Save as My Exact Area (syncs Weather, Home &amp; Temples)</span>
+                </label>
+                {savedHomeArea && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSavedHomeArea(null);
+                      setSourceMode('home');
+                      setSearchOpen(false);
+                      onDetectGps();
+                    }}
+                    className="rounded-full border border-white/25 bg-black/30 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-white/20"
+                  >
+                    Reset to Live GPS
+                  </button>
+                )}
+              </div>
+              {searchErr && <p className="text-[11px] text-amber-200">{searchErr}</p>}
               {searchHits.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
-                  {searchHits.map((h, i) => (
-                    <button
-                      key={`${h.label}-${i}`}
-                      type="button"
-                      onClick={() => {
-                        setCustomSpot({ label: h.label, lat: h.lat, lon: h.lon });
-                        setSourceMode('custom');
-                        setSearchOpen(false);
-                        setSearchHits([]);
-                        setSearchText('');
-                      }}
-                      className="rounded-full border border-white/20 bg-black/30 px-3 py-1 text-xs font-medium text-white hover:bg-white hover:text-[#081014]"
-                    >
-                      {h.label}
-                    </button>
-                  ))}
+                  {searchHits.map((h, i) => {
+                    const cleanLabel =
+                      h.area && h.city && h.area.toLowerCase() !== h.city.toLowerCase()
+                        ? `${h.area}, ${h.city}`
+                        : h.label;
+                    return (
+                      <button
+                        key={`${h.label}-${i}`}
+                        type="button"
+                        onClick={() => {
+                          const picked = { label: cleanLabel, lat: h.lat, lon: h.lon };
+                          if (saveAsExactHome) {
+                            setSavedHomeArea(picked);
+                            setSourceMode('home');
+                          } else {
+                            setCustomSpot(picked);
+                            setSourceMode('custom');
+                          }
+                          setSearchOpen(false);
+                          setSearchHits([]);
+                          setSearchText('');
+                          setSearchErr(null);
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full border border-white/25 bg-black/35 px-3 py-1 text-xs font-medium text-white hover:bg-white hover:text-[#081014]"
+                      >
+                        <Check className="h-3 w-3" />
+                        {h.label}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
             </div>
@@ -445,17 +494,32 @@ export function DiscoveryWeatherHub({ destination, userOrigin, hasGps, onDetectG
           {/* Main Big Weather Readout */}
           <div className="grid gap-5 lg:grid-cols-12 lg:items-center">
             <div className="lg:col-span-7 space-y-2">
-              <div className="flex items-center gap-1.5 text-xs font-semibold text-white/85">
+              <div className="flex flex-wrap items-center gap-1.5 text-xs font-semibold text-white/90">
                 <MapPin className="h-3.5 w-3.5 shrink-0" />
                 <span>{activeTarget.label}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSaveAsExactHome(true);
+                    setSearchOpen(true);
+                  }}
+                  className="ml-1 rounded-full border border-white/30 bg-white/15 px-2.5 py-0.5 text-[11px] font-semibold text-white hover:bg-white hover:text-[#081014] transition"
+                >
+                  Choose area
+                </button>
                 {data?.localTimeLabel && (
                   <>
                     <span className="opacity-60">|</span>
                     <Clock className="h-3 w-3" />
-                    <span>Local {data.localTimeLabel}</span>
+                    <span>Updated {data.localTimeLabel}</span>
                   </>
                 )}
               </div>
+              {isCoarseDesktopGps && (
+                <p className="text-[11px] font-medium text-amber-200/95">
+                  Wi-Fi GPS approx (+/-{Math.round(mapUser?.accuracy || 0)}m) on desktop - click Choose area above to lock your exact neighborhood.
+                </p>
+              )}
 
               <div className="flex flex-wrap items-center gap-4">
                 <div className="grid h-16 w-16 place-items-center rounded-3xl border border-white/20 bg-black/20">

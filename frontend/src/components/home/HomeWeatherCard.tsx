@@ -12,6 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { getWeatherTheme } from '@/lib/weatherTheme';
+import { useMap } from '@/stores/map';
 
 export interface CustomHomeLocation {
   label: string;
@@ -80,14 +81,14 @@ export function HomeWeatherCard({
 
   useEffect(() => {
     let active = true;
-    const cacheKey = `locate_u:cozy_weather_v1:${activeTarget.lat.toFixed(2)},${activeTarget.lon.toFixed(2)}`;
+    const cacheKey = `locate_u:cozy_weather_v2:${activeTarget.lat.toFixed(4)},${activeTarget.lon.toFixed(4)}`;
 
     async function load() {
       try {
         const raw = sessionStorage.getItem(cacheKey);
         if (raw) {
           const parsed = JSON.parse(raw) as { ts: number; data: CozyWeather };
-          if (Date.now() - parsed.ts < 12 * 60 * 1000) {
+          if (Date.now() - parsed.ts < 5 * 60 * 1000) {
             if (active) {
               setWeather(parsed.data);
               setLoading(false);
@@ -106,7 +107,7 @@ export function HomeWeatherCard({
           `&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m` +
           `&daily=temperature_2m_max,temperature_2m_min,precipitation_probability_max` +
           `&timezone=auto&forecast_days=1`;
-        const res = await fetch(url);
+        const res = await fetch(url, { cache: 'no-store' });
         if (!res.ok) throw new Error('Weather unavailable');
         const d = await res.json();
         const cur = d.current || {};
@@ -183,7 +184,9 @@ export function HomeWeatherCard({
       hit.area && hit.city && hit.area.toLowerCase() !== hit.city.toLowerCase()
         ? `${hit.area}, ${hit.city}`
         : hit.label;
-    onSetCustomLocation({ label: cleanLabel, lat: hit.lat, lon: hit.lon });
+    const pinned = { label: cleanLabel, lat: hit.lat, lon: hit.lon };
+    useMap.getState().setPinnedLocation(pinned);
+    onSetCustomLocation(pinned);
     setEditingArea(false);
     setAreaQuery('');
     setAreaMatches([]);

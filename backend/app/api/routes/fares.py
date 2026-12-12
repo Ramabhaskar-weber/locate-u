@@ -608,14 +608,27 @@ def _strip_admin_suffix(val: str) -> str:
 
 
 def _reverse_city_sync(lat: float, lon: float) -> dict[str, Any]:
-    ck = f"rc2:{lat:.4f},{lon:.4f}"
+    ck = f"rc3:{lat:.4f},{lon:.4f}"
     cached = _pcache_get(ck)
     if cached is not None:
         return cached
 
+    localities: list[str] = []
     area = ""
     city = ""
     state = ""
+
+    def _add_loc(val: str) -> None:
+        v = _strip_admin_suffix(val)
+        if not v or len(v) < 2:
+            return
+        low = v.lower()
+        for existing in localities:
+            el = existing.lower()
+            if low == el or low in el or el in low:
+                return
+        localities.append(v)
+
     api_key = _gpy_key()
     if api_key:
         try:
@@ -624,16 +637,9 @@ def _reverse_city_sync(lat: float, lon: float) -> dict[str, Any]:
             feats = data.get("features") or []
             if feats:
                 p = feats[0].get("properties") or {}
-                area = _clean_text(
-                    p.get("village")
-                    or p.get("suburb")
-                    or p.get("neighbourhood")
-                    or p.get("quarter")
-                    or p.get("hamlet")
-                    or p.get("district")
-                    or "",
-                    80,
-                )
+                for k in ("neighbourhood", "hamlet", "village", "suburb", "quarter", "district"):
+                    _add_loc(p.get(k) or "")
+                area = localities[0] if localities else ""
                 city = _strip_admin_suffix(
                     p.get("city")
                     or p.get("town")
@@ -645,21 +651,17 @@ def _reverse_city_sync(lat: float, lon: float) -> dict[str, Any]:
         except Exception:
             pass
 
-    if not area or not city:
+    if len(localities) < 2 or not city:
         try:
-            qs = urllib.parse.urlencode({"lat": f"{lat:.6f}", "lon": f"{lon:.6f}", "format": "jsonv2", "zoom": "18"})
+            qs = urllib.parse.urlencode({"lat": f"{lat:.6f}", "lon": f"{lon:.6f}", "format": "jsonv2", "zoom": "18", "addressdetails": "1"})
             data = _fetch_json(f"https://nominatim.openstreetmap.org/reverse?{qs}", timeout=7.0)
             a = data.get("address") or {}
-            area = area or _clean_text(
-                a.get("village")
-                or a.get("suburb")
-                or a.get("neighbourhood")
-                or a.get("quarter")
-                or a.get("hamlet")
-                or a.get("road")
-                or "",
-                80,
-            )
+            for k in ("neighbourhood", "hamlet", "village", "suburb", "quarter", "residential"):
+                _add_loc(a.get(k) or "")
+            if not area and localities:
+                area = localities[0]
+            if not area and a.get("road"):
+                area = _clean_text(a.get("road") or "", 80)
             city = city or _strip_admin_suffix(
                 a.get("city")
                 or a.get("town")
@@ -671,15 +673,20 @@ def _reverse_city_sync(lat: float, lon: float) -> dict[str, Any]:
         except Exception:
             pass
 
-    parts: list[str] = []
-    for p in (area, city):
-        if p and all(p.lower() != x.lower() for x in parts):
-            parts.append(p)
-    label = ", ".join(parts) or city or state
-    res = {"ok": True, "area": area, "city": city, "state": state, "label": label}
+    parts: list[str] = list(localities[:2])
+    if city:
+        cl = city.lower()
+        if all(cl != x.lower() and cl not in x.lower() for x in parts):
+            parts.append(city)
+    if not parts and area:
+        parts.append(area)
+    if not parts and state:
+        parts.append(state)
+
+    label = ", ".join(parts[:3]) or city or state
+    res = {"ok": True, "area": area or (parts[0] if parts else ""), "city": city, "state": state, "label": label}
     _pcache_set(ck, res)
     return res
-
 
 @router.get("/places")
 async def search_transport_places(

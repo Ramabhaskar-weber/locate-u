@@ -134,22 +134,10 @@ const QUICK_CATEGORIES = [
 export default function HomePage() {
   const [searchQuery, setSearchQuery] = useState('');
   const [gpsLocationLabel, setGpsLocationLabel] = useState<string>('');
-  const [customLocation, setCustomLocation] = useState<CustomHomeLocation | null>(() => {
-    try {
-      const raw = localStorage.getItem('locate_u:custom_home_location_v1');
-      return raw ? JSON.parse(raw) : null;
-    } catch {
-      return null;
-    }
-  });
+  const customLocation = useMap((s) => s.pinnedLocation);
+  const setGlobalPinnedLocation = useMap((s) => s.setPinnedLocation);
   const handleSetCustomLocation = (loc: CustomHomeLocation | null) => {
-    setCustomLocation(loc);
-    try {
-      if (loc) localStorage.setItem('locate_u:custom_home_location_v1', JSON.stringify(loc));
-      else localStorage.removeItem('locate_u:custom_home_location_v1');
-    } catch {
-      // ignore
-    }
+    setGlobalPinnedLocation(loc);
   };
   const navigate = useNavigate();
   const openOnMap = useOpenOnMap();

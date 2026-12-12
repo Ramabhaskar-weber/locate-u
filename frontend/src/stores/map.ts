@@ -25,11 +25,33 @@ export interface UserLocation extends LatLon {
   fullAddress?: string;
 }
 
+export interface PinnedLocation extends LatLon {
+  label: string;
+}
+
+const PINNED_LOCATION_KEY = 'locate_u:custom_home_location_v1';
+
+function loadPinnedLocation(): PinnedLocation | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = localStorage.getItem(PINNED_LOCATION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.label === 'string' && typeof parsed.lat === 'number' && typeof parsed.lon === 'number') {
+      return { label: parsed.label, lat: parsed.lat, lon: parsed.lon };
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return null;
+}
+
 interface MapState {
   selection: Selection | null;
   view: ViewRequest | null;
   results: GeoPlace[];
   user: UserLocation | null;
+  pinnedLocation: PinnedLocation | null;
   measuring: boolean;
   measurePoints: LatLon[];
   focusState: string | null;
@@ -41,6 +63,7 @@ interface MapState {
   setResults: (r: GeoPlace[]) => void;
   setUser: (u: UserLocation | null) => void;
   setUserArea: (areaName: string, fullAddress?: string) => void;
+  setPinnedLocation: (loc: PinnedLocation | null) => void;
   setMeasuring: (on: boolean) => void;
   addMeasurePoint: (p: LatLon) => void;
   undoMeasurePoint: () => void;
@@ -57,6 +80,7 @@ export const useMap = create<MapState>()((set, get) => ({
   view: null,
   results: [],
   user: null,
+  pinnedLocation: loadPinnedLocation(),
   measuring: false,
   measurePoints: [],
   focusState: null,
@@ -74,6 +98,15 @@ export const useMap = create<MapState>()((set, get) => ({
   setResults: (results) => set({ results }),
   setUser: (user) => set((state) => ({ user: user ? { ...user, areaName: user.areaName ?? state.user?.areaName, fullAddress: user.fullAddress ?? state.user?.fullAddress } : null })),
   setUserArea: (areaName, fullAddress) => set((state) => (state.user ? { user: { ...state.user, areaName, fullAddress: fullAddress ?? areaName } } : {})),
+  setPinnedLocation: (loc) => {
+    try {
+      if (loc) localStorage.setItem(PINNED_LOCATION_KEY, JSON.stringify(loc));
+      else localStorage.removeItem(PINNED_LOCATION_KEY);
+    } catch {
+      // ignore storage errors
+    }
+    set({ pinnedLocation: loc });
+  },
   setMeasuring: (measuring) => set({ measuring, measurePoints: measuring ? get().measurePoints : [] }),
   addMeasurePoint: (p) => set({ measurePoints: [...get().measurePoints, p] }),
   undoMeasurePoint: () => set({ measurePoints: get().measurePoints.slice(0, -1) }),
