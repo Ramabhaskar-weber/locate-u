@@ -23,7 +23,10 @@
     --hairline: 11 20 26;
     --hairline-alpha: 0.09;
     --ring: 11 20 26;
+    --safe-top: env(safe-area-inset-top, 0px);
     --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
     color-scheme: light;
   }
 
@@ -312,3 +315,79 @@ html:not(.dark) :is(button, a)[class*="bg-brand-600"] * {
 .weather-rain { animation: weatherRain 0.7s linear infinite; }
 .weather-twinkle { animation: weatherTwinkle 4s ease-in-out infinite; }
 .weather-shimmer { animation: weatherShimmer 12s linear infinite; }
+
+/* === UNIVERSAL MOBILE APP + DISTRICT UI ENGINE === */
+html, body, #root {
+  width: 100%;
+  max-width: 100%;
+  min-height: 100dvh;
+  overflow-x: clip;
+  overscroll-behavior: none;
+}
+
+header, nav, button, [role="button"], .app-floating-dock {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@keyframes locateuSheetUp {
+  from { opacity: 0; transform: translate3d(0, 28px, 0); }
+  to { opacity: 1; transform: translate3d(0, 0, 0); }
+}
+
+.animate-sheet-up {
+  animation: locateuSheetUp 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Subtle District-inspired top ambient header glow */
+.district-mobile-header {
+  background: linear-gradient(180deg, rgba(109, 89, 255, 0.14) 0%, rgba(236, 238, 241, 0.96) 72%, rgba(236, 238, 241, 1) 100%);
+}
+.dark .district-mobile-header {
+  background: radial-gradient(120% 130% at 50% -20%, rgba(92, 72, 215, 0.42) 0%, rgba(15, 16, 24, 0.96) 62%, rgba(10, 11, 16, 1) 100%);
+}
+
+@media (max-width: 1023px) {
+  body {
+    padding-left: var(--safe-left);
+    padding-right: var(--safe-right);
+  }
+
+  /* Prevent iOS Safari auto-zoom on input focus */
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+  textarea {
+    font-size: 16px;
+  }
+
+  table {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  [data-surface-toggle="true"] {
+    bottom: calc(5.75rem + var(--safe-bottom)) !important;
+  }
+}
+
+/* Compact 320px-365px phones (iPhone SE, budget Androids, foldable cover screens) */
+@media (max-width: 365px) {
+  main#main {
+    padding-left: 0.65rem !important;
+    padding-right: 0.65rem !important;
+  }
+  .dock-label {
+    font-size: 9.5px !important;
+  }
+}
+

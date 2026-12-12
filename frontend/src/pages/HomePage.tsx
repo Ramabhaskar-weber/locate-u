@@ -6,24 +6,26 @@ import { useQuery } from '@tanstack/react-query';
 import {
   ArrowRight,
   Bookmark,
+  Car,
+  CheckCircle2,
+  CloudSun,
   Compass,
   Crosshair,
+  Hotel,
+  Landmark,
+  Languages,
   Map as MapIcon,
   MapPin,
-  Search,
-  Car,
-  Utensils,
-  Sparkles,
-  Languages,
-  Hotel,
+  Mountain,
   Navigation,
-  CheckCircle2,
+  Search,
+  ShieldCheck,
+  Sparkles,
   Star,
   Trees,
-  Mountain,
-  Waves,
-  Landmark,
+  Utensils,
   Wallet,
+  Waves,
 } from 'lucide-react';
 import { useState, useMemo, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -120,15 +122,102 @@ const DISCOVERY_PLACES = [
   },
 ];
 
-const QUICK_CATEGORIES = [
-  { to: '/temples', label: 'Temples of India', sub: 'Every Village & City', icon: Landmark },
-  { to: '/transport', label: 'Transport Hub', sub: 'Co-Pilot, Autos & Cabs', icon: Car },
-  { to: '/map', label: 'Live Maps', sub: 'OpenStreetMap & GPS', icon: MapIcon },
-  { to: '/india', label: 'Explore India', sub: '28 States & 8 UTs', icon: Compass },
-  { to: '/explore?tab=stays', label: 'Hotels & Stays', sub: 'Resorts & Homestays', icon: Hotel },
-  { to: '/explore?tab=food', label: 'Local Food', sub: 'Mess & Dining', icon: Utensils },
-  { to: '/language', label: 'Language Voice', sub: 'Telugu, Hindi & Tamil', icon: Languages },
-  { to: '/planner', label: 'Trip Wallet', sub: 'Group Split & Plans', icon: Wallet },
+const DISTRICT_EXPLORE_CARDS = [
+  {
+    to: '/temples',
+    label: 'Temples',
+    sub: 'Temples of India',
+    icon: Landmark,
+    glow: 'radial-gradient(circle at 50% 0%, rgba(244, 114, 64, 0.34) 0%, transparent 72%)',
+    iconBg: 'bg-orange-500/20 text-orange-600 dark:text-orange-300 border-orange-500/30',
+  },
+  {
+    to: '/map',
+    label: 'Live Map',
+    sub: 'GPS & Pins',
+    icon: MapIcon,
+    glow: 'radial-gradient(circle at 50% 0%, rgba(114, 96, 255, 0.36) 0%, transparent 72%)',
+    iconBg: 'bg-indigo-500/20 text-indigo-600 dark:text-indigo-300 border-indigo-500/30',
+  },
+  {
+    to: '/transport',
+    label: 'Rides',
+    sub: 'Auto, Bike & Cab',
+    icon: Car,
+    glow: 'radial-gradient(circle at 50% 0%, rgba(234, 179, 8, 0.32) 0%, transparent 72%)',
+    iconBg: 'bg-amber-500/20 text-amber-700 dark:text-amber-300 border-amber-500/30',
+  },
+  {
+    to: '/discover',
+    label: 'Weather',
+    sub: 'Sky & AQI',
+    icon: CloudSun,
+    glow: 'radial-gradient(circle at 50% 0%, rgba(56, 189, 248, 0.32) 0%, transparent 72%)',
+    iconBg: 'bg-sky-500/20 text-sky-700 dark:text-sky-300 border-sky-500/30',
+  },
+  {
+    to: '/explore',
+    label: 'Guide AI',
+    sub: 'Food & Stays',
+    icon: Sparkles,
+    glow: 'radial-gradient(circle at 50% 0%, rgba(192, 132, 252, 0.32) 0%, transparent 72%)',
+    iconBg: 'bg-purple-500/20 text-purple-700 dark:text-purple-300 border-purple-500/30',
+  },
+  {
+    to: '/language',
+    label: 'Voice',
+    sub: 'Telugu & Hindi',
+    icon: Languages,
+    glow: 'radial-gradient(circle at 50% 0%, rgba(52, 211, 153, 0.3) 0%, transparent 72%)',
+    iconBg: 'bg-emerald-500/20 text-emerald-700 dark:text-emerald-300 border-emerald-500/30',
+  },
+];
+
+const SPOTLIGHT_CARDS = [
+  {
+    id: 'temples-radar',
+    to: '/temples',
+    badge: 'Verified Radar',
+    eyebrow: 'SACRED BHARAT',
+    title: 'Temples of India',
+    subtitle: 'Cross-verified temples across all 28 states, towns, and villages with deity filters.',
+    cta: 'Open Radar',
+    Icon: Landmark,
+    bg: 'radial-gradient(120% 90% at 50% 100%, rgba(194, 108, 36, 0.72) 0%, rgba(44, 24, 14, 0.94) 55%, #120d0a 100%)',
+  },
+  {
+    id: 'kavach-shield',
+    to: '/settings',
+    badge: '24x7 Safety',
+    eyebrow: 'TRAVELER PROTECTION',
+    title: 'Locate U Kavach',
+    subtitle: 'One-tap 112/1363/1091 SOS, Safe Arrival timer, live-share kill switch & encrypted notes.',
+    cta: 'Open Kavach',
+    Icon: ShieldCheck,
+    bg: 'radial-gradient(120% 90% at 50% 100%, rgba(99, 78, 232, 0.72) 0%, rgba(26, 22, 58, 0.94) 55%, #0e0e18 100%)',
+  },
+  {
+    id: 'fare-guard',
+    to: '/transport',
+    badge: 'Zero Overcharge',
+    eyebrow: 'SMART TRANSPORT HUB',
+    title: 'Fair Fare & Scam Guard',
+    subtitle: 'Check honest Rs./km auto, bike & cab estimates and city safety tips before boarding.',
+    cta: 'Check Fares',
+    Icon: Car,
+    bg: 'radial-gradient(120% 90% at 50% 100%, rgba(16, 156, 118, 0.68) 0%, rgba(14, 42, 38, 0.94) 55%, #0a1414 100%)',
+  },
+  {
+    id: 'explore-india',
+    to: '/india',
+    badge: '28 States, 8 UTs',
+    eyebrow: 'ALL-INDIA ATLAS',
+    title: 'Explore Incredible India',
+    subtitle: 'Offline-ready regional explorer for heritage circuits, beaches, hills & local cuisine.',
+    cta: 'Browse States',
+    Icon: Compass,
+    bg: 'radial-gradient(120% 90% at 50% 100%, rgba(217, 70, 95, 0.68) 0%, rgba(48, 16, 28, 0.94) 55%, #140b10 100%)',
+  },
 ];
 
 export default function HomePage() {
@@ -143,16 +232,19 @@ export default function HomePage() {
   const openOnMap = useOpenOnMap();
   const geo = useGeolocation();
   const mapUser = useMap((s) => s.user);
-  useEffect(() => { if (mapUser?.areaName) setGpsLocationLabel(mapUser.areaName); }, [mapUser?.areaName]);
+  useEffect(() => {
+    if (mapUser?.areaName) setGpsLocationLabel(mapUser.areaName);
+  }, [mapUser?.areaName]);
   const saved = useSaved((s) => s.items);
   const { profile } = useProfile();
   const authUser = useAuth((s) => s.user);
   const units = useSettings((s) => s.units);
 
   const activeUserName = authUser?.display_name || profile.name || 'Traveler';
-  const activeOrigin = customLocation ? { lat: customLocation.lat, lon: customLocation.lon } : (mapUser || { lat: 16.9891, lon: 82.2475 });
+  const activeOrigin = customLocation
+    ? { lat: customLocation.lat, lon: customLocation.lon }
+    : mapUser || { lat: 16.9891, lon: 82.2475 };
 
-  // Resolve friendly area/city name whenever live GPS is active
   useEffect(() => {
     if (!mapUser) return;
     let active = true;
@@ -199,27 +291,48 @@ export default function HomePage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl space-y-6 pb-12 w-full max-w-full overflow-x-hidden">
+    <div className="mx-auto w-full max-w-6xl space-y-5 lg:space-y-6 pb-8 overflow-x-clip">
       <KavachStatusBar />
 
-      {/* Locate U UI Matte Hero Card */}
-      <section className="relative overflow-hidden rounded-[32px] border border-white/[0.11] bg-[#0e171c] p-6 sm:p-10 text-[#f4f7f9]">
+      {/* Mobile Compact District-Style Search Bar (< 1024px) */}
+      <form
+        onSubmit={handleSearchSubmit}
+        className="flex items-center gap-2 rounded-full border border-black/[0.1] bg-[#f5f5f7] px-3.5 py-1.5 dark:border-white/[0.12] dark:bg-[#151620] lg:hidden"
+      >
+        <Search className="h-4 w-4 shrink-0 text-muted" />
+        <input
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          placeholder="Search temples, places, rides, food..."
+          className="h-9 min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted"
+        />
+        <button
+          type="submit"
+          className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-[#1c1c1e] text-white active:scale-95 transition dark:bg-white dark:text-[#0b0b10]"
+          aria-label="Search"
+        >
+          <ArrowRight className="h-4 w-4" />
+        </button>
+      </form>
+
+      {/* Desktop Matte Hero Card (>= 1024px) */}
+      <section className="relative hidden overflow-hidden rounded-[32px] border border-white/[0.11] bg-[#12131b] p-8 xl:p-10 text-[#f4f7f9] lg:block">
         <div className="relative z-10 grid gap-8 lg:grid-cols-12 lg:items-center">
           <div className="space-y-5 lg:col-span-7">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#081014] px-3.5 py-1.5 text-xs font-semibold text-[#f4f7f9]">
-                <Sparkles className="h-3.5 w-3.5 text-[#8b9ca6]" />
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/[0.14] bg-[#0b0b10] px-3.5 py-1.5 text-xs font-semibold text-[#f4f7f9]">
+                <Sparkles className="h-3.5 w-3.5 text-indigo-300" />
                 {greeting()}, {activeUserName}
               </span>
 
-              {mapUser ? (
+              {mapUser || customLocation ? (
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/30 bg-emerald-500/15 px-3.5 py-1.5 text-xs font-semibold text-emerald-300">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {customLocation
                     ? `Location - ${customLocation.label}`
                     : gpsLocationLabel
                     ? `Live GPS - ${gpsLocationLabel}`
-                    : `Live GPS (${mapUser.lat.toFixed(3)} N, ${mapUser.lon.toFixed(3)} E)`}
+                    : `Live GPS (${mapUser?.lat.toFixed(3)} N, ${mapUser?.lon.toFixed(3)} E)`}
                 </span>
               ) : (
                 <button
@@ -233,26 +346,26 @@ export default function HomePage() {
               )}
             </div>
 
-            <h1 className="text-3xl font-extrabold tracking-[-0.035em] sm:text-5xl leading-[1.08] text-white">
+            <h1 className="text-4xl font-extrabold tracking-[-0.035em] xl:text-5xl leading-[1.08] text-white">
               Discover Places, Temples &amp;{' '}
-              <span className="text-[#8b9ca6]">Smart Rides Across India</span>
+              <span className="text-[#9aa3b5]">Smart Rides Across India</span>
             </h1>
 
-            <p className="max-w-xl text-sm leading-relaxed text-[#8b9ca6] sm:text-[15px]">
-              Check live weather, scan every village or city temple with exact GPS pins, guard street auto fares, or pre-fill rides on Rapido, Ola, Uber, and Namma Yatri.
+            <p className="max-w-xl text-[15px] leading-relaxed text-[#9aa3b5]">
+              Check live weather, scan every village or city temple with verified pins, guard street auto fares, or pre-fill rides on Rapido, Ola, Uber, and Namma Yatri.
             </p>
 
             <form
               onSubmit={handleSearchSubmit}
-              className="flex flex-col gap-2 sm:flex-row sm:items-center rounded-[28px] sm:rounded-full border border-white/[0.14] bg-[#081014] p-2 sm:pl-5"
+              className="flex flex-row items-center gap-2 rounded-full border border-white/[0.14] bg-[#0b0b10] p-2 pl-5"
             >
-              <div className="flex flex-1 items-center gap-2.5 px-2 sm:px-0">
-                <Search className="h-4 w-4 shrink-0 text-[#8b9ca6]" />
+              <div className="flex flex-1 items-center gap-2.5">
+                <Search className="h-4 w-4 shrink-0 text-[#9aa3b5]" />
                 <input
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
                   placeholder="Search any area, temple, restaurant, hotel, or city..."
-                  className="h-10 min-w-0 flex-1 bg-transparent text-sm sm:text-[15px] text-white placeholder:text-[#647580] outline-none"
+                  className="h-10 min-w-0 flex-1 bg-transparent text-[15px] text-white placeholder:text-[#6b7280] outline-none"
                 />
               </div>
               <Button
@@ -264,7 +377,6 @@ export default function HomePage() {
                 Explore
               </Button>
             </form>
-
           </div>
 
           <div className="lg:col-span-5">
@@ -273,7 +385,98 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* NEW: Live Weather & 3-Day Travel Forecast */}
+      {/* District-Style "Explore" 3-Column Tinted Grid */}
+      <section aria-label="Explore Locate U" className="space-y-3">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 className="text-[20px] sm:text-2xl font-extrabold tracking-[-0.03em]">Explore</h2>
+          <div className="flex items-center gap-1.5 lg:hidden">
+            <Link
+              to="/india"
+              className="inline-flex items-center gap-1 rounded-full border border-black/[0.1] bg-[#f5f5f7] px-2.5 py-1 text-[11px] font-semibold dark:border-white/[0.1] dark:bg-[#151620]"
+            >
+              <Compass className="h-3 w-3" /> India
+            </Link>
+            <Link
+              to="/planner"
+              className="inline-flex items-center gap-1 rounded-full border border-black/[0.1] bg-[#f5f5f7] px-2.5 py-1 text-[11px] font-semibold dark:border-white/[0.1] dark:bg-[#151620]"
+            >
+              <Wallet className="h-3 w-3" /> Wallet
+            </Link>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-3 gap-2.5 sm:gap-3 lg:grid-cols-6">
+          {DISTRICT_EXPLORE_CARDS.map((cat) => (
+            <Link
+              key={cat.to}
+              to={cat.to}
+              style={{ backgroundImage: cat.glow }}
+              className="group relative flex flex-col items-center justify-center overflow-hidden rounded-[22px] border border-black/[0.08] bg-[#f5f5f7] px-2 py-4 text-center active:scale-[0.96] transition dark:border-white/[0.09] dark:bg-[#14151e]"
+            >
+              <div
+                className={`grid h-11 w-11 place-items-center rounded-2xl border ${cat.iconBg}`}
+              >
+                <cat.icon className="h-5 w-5" />
+              </div>
+              <h3 className="mt-2.5 text-[13px] font-bold leading-tight tracking-[-0.015em]">
+                {cat.label}
+              </h3>
+              <p className="mt-0.5 text-[10px] text-muted line-clamp-1 hidden sm:block">
+                {cat.sub}
+              </p>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* District-Style "In the spotlight" Horizontal Peek Carousel */}
+      <section aria-label="In the spotlight" className="space-y-3">
+        <div className="flex items-center justify-between px-0.5">
+          <h2 className="text-[20px] sm:text-2xl font-extrabold tracking-[-0.03em]">
+            In the spotlight
+          </h2>
+          <span className="text-[11px] font-medium text-muted lg:hidden">Swipe -&gt;</span>
+        </div>
+
+        <div className="-mx-3.5 flex gap-3.5 overflow-x-auto px-3.5 pb-1 snap-x snap-mandatory no-scrollbar lg:mx-0 lg:grid lg:grid-cols-4 lg:overflow-visible lg:px-0">
+          {SPOTLIGHT_CARDS.map((card) => (
+            <Link
+              key={card.id}
+              to={card.to}
+              style={{ background: card.bg }}
+              className="group relative flex min-h-[255px] w-[78vw] max-w-[288px] shrink-0 snap-start flex-col justify-between overflow-hidden rounded-[26px] border border-white/[0.14] p-4.5 p-5 text-white active:scale-[0.98] transition lg:w-auto lg:max-w-none"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center rounded-full border border-white/20 bg-black/40 px-3 py-1 text-[11px] font-bold text-white">
+                  {card.badge}
+                </span>
+                <span className="grid h-9 w-9 place-items-center rounded-full border border-white/20 bg-white/10 text-white">
+                  <card.Icon className="h-4 w-4" />
+                </span>
+              </div>
+
+              <div className="my-4 space-y-1.5">
+                <div className="text-[10px] font-bold uppercase tracking-[0.14em] text-white/70">
+                  {card.eyebrow}
+                </div>
+                <h3 className="text-xl font-extrabold leading-tight tracking-[-0.03em] text-white">
+                  {card.title}
+                </h3>
+                <p className="text-xs leading-relaxed text-white/80 line-clamp-3">
+                  {card.subtitle}
+                </p>
+              </div>
+
+              <div className="flex items-center justify-between border-t border-white/15 pt-3 text-xs font-bold text-white">
+                <span>{card.cta}</span>
+                <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </div>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      {/* Live Local Weather */}
       <HomeWeatherCard
         coords={activeOrigin}
         hasGps={!!mapUser}
@@ -283,26 +486,12 @@ export default function HomePage() {
         onDetectGps={() => geo.locate()}
       />
 
-      {/* Locate U UI Quick Categories */}
-      <section aria-label="Quick-access service categories">
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-8">
-          {QUICK_CATEGORIES.map((cat) => (
-            <Link
-              key={cat.to}
-              to={cat.to}
-              className="group flex flex-col items-center rounded-[24px] border border-black/[0.09] bg-[#f8f9fa] p-4 text-center transition-colors hover:border-black/[0.2] dark:border-white/[0.1] dark:bg-[#0e171c] dark:hover:border-white/[0.22]"
-            >
-              <div className="grid h-11 w-11 place-items-center rounded-2xl border border-black/[0.08] bg-[#eef1f4] text-[#0b141a] dark:border-white/[0.1] dark:bg-[#081014] dark:text-[#f4f7f9]">
-                <cat.icon className="h-5 w-5" />
-              </div>
-              <h3 className="mt-3 text-xs font-bold leading-tight tracking-[-0.015em]">{cat.label}</h3>
-              <p className="mt-1 text-[10px] text-muted line-clamp-1">{cat.sub}</p>
-            </Link>
-          ))}
-        </div>
-      </section>
+      {/* Mobile Live Map Preview Card */}
+      <div className="lg:hidden">
+        <HomeLiveMapCard />
+      </div>
 
-      {/* Quick Pinned Saved Places (Interactive 1-Tap Access) */}
+      {/* Quick Pinned Saved Places */}
       {saved.length > 0 && (
         <Card
           icon={<Bookmark className="h-5 w-5" />}
@@ -323,7 +512,7 @@ export default function HomePage() {
               return (
                 <div
                   key={place.id}
-                  className="flex flex-col justify-between rounded-[22px] border border-black/[0.08] bg-[#f1f3f6] p-3.5 dark:border-white/[0.1] dark:bg-[#111c22]"
+                  className="flex flex-col justify-between rounded-[22px] border border-black/[0.08] bg-[#f1f3f6] p-3.5 dark:border-white/[0.1] dark:bg-[#14151e]"
                 >
                   <div>
                     <div className="flex items-start justify-between gap-2">
@@ -358,7 +547,7 @@ export default function HomePage() {
                       onClick={() =>
                         navigate(`/transport?dest=${encodeURIComponent(place.name)}&lat=${place.lat}&lon=${place.lon}`)
                       }
-                      className="flex h-8 items-center justify-center gap-1 rounded-full bg-[#0b141a] text-[11px] font-semibold text-white dark:bg-white dark:text-[#081014]"
+                      className="flex h-8 items-center justify-center gap-1 rounded-full bg-[#1c1c1e] text-[11px] font-semibold text-white dark:bg-white dark:text-[#081014]"
                     >
                       <Car className="h-3 w-3" /> Ride
                     </button>
@@ -376,21 +565,23 @@ export default function HomePage() {
         icon={<Navigation className="h-5 w-5" />}
         title="Explore Nearby Destinations, Food & Stays"
         subtitle={
-          mapUser
+          customLocation
+            ? `Sorted by distance from ${customLocation.label}`
+            : mapUser
             ? `Sorted by live distance from ${gpsLocationLabel || `${mapUser.lat.toFixed(3)} N, ${mapUser.lon.toFixed(3)} E`}`
-            : 'Sorted around Kakinada center - tap Detect Current Location above for live GPS distance'
+            : 'Sorted around Kakinada center - tap your location at top for live GPS distance'
         }
       >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {enrichedPlaces.map((item) => (
             <div
               key={item.id}
-              className="flex flex-col justify-between rounded-[24px] border border-black/[0.08] bg-[#f1f3f6] p-4 dark:border-white/[0.1] dark:bg-[#111c22]"
+              className="flex flex-col justify-between rounded-[24px] border border-black/[0.08] bg-[#f1f3f6] p-4 dark:border-white/[0.1] dark:bg-[#14151e]"
             >
               <div>
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-3">
-                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-black/[0.08] bg-[#f8f9fa] text-[#0b141a] dark:border-white/[0.1] dark:bg-[#081014] dark:text-[#f4f7f9]">
+                    <span className="grid h-10 w-10 shrink-0 place-items-center rounded-2xl border border-black/[0.08] bg-[#f8f9fa] text-[#0b141a] dark:border-white/[0.1] dark:bg-[#0b0b10] dark:text-[#f4f7f9]">
                       <item.Icon className="h-5 w-5" />
                     </span>
                     <div>
@@ -435,7 +626,7 @@ export default function HomePage() {
                   onClick={() =>
                     navigate(`/transport?dest=${encodeURIComponent(item.name)}&lat=${item.lat}&lon=${item.lon}`)
                   }
-                  className="flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#0b141a] text-xs font-semibold text-white transition hover:bg-[#16242e] dark:bg-white dark:text-[#081014] dark:hover:bg-[#e6ecf0]"
+                  className="flex h-9 items-center justify-center gap-1.5 rounded-full bg-[#1c1c1e] text-xs font-semibold text-white transition hover:bg-[#2c2c30] dark:bg-white dark:text-[#081014] dark:hover:bg-[#e6ecf0]"
                 >
                   <Car className="h-3.5 w-3.5" /> Book Ride
                 </button>
@@ -457,7 +648,7 @@ export default function HomePage() {
                     key={h.id}
                     type="button"
                     onClick={() => navigate(`/map?q=${encodeURIComponent(h.label)}`)}
-                    className="flex w-full items-center justify-between gap-2 rounded-2xl border border-black/[0.06] bg-[#f1f3f6] px-3.5 py-2.5 text-left text-xs transition hover:border-black/20 dark:border-white/[0.08] dark:bg-[#111c22] dark:hover:border-white/25"
+                    className="flex w-full items-center justify-between gap-2 rounded-2xl border border-black/[0.06] bg-[#f1f3f6] px-3.5 py-2.5 text-left text-xs transition hover:border-black/20 dark:border-white/[0.08] dark:bg-[#14151e] dark:hover:border-white/25"
                   >
                     <span className="font-semibold truncate">{h.label}</span>
                     <span className="shrink-0 text-[11px] text-muted">{timeAgo(new Date(h.at).getTime())}</span>
@@ -469,17 +660,17 @@ export default function HomePage() {
 
           <Card title="India Dataset Coverage" subtitle="Verified offline-ready regional dataset">
             <div className="grid grid-cols-3 gap-2.5 text-center text-xs">
-              <div className="rounded-[22px] border border-black/[0.08] bg-[#f1f3f6] p-3.5 dark:border-white/[0.1] dark:bg-[#111c22]">
+              <div className="rounded-[22px] border border-black/[0.08] bg-[#f1f3f6] p-3.5 dark:border-white/[0.1] dark:bg-[#14151e]">
                 <div className="text-xl font-extrabold tracking-tight">{c?.states ?? 28}</div>
                 <div className="mt-0.5 text-muted">States</div>
               </div>
-              <div className="rounded-[22px] border border-black/[0.08] bg-[#f1f3f6] p-3.5 dark:border-white/[0.1] dark:bg-[#111c22]">
+              <div className="rounded-[22px] border border-black/[0.08] bg-[#f1f3f6] p-3.5 dark:border-white/[0.1] dark:bg-[#14151e]">
                 <div className="text-xl font-extrabold tracking-tight">{c?.union_territories ?? 8}</div>
                 <div className="mt-0.5 text-muted">Union Territories</div>
               </div>
               <Link
                 to="/saved"
-                className="rounded-[22px] border border-black/[0.08] bg-[#f1f3f6] p-3.5 transition hover:border-black/25 dark:border-white/[0.1] dark:bg-[#111c22] dark:hover:border-white/25"
+                className="rounded-[22px] border border-black/[0.08] bg-[#f1f3f6] p-3.5 transition hover:border-black/25 dark:border-white/[0.1] dark:bg-[#14151e] dark:hover:border-white/25"
               >
                 <div className="text-xl font-extrabold tracking-tight">{saved.length}</div>
                 <div className="mt-0.5 text-muted">Saved Places</div>
